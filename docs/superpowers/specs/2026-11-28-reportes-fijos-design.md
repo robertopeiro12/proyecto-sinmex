@@ -94,15 +94,17 @@ venta**; cuentas por cobrar por la **sucursal del cliente** (como T-22). Dinero 
 - **P3. Sucursal y "Oficina"** (como Tesorería/Flujo diario): Contado por la sucursal **de la venta**; Crédito por la **del
   cliente** del cobro. "Oficina" en Cobranza = cobro con `vendedor_id` null y abono de contado de una venta sin vendedor
   (mostrador). Merma y Promoción de Procesos por `proceso_oficina.sucursal_id` (vendedor null = "Oficina"); de la tablet por
-  la sucursal del vendedor; Promoción de ventas por la sucursal de la venta.
+  `movimiento_inventario.sucursal_id`; Promoción de ventas por la sucursal de la venta.
 - **P4. Ventas en General / por Producto**: Monto = importe guardado de la línea viva (lo que suma el total de la nota; la
   promoción no tiene importe), **cualquier status** incluida cuenta perdida (como T-49). Las dos pestañas y la "Piezas" de
   Desglosadas salen de **una misma consulta base** (se reutiliza o se amplía `reporte-ventas.repository` de T-49, no se
   duplica) y una prueba e2e comprueba que cuadran.
-- **P5. Cobranza amplía la lectura compartida** (`cobranza-tesoreria.repository` o la que use Flujo diario) con filtros
-  opcionales de vendedor, cliente y folio, **sin cambiar** lo que devuelve hoy a Tesorería, Flujo de Efectivo y Flujo diario
-  (sus pruebas siguen verdes). "Folio(s)" del detalle = los folios de las notas que tocó ese cobro (`cobranza_abono` →
-  `venta_nota`); el filtro Folio deja solo los abonos a esa nota.
+- **P5. Cobranza lee las mismas tablas con los mismos criterios** que `cobranza-tesoreria.repository` (contado = abonos
+  `venta_contado` vivos de ventas vivas; crédito = `cobro` vivo de origen `cobro`; nunca `saldo_favor`), en una consulta
+  propia que además filtra por vendedor, cliente y folio; **no se toca** la de Tesorería (agrupa solo por día, sucursal y
+  método). Una e2e compara el total del día contra `CobranzaTesoreriaRepository.porDia`. "Folio(s)" del detalle = los
+  folios de las notas que tocó ese cobro (`cobranza_abono` → `venta_nota`); con filtro Folio, el crédito suma solo los
+  abonos a esa nota.
 - **P6. Merma**: el filtro Producto deja los movimientos que **recibieron o entregaron** ese producto. "Vendedor" de un
   proceso sin vendedor = "Oficina".
 - **P7. Tope y Excel**: la pantalla no pinta más de 5,000 renglones (aviso para acotar); el **Excel sí baja todo** hasta
