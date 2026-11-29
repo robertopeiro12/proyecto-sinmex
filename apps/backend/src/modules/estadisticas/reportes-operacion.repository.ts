@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
+import { aCentavos } from '../sincronizacion/dinero';
 import { DB_CONNECTION, type Database } from '../../database/database.tokens';
 import {
   ADMINISTRACION,
@@ -8,6 +9,7 @@ import {
 } from './reglas-reportes';
 import type {
   RenglonCliente,
+  RenglonCuentaPerdida,
   RenglonProspecto,
   LineaMerma,
   RenglonConsumoDetallado,
@@ -365,6 +367,55 @@ export class ReportesOperacionRepository {
   }
 
   /**
+   * Cuentas Perdidas: ventas vivas con `status = 'cuenta_perdida'` y `fecha` de
+   * la venta en el rango (el sistema no guarda el día en que se marcó perdida).
+   * Sucursal = la de la venta. Perdido = monto de la nota − abonos vivos (de
+   * toda fuente), nunca negativo. Pide a lo más `TOPE_EXCEL + 1` filas.
+   */
+  async cuentasPerdidas(c: ConsultaReporte): Promise<RenglonCuentaPerdida[]> {
+    const r = await sql<{
+      fecha: string;
+      sucursal: string;
+      folio: string;
+      cliente: string;
+      vendedor: string | null;
+      monto: string;
+      perdido: string;
+    }>`
+      select to_char(vn.fecha, 'YYYY-MM-DD') as fecha, s.codigo as sucursal,
+             vn.folio, c.nombre as cliente, v.nombre as vendedor,
+             vn.monto_total::text as monto,
+             greatest(vn.monto_total - coalesce(a.abonado, 0), 0)::text as perdido
+        from venta_nota vn
+        join cliente c on c.id = vn.cliente_id
+        join sucursal s on s.id = vn.sucursal_id
+        left join vendedor v on v.id = vn.vendedor_id
+        left join lateral (
+          select sum(ca.monto) as abonado
+            from cobranza_abono ca
+           where ca.venta_nota_id = vn.id and ca.deleted_at is null
+        ) a on true
+       where vn.deleted_at is null
+         and vn.status = 'cuenta_perdida'
+         and vn.fecha between ${c.desde}::date and ${c.hasta}::date
+         ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
+         ${c.vendedor === 'administracion' ? sql`and vn.vendedor_id is null` : c.vendedor !== null ? sql`and vn.vendedor_id = ${c.vendedor}::uuid` : sql``}
+         ${c.clienteId !== null ? sql`and vn.cliente_id = ${c.clienteId}::uuid` : sql``}
+       order by vn.fecha, s.codigo, v.nombre nulls last, c.nombre, vn.folio
+       limit ${TOPE_EXCEL + 1}
+    `.execute(this.db);
+    return r.rows.map((x) => ({
+      fecha: x.fecha,
+      sucursalCodigo: x.sucursal,
+      folio: x.folio,
+      cliente: x.cliente,
+      vendedor: x.vendedor ?? ADMINISTRACION,
+      montoCentavos: aCentavos(x.monto),
+      perdidoCentavos: aCentavos(x.perdido),
+    }));
+  }
+
+  /**
    * Prospectos (C1). De la app: la operación `prospecto` del vendedor, con la
    * fecha de `ocurrido_en` en Tijuana. Del portal: `tipo = 'prospecto'` o un
    * cliente dado de alta como cliente más de un minuto después de crearse, sin
@@ -380,6 +431,7 @@ export class ReportesOperacionRepository {
       sucursalCodigo: x.sucursal,
       usuario: x.usuario ?? '—',
       nombre: x.nombre,
+      dadoDeBaja: x.baja,
       encargado: x.encargado,
       telefono: x.telefono,
       comentario: x.comentario,
@@ -399,6 +451,7 @@ export class ReportesOperacionRepository {
       sucursal: string;
       usuario: string | null;
       nombre: string;
+      baja: boolean;
       encargado: string | null;
       telefono: string;
       comentario: string | null;
@@ -416,7 +469,7 @@ export class ReportesOperacionRepository {
         select to_char((coalesce(p.ocurrido_en, c.created_at)
                          at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
                s.codigo as sucursal, v.nombre as usuario, c.nombre,
-               c.encargado, c.telefono, c.comentarios as comentario
+               c.deleted_at is not null as baja, c.encargado, c.telefono, c.comentarios as comentario
           from cliente c
           join sucursal s on s.id = c.sucursal_id
           left join primera p on p.entidad_id = c.id
@@ -445,6 +498,7 @@ export class ReportesOperacionRepository {
       sucursal: string;
       usuario: string | null;
       cliente: string;
+      baja: boolean;
       encargado: string | null;
       telefono: string;
       factura: boolean;
@@ -458,7 +512,7 @@ export class ReportesOperacionRepository {
         select to_char((coalesce(c.alta_cliente_en, c.created_at)
                          at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
                s.codigo as sucursal, u.nombre as usuario, c.nombre as cliente,
-               c.encargado, c.telefono, c.factura, c.plazo_credito_dias as dias,
+               c.deleted_at is not null as baja, c.encargado, c.telefono, c.factura, c.plazo_credito_dias as dias,
                c.domicilio, c.lat::float8 as lat, c.lng::float8 as lng,
                c.comentarios as comentario
           from cliente c
@@ -479,6 +533,7 @@ export class ReportesOperacionRepository {
         sucursalCodigo: x.sucursal,
         usuario: x.usuario,
         cliente: x.cliente,
+        dadoDeBaja: x.baja,
         encargado: x.encargado,
         telefono: x.telefono,
         factura: x.factura,

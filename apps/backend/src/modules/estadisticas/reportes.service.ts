@@ -43,7 +43,9 @@ import {
 import {
   consumoResumido,
   mermaPorRegistro,
+  totalCuentasPerdidas,
   type RenglonCliente,
+  type RenglonCuentaPerdida,
   type RenglonProspecto,
   type RenglonConsumoDetallado,
   type RenglonConsumoResumido,
@@ -399,6 +401,22 @@ export class ReportesService {
       c,
       await this.operacion.produccionCompras(c),
     );
+  }
+
+  async cuentasPerdidas(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    const filas = await this.operacion.cuentasPerdidas(c);
+    const { renglones, tope } = aplicarTope<RenglonCuentaPerdida>(
+      filas,
+      c.excel,
+    );
+    return {
+      desde: c.desde,
+      hasta: c.hasta,
+      renglones,
+      total: totalCuentasPerdidas(filas),
+      tope,
+    };
   }
 
   /** Prospectos y Clientes: sin `total`, solo renglones y tope. */

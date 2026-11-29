@@ -254,6 +254,14 @@ describe('Prospectos y Clientes de Informacion (e2e)', () => {
       tipo: 'cliente',
       creado: '2019-06-20T20:00:00Z',
     });
+    // Cliente dado de baja despues: es historia, sigue saliendo.
+    await sembrar({
+      nombre: 'BajaCli',
+      tipo: 'cliente',
+      creado: '2019-06-08T20:00:00Z',
+      alta: '2019-06-08T20:00:00Z',
+      baja: true,
+    });
     // Otra sucursal.
     await sembrar({
       nombre: 'DeRt',
@@ -303,7 +311,9 @@ describe('Prospectos y Clientes de Informacion (e2e)', () => {
       expect(por(r, 'DePortal')).toMatchObject({
         fecha: '2019-06-07',
         usuario: '—',
+        dadoDeBaja: true,
       });
+      expect(por(r, 'DeApp')).toMatchObject({ dadoDeBaja: false });
       expect(por(r, 'Directo')).toBeUndefined();
       expect(por(r, 'Viejo')).toBeUndefined();
       expect(por(r, 'DeRt')).toBeUndefined();
@@ -406,6 +416,15 @@ describe('Prospectos y Clientes de Informacion (e2e)', () => {
       expect(por(r, 'DeApp')).toBeUndefined();
       expect(por(r, 'DePortal')).toBeUndefined();
       expect(por(r, 'DeRt')).toBeUndefined();
+    });
+
+    it('un cliente dado de baja sigue saliendo, marcado', async () => {
+      const r = await leer('clientes');
+      expect(por(r, 'BajaCli')).toMatchObject({
+        fecha: '2019-06-08',
+        dadoDeBaja: true,
+      });
+      expect(por(r, 'Directo')).toMatchObject({ dadoDeBaja: false });
     });
 
     it('persona usuario filtra por quien lo dio de alta; vendedor no da renglones', async () => {

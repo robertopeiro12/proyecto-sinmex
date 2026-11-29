@@ -44,6 +44,8 @@ export interface RenglonProspecto {
   /** Vendedor de la app, o '—' si lo capturó el portal. */
   usuario: string;
   nombre: string;
+  /** Se dio de baja después: es historia y sale, marcado. */
+  dadoDeBaja: boolean;
   encargado: string | null;
   telefono: string;
   comentario: string | null;
@@ -54,6 +56,8 @@ export interface RenglonCliente {
   sucursalCodigo: string;
   usuario: string | null;
   cliente: string;
+  /** Se dio de baja después: es historia y sale, marcado. */
+  dadoDeBaja: boolean;
   encargado: string | null;
   telefono: string;
   factura: boolean;
@@ -62,6 +66,36 @@ export interface RenglonCliente {
   /** Solo cuando no hay domicilio y sí coordenada. */
   mapa: string | null;
   comentario: string | null;
+}
+
+/** Una nota en cuenta perdida (reporte Cuentas Perdidas). */
+export interface RenglonCuentaPerdida {
+  /** Fecha de la VENTA: el sistema no guarda el día en que se marcó perdida. */
+  fecha: string;
+  sucursalCodigo: string;
+  folio: string;
+  cliente: string;
+  /** 'Administración' cuando la nota no tiene vendedor. */
+  vendedor: string;
+  montoCentavos: number;
+  /** Monto de la nota menos sus abonos vivos; nunca negativo. */
+  perdidoCentavos: number;
+}
+
+export interface TotalCuentasPerdidas {
+  notas: number;
+  montoCentavos: number;
+  perdidoCentavos: number;
+}
+
+export function totalCuentasPerdidas(
+  filas: RenglonCuentaPerdida[],
+): TotalCuentasPerdidas {
+  return {
+    notas: filas.length,
+    montoCentavos: filas.reduce((s, f) => s + f.montoCentavos, 0),
+    perdidoCentavos: filas.reduce((s, f) => s + f.perdidoCentavos, 0),
+  };
 }
 
 export interface RenglonRetiro {

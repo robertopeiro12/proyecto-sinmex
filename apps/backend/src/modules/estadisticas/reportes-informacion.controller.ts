@@ -67,6 +67,15 @@ export class ReportesInformacionController {
     return this.reportes.cuentasPorCobrarDetallado(usuarioId, q);
   }
 
+  @Get('cuentas-perdidas')
+  @RequierePermiso('reportes.ver')
+  cuentasPerdidas(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.cuentasPerdidas(usuarioId, q);
+  }
+
   @Get('merma')
   @RequierePermiso('reportes.ver')
   merma(@UsuarioActual() usuarioId: string, @Query() q: ConsultaReportesDto) {
