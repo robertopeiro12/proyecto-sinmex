@@ -13,8 +13,7 @@ datos que el sistema ya guarda. Es solo lectura.
   como apoyo.
 - Roberto, 2026-11-29: orden 1) estos 13 reportes, 2) Procesos (Kilometraje y Mantenimiento capturables, causa en la merma de
   Procesos; la app es de Mario), 3) Análisis de Cliente. Kilometraje y Mantenimiento se reportan en la pieza 2.
-- Word **"Preguntas Reportes"** (2026-11-29, sin respuesta): se construye con las opciones **recomendadas**; si el tío elige
-  otra, se ajusta (ver *Preguntas abiertas*).
+- Word **"Preguntas Reportes"** (2026-11-29): el tío contestó el mismo día (ver *Respuestas del tío*).
 - Roberto, 2026-11-29: *Operación → Cuentas por Cobrar* **sale del menú** (oculta, el código se queda) cuando esta pieza
   tenga sus dos reportes de cuentas por cobrar.
 
@@ -71,7 +70,9 @@ datos que el sistema ya guarda. Es solo lectura.
    - **Contado** = abonos `venta_contado` (ventas de contado de la app y del portal, y el abono al vender); **Crédito** =
      cobros de notas (`cobro` de origen `cobro`, de la app o del portal). Contado + Crédito = Total.
    - **Vendedores** = con vendedor (la app, o el portal eligiendo un vendedor); **Administración** = sin vendedor.
-   - **Efectivo / Transferencia** = la forma de pago **que se eligió**; el **cheque cuenta como Transferencia** (pregunta 3).
+   - **Efectivo / Transferencia**: **lo que cobra el vendedor en la app es siempre Efectivo** (el tío eligió C en la pregunta
+     3: "vendedor no cobra transferencia ni cheque"); lo del portal va por la forma elegida y el cheque cuenta como
+     Transferencia.
    - Nunca la aplicación de saldo a favor (no es dinero nuevo). Las mismas tablas y criterios que Tesorería/Flujo diario
      (una consulta propia; una e2e compara el total del día contra `CobranzaTesoreriaRepository.porDia`).
    - Contado por la sucursal de la venta; crédito por la del cliente. Excel: un renglón por día con Sucursal (ver C2).
@@ -134,10 +135,10 @@ datos que el sistema ya guarda. Es solo lectura.
 - **C7.** Cuentas por Cobrar (pantalla vieja) usa `cuentas_cobrar.ver`; los reportes, `reportes.ver`. Los perfiles los
   configura el cliente; no se migra nada.
 
-## Preguntas abiertas (Word "Preguntas Reportes"; se construye con la recomendada)
-P2 piezas de promoción fuera de "vendidas" · P3 cobranza por la forma elegida, cheque con transferencia · P4 días vencidos
-contra la fecha elegida · P5 cuenta perdida no cuenta · P6 merma de cliente, almacén y vehículo. (P1, kilometraje del
-chofer, es de la pieza 2.)
+## Respuestas del tío (Word "Preguntas Reportes", 2026-11-29)
+1 A (kilometraje del chofer, pieza 2) · 2 A (regaladas fuera de "vendidas") · **3 C** (lo de la app es Efectivo) · 4 A (días
+vencidos contra la fecha elegida) · 5 A (cuenta perdida no sale; preguntó si habrá manera de ver cuántas cuentas perdidas
+hubo en un año) · 6 A (merma de cliente, almacén y vehículo).
 
 ## Fuera de alcance (otras piezas)
 Kilometraje y Mantenimiento de Vehículos (reportes y captura en Procesos), causa de la merma en Procesos, "7 días de

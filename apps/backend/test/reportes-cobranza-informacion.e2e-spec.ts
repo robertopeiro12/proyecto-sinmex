@@ -190,6 +190,8 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
     metodo: 'efectivo' | 'transferencia' | 'cheque' | 'saldo_favor';
     vendedor: string | null;
     borrado?: boolean;
+    /** Capturado en el portal (lleva usuario); sin esto es un cobro de la app. */
+    portal?: boolean;
   }) => {
     const cobroId = await sembrarCobro(db, {
       clienteId: v.clienteId,
@@ -197,6 +199,7 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
       monto: v.monto,
       fecha: v.fecha,
       metodoPago: v.metodo,
+      capturoUsuarioId: v.portal ? generalId : null,
     });
     await db
       .insertInto('cobranza_abono')
@@ -311,6 +314,7 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
       fecha: '2019-06-10',
       metodo: 'cheque',
       vendedor: null,
+      portal: true,
     });
     // V3: credito del portal sin vendedor; transferencia 40 (oficina) y
     // efectivo 25 (Juan) el 06; saldo a favor 60 (no cuenta); un cobro borrado.
@@ -327,6 +331,18 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
       fecha: '2019-06-06',
       metodo: 'transferencia',
       vendedor: null,
+      portal: true,
+    });
+    // El tio (pregunta 3 = C): lo que cobra el vendedor en la app es Efectivo
+    // aunque la app haya guardado transferencia. (Sobre V1, ya pagada: no mueve las
+    // cuentas por cobrar de abajo.)
+    await cobrar({
+      notaId: v1,
+      clienteId: clienteA,
+      monto: '10.00',
+      fecha: '2019-06-06',
+      metodo: 'transferencia',
+      vendedor: juan,
     });
     await cobrar({
       notaId: v3,
@@ -500,14 +516,15 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
       efectivoCentavos: 15000,
       transferenciaCentavos: 0,
     });
-    // El 06: transferencia 40 (oficina) + efectivo 25 (Juan). Saldo a favor y borrado no cuentan.
+    // El 06: transferencia 40 (oficina, portal) + efectivo 25 (Juan) + 10 de Juan en la app
+    // guardado como transferencia, que cuenta como Efectivo. Saldo a favor y borrado no cuentan.
     const dia6 = r.dias.find((d) => d.fecha === '2019-06-06')!;
     expect(dia6).toMatchObject({
-      totalCentavos: 6500,
-      creditoCentavos: 6500,
-      vendedoresCentavos: 2500,
+      totalCentavos: 7500,
+      creditoCentavos: 7500,
+      vendedoresCentavos: 3500,
       administracionCentavos: 4000,
-      efectivoCentavos: 2500,
+      efectivoCentavos: 3500,
       transferenciaCentavos: 4000,
     });
     // El 10: cheque 30 de la oficina, con la transferencia.
@@ -518,7 +535,7 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
       transferenciaCentavos: 3000,
       efectivoCentavos: 0,
     });
-    expect(r.total.totalCentavos).toBe(15000 + 6500 + 3000);
+    expect(r.total.totalCentavos).toBe(15000 + 7500 + 3000);
   });
 
   it('el contado va a la sucursal de la venta y el credito a la del cliente', async () => {

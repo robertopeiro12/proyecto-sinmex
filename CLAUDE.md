@@ -1272,7 +1272,9 @@ usuario con sesion pasa.
       + Procesos; Consumo = app + Registro + Procesos; Producción/Compras = Registro `entrada` (sin envíos); Prospectos y
       Clientes de `cliente` / `sync_operacion`. Todo vivo.
     - **Precisiones** (spec): C1 prospecto del portal = Usuario "—" y `created_at` (la base no guarda quién) · C2 Contado
-      incluye el abono al vender; cheque = Transferencia; Excel de Cobranza un renglón por día · C3 filtro Usuario = la
+      incluye el abono al vender; **lo que cobra el vendedor en la app es siempre Efectivo** (el tío, 2026-11-29: el vendedor no
+      cobra transferencia ni cheque; app = `cobro.capturo_usuario_id` null / venta no `portal`); del portal, la forma elegida, y
+      el cheque con Transferencia; Excel de Cobranza un renglón por día · C3 filtro Usuario = la
       persona de la columna Usuario · C4 monto = Σ cantidad × precio de líneas vivas · C5 tamaño = `claveTamano` /
       `compararTamano` · C6 Merma un renglón por registro (recibido y cambiado como texto) · C7 Cuentas por Cobrar vieja
       con `cuentas_cobrar.ver`, reportes con `reportes.ver`.

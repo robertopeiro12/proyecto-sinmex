@@ -197,7 +197,10 @@ export class ReportesRepository {
       from (
         select to_char(c.fecha_pago, 'YYYY-MM-DD') as fecha, 'credito' as tipo,
                c.vendedor_id is not null as con_vendedor,
-               c.metodo_pago as metodo, c.monto
+               -- El tio (Preguntas Reportes, 3 = C): el vendedor no cobra transferencia
+               -- ni cheque; lo que llega de la app (sin usuario que capturo) es Efectivo.
+               case when c.capturo_usuario_id is null then 'efectivo' else c.metodo_pago end as metodo,
+               c.monto
           from cobro c
           join cliente cl on cl.id = c.cliente_id
           join sucursal s on s.id = cl.sucursal_id
@@ -208,7 +211,9 @@ export class ReportesRepository {
            and (${codigoSucursal}::text is null or s.codigo = ${codigoSucursal}::text)
         union all
         select to_char(a.fecha_pago, 'YYYY-MM-DD'), 'contado',
-               vn.vendedor_id is not null, a.metodo_pago, a.monto
+               vn.vendedor_id is not null,
+               case when vn.origen = 'portal' then a.metodo_pago else 'efectivo' end,
+               a.monto
           from cobranza_abono a
           join venta_nota vn on vn.id = a.venta_nota_id
           join sucursal s on s.id = vn.sucursal_id
