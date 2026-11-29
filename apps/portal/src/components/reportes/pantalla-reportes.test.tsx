@@ -488,6 +488,28 @@ describe("PantallaReportes", () => {
       await waitFor(() => expect(ultima("cuentas-por-cobrar-detallado")?.get("vencidas")).toBe("1"));
     });
 
+    it("Cuentas Perdidas: tabla, nota de la fecha de venta y filtros de rango, vendedor y cliente", async () => {
+      respuestas["cuentas-perdidas"] = {
+        desde: INICIO,
+        hasta: HOY,
+        renglones: [
+          { fecha: "2026-11-03", sucursalCodigo: "TJ", folio: "TJ261103DR01", cliente: "Tacos el Tío", vendedor: "Administración", montoCentavos: 50000, perdidoCentavos: 20000 },
+        ],
+        total: { notas: 1, montoCentavos: 50000, perdidoCentavos: 20000 },
+        tope: null,
+      };
+      render(<PantallaReportes sucursal="TJ" reporte="cuentas-perdidas" />);
+      await screen.findByRole("table", { name: "Cuentas Perdidas" });
+      expect(screen.getByText("TJ261103DR01")).toBeInTheDocument();
+      expect(screen.getByText("1 nota")).toBeInTheDocument();
+      expect(screen.getByLabelText("Vendedor")).toBeInTheDocument();
+      expect(screen.getByRole("combobox", { name: "Cliente" })).toBeInTheDocument();
+      const q = ultima("cuentas-perdidas")!;
+      expect(q.get("desde")).toBe(INICIO);
+      expect(q.get("sucursal")).toBe("TJ");
+      expect(q.has("fecha")).toBe(false);
+    });
+
     it("Merma: Cliente Almacén y la causa", async () => {
       respuestas["merma"] = {
         desde: INICIO,

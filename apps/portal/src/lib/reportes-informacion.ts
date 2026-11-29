@@ -16,6 +16,7 @@ export type ClaveReporte =
   | "cobranza"
   | "cuentas-por-cobrar"
   | "cuentas-por-cobrar-detallado"
+  | "cuentas-perdidas"
   | "merma"
   | "retiro-merma"
   | "promociones"
@@ -44,7 +45,7 @@ export const GRUPOS: { clave: Grupo; etiqueta: "Ventas" | "Cobranza" | "Producto
   { clave: "clientes", etiqueta: "Clientes" },
 ];
 
-/** Los 13 reportes con los filtros que el tío pide para cada uno (spec, "Los 13 reportes"). */
+/** Los 14 reportes con los filtros que el tío pide para cada uno (spec, "Los 13 reportes" y Cuentas Perdidas). */
 export const REPORTES: { clave: ClaveReporte; grupo: Grupo; etiqueta: string; filtros: Filtro[] }[] = [
   { clave: "ventas-general", grupo: "ventas", etiqueta: "Ventas en General", filtros: ["rango", "presentaciones"] },
   { clave: "ventas-producto", grupo: "ventas", etiqueta: "Ventas por Producto", filtros: ["rango", "presentaciones", "productos"] },
@@ -52,6 +53,7 @@ export const REPORTES: { clave: ClaveReporte; grupo: Grupo; etiqueta: string; fi
   { clave: "cobranza", grupo: "cobranza", etiqueta: "Cobranza", filtros: ["rango"] },
   { clave: "cuentas-por-cobrar", grupo: "cobranza", etiqueta: "Cuentas por Cobrar", filtros: ["corte"] },
   { clave: "cuentas-por-cobrar-detallado", grupo: "cobranza", etiqueta: "Cuentas por Cobrar Detallado", filtros: ["corte", "cliente", "vencidas"] },
+  { clave: "cuentas-perdidas", grupo: "cobranza", etiqueta: "Cuentas Perdidas", filtros: ["rango", "vendedor", "cliente"] },
   { clave: "merma", grupo: "producto", etiqueta: "Merma", filtros: ["rango", "persona", "cliente", "recibida", "causas"] },
   { clave: "retiro-merma", grupo: "producto", etiqueta: "Retiro de Merma", filtros: ["rango", "persona", "productos"] },
   { clave: "promociones", grupo: "producto", etiqueta: "Promociones", filtros: ["rango", "persona", "tipoCliente", "productos", "presentaciones"] },
@@ -266,6 +268,27 @@ export interface CuentasPorCobrarDetallado {
   tope: number | null;
 }
 
+/** Una nota en cuenta perdida. `fecha` es la de la VENTA (no se guarda cuándo se marcó perdida). */
+export interface RenglonCuentaPerdida {
+  fecha: string;
+  sucursalCodigo: string;
+  folio: string;
+  cliente: string;
+  /** 'Administración' cuando la nota no tiene vendedor. */
+  vendedor: string;
+  montoCentavos: number;
+  /** Monto de la nota menos sus abonos vivos; nunca negativo. */
+  perdidoCentavos: number;
+}
+
+export interface CuentasPerdidas {
+  desde: string;
+  hasta: string;
+  renglones: RenglonCuentaPerdida[];
+  total: { notas: number; montoCentavos: number; perdidoCentavos: number };
+  tope: number | null;
+}
+
 // ---------------------------------------------------------------- Producto
 
 export type OrigenMerma = "app" | "procesos" | "registro";
@@ -338,6 +361,8 @@ export interface RenglonProspecto {
   /** Vendedor de la app, o '—' si lo capturó el portal. */
   usuario: string;
   nombre: string;
+  /** Se dio de baja después: es historia y sale, marcado. */
+  dadoDeBaja: boolean;
   encargado: string | null;
   telefono: string;
   comentario: string | null;
@@ -348,6 +373,8 @@ export interface RenglonCliente {
   sucursalCodigo: string;
   usuario: string | null;
   cliente: string;
+  /** Se dio de baja después: es historia y sale, marcado. */
+  dadoDeBaja: boolean;
   encargado: string | null;
   telefono: string;
   factura: boolean;
@@ -364,4 +391,9 @@ export interface ReporteLista<T> {
   hasta: string;
   renglones: T[];
   tope: number | null;
+}
+
+/** Nombre de un prospecto o cliente; los dados de baja después salen marcados. */
+export function nombreConBaja(nombre: string, dadoDeBaja: boolean): string {
+  return dadoDeBaja ? `${nombre} (dado de baja)` : nombre;
 }

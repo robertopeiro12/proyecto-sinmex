@@ -1,4 +1,4 @@
-import type { RenglonCliente, ReporteLista } from "@/lib/reportes-informacion";
+import { nombreConBaja, type RenglonCliente, type ReporteLista } from "@/lib/reportes-informacion";
 import { TablaRenglones } from "./tabla-renglones";
 
 /**
@@ -16,7 +16,7 @@ export function TablaClientes({ datos, todas }: { datos: ReporteLista<RenglonCli
       anchoMinimo="min-w-[64rem]"
       columnas={[
         { encabezado: "Usuario", ancho: "w-24", texto: (r) => r.usuario ?? "—" },
-        { encabezado: "Cliente", texto: (r) => r.cliente },
+        { encabezado: "Cliente", texto: (r) => nombreConBaja(r.cliente, r.dadoDeBaja) },
         { encabezado: "Nombre del Encargado", ancho: "w-24", partir: true, texto: (r) => r.encargado },
         { encabezado: "Teléfono", ancho: "w-32", texto: (r) => r.telefono },
         { encabezado: "¿Factura?", ancho: "w-20", celda: (r) => (r.factura ? "Sí" : "No") },

@@ -109,6 +109,64 @@ describe("CxC Detallado", () => {
   });
 });
 
+describe("Cuentas Perdidas", () => {
+  const datos = {
+    desde: F.desde,
+    hasta: F.hasta,
+    tope: null,
+    renglones: [
+      { fecha: "2026-11-02", sucursalCodigo: "TJ", folio: "TJ1", cliente: "A", vendedor: "Juan", montoCentavos: 30000, perdidoCentavos: 25050 },
+      { fecha: "2026-11-05", sucursalCodigo: "MX", folio: "MX1", cliente: "B", vendedor: "Administración", montoCentavos: 10000, perdidoCentavos: 10000 },
+    ],
+    total: { notas: 2, montoCentavos: 40000, perdidoCentavos: 35050 },
+  };
+  it("plano con Sucursal y Total (notas en Folio)", () => {
+    const d = definicionExcel("cuentas-perdidas", datos, F, NOMBRES);
+    expect(enc(d)).toEqual(["Fecha", "Sucursal", "Folio", "Cliente", "Vendedor", "Monto de la nota", "Monto perdido"]);
+    expect(d.columnas[5].tipo).toBe("pesos");
+    expect(d.filas[0].celdas).toEqual(["2026-11-02", "Tijuana", "TJ1", "A", "Juan", 300, 250.5]);
+    expect(d.filas[2].celdas).toEqual(["Total", null, "2 notas", null, null, 400, 350.5]);
+    expect(d.filas[2].tipo).toBe("total");
+    expect(d.nombreArchivo).toBe("Cuentas Perdidas 2026-11-01 a 2026-11-29");
+  });
+  it("una sola nota dice 1 nota; los filtros de vendedor y cliente salen", () => {
+    const d = definicionExcel(
+      "cuentas-perdidas",
+      { ...datos, renglones: [datos.renglones[0]], total: { notas: 1, montoCentavos: 30000, perdidoCentavos: 25050 } },
+      { ...F, vendedor: "administracion", clienteId: "c1" },
+      { ...NOMBRES, c1: "Tacos" },
+    );
+    expect(d.filas.at(-1)?.celdas[2]).toBe("1 nota");
+    expect(d.filtros).toContainEqual(["Vendedor", "Administración"]);
+    expect(d.filtros).toContainEqual(["Cliente", "Tacos"]);
+  });
+});
+
+describe("dado de baja", () => {
+  it("Prospectos y Clientes agregan la marca al nombre", () => {
+    const p = definicionExcel(
+      "prospectos",
+      { desde: F.desde, hasta: F.hasta, tope: null, renglones: [
+        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: "—", nombre: "Skyworks", dadoDeBaja: true, encargado: null, telefono: "1", comentario: null },
+        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: "—", nombre: "Otro", dadoDeBaja: false, encargado: null, telefono: "1", comentario: null },
+      ] },
+      F,
+      NOMBRES,
+    );
+    expect(p.filas[0].celdas[3]).toBe("Skyworks (dado de baja)");
+    expect(p.filas[1].celdas[3]).toBe("Otro");
+    const c = definicionExcel(
+      "clientes",
+      { desde: F.desde, hasta: F.hasta, tope: null, renglones: [
+        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: null, cliente: "A", dadoDeBaja: true, encargado: null, telefono: "1", factura: true, diasCredito: null, domicilio: null, mapa: null, comentario: null },
+      ] },
+      F,
+      NOMBRES,
+    );
+    expect(c.filas[0].celdas[3]).toBe("A (dado de baja)");
+  });
+});
+
 describe("otros", () => {
   it("Consumo resumido y detallado según la vista", () => {
     const r = { desde: F.desde, hasta: F.hasta, total: 3, tope: null };
@@ -123,7 +181,7 @@ describe("otros", () => {
     const d = definicionExcel(
       "clientes",
       { desde: F.desde, hasta: F.hasta, tope: null, renglones: [
-        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: null, cliente: "A", encargado: null, telefono: "1", factura: true, diasCredito: null, domicilio: null, mapa: "https://maps/x", comentario: null },
+        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: null, cliente: "A", dadoDeBaja: false, encargado: null, telefono: "1", factura: true, diasCredito: null, domicilio: null, mapa: "https://maps/x", comentario: null },
       ] },
       F,
       NOMBRES,

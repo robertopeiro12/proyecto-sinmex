@@ -1,9 +1,11 @@
 import type { Celda, ColumnaExcel, DefinicionExcel, FilaExcel } from "./excel/definicion";
 import {
+  nombreConBaja,
   porcentaje,
   REPORTES,
   type ClaveReporte,
   type Cobranza,
+  type CuentasPerdidas,
   type CuentasPorCobrar,
   type CuentasPorCobrarDetallado,
   type FiltrosReporte,
@@ -172,6 +174,16 @@ function armar(
       }));
       return { columnas, filas: [...filas, filaTotal(8, 6, [pesos(d.totalSaldoCentavos)])] };
     }
+    case "cuentas-perdidas": {
+      const d = datos as CuentasPerdidas;
+      const columnas = [f("Fecha"), t("Sucursal"), t("Folio"), t("Cliente"), t("Vendedor"), p("Monto de la nota"), p("Monto perdido")];
+      const filas = d.renglones.map((x) => ({
+        celdas: [x.fecha, suc(x.sucursalCodigo), x.folio, x.cliente, x.vendedor, pesos(x.montoCentavos), pesos(x.perdidoCentavos)] as Celda[],
+      }));
+      const fin = filaTotal(7, 5, [pesos(d.total.montoCentavos), pesos(d.total.perdidoCentavos)]);
+      fin.celdas[2] = d.total.notas === 1 ? "1 nota" : `${d.total.notas} notas`;
+      return { columnas, filas: [...filas, fin] };
+    }
     case "merma": {
       const d = datos as ReporteProducto<RenglonMerma>;
       const columnas = [f("Fecha Registro"), t("Sucursal"), t("Cliente"), t("Usuario"), t("Merma Recibida", 40), t("Producto Bueno Cambiado", 40), n("Cantidad"), t("Causa")];
@@ -220,7 +232,7 @@ function armar(
       const d = datos as ReporteLista<RenglonProspecto>;
       const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Nombre del Prospecto"), t("Nombre del Encargado"), t("Teléfono"), t("Comentario General", 40)];
       const filas = d.renglones.map((x) => ({
-        celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.nombre, x.encargado, x.telefono, x.comentario] as Celda[],
+        celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, nombreConBaja(x.nombre, x.dadoDeBaja), x.encargado, x.telefono, x.comentario] as Celda[],
       }));
       return { columnas, filas };
     }
@@ -231,7 +243,7 @@ function armar(
         t("¿Factura?"), n("Días de Crédito"), t("Domicilio o ubicación", 40), t("Comentario General", 40),
       ];
       const filas = d.renglones.map((x) => ({
-        celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.cliente, x.encargado, x.telefono, x.factura ? "Sí" : "No", x.diasCredito, x.domicilio ?? x.mapa, x.comentario] as Celda[],
+        celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, nombreConBaja(x.cliente, x.dadoDeBaja), x.encargado, x.telefono, x.factura ? "Sí" : "No", x.diasCredito, x.domicilio ?? x.mapa, x.comentario] as Celda[],
       }));
       return { columnas, filas };
     }

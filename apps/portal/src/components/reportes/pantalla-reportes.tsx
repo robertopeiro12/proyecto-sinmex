@@ -21,6 +21,7 @@ import {
   type FiltrosReporte,
   type Grupo,
   type Cobranza,
+  type CuentasPerdidas,
   type CuentasPorCobrar,
   type CuentasPorCobrarDetallado,
   type OpcionesReporte,
@@ -52,6 +53,7 @@ import {
 import { TablaClientes } from "./tabla-clientes";
 import { TablaCobranza } from "./tabla-cobranza";
 import { TablaConsumo } from "./tabla-consumo";
+import { TablaCuentasPerdidas } from "./tabla-cuentas-perdidas";
 import { TablaCuentasPorCobrar } from "./tabla-cuentas-por-cobrar";
 import { TablaCxcDetallado } from "./tabla-cxc-detallado";
 import { TablaMerma } from "./tabla-merma";
@@ -72,7 +74,7 @@ const grupoDe = (r: ClaveReporte): Grupo => REPORTES.find((x) => x.clave === r)?
 const textoTope = (tope: number) => `Son más de ${tope.toLocaleString("es-MX")} renglones; acota las fechas.`;
 
 /**
- * Información → Reportes (spec 2026-11-28-reportes-fijos, G1–G7): los 13 reportes del tío en 4
+ * Información → Reportes (spec 2026-11-28-reportes-fijos, G1–G7): los 14 reportes del tío en 4
  * grupos. La sucursal es la del menú lateral (prop `sucursal`); el reporte elegido va en la URL.
  * La página NO la monta con `key={sucursal}`: cambiar de sucursal vuelve a consultar con las
  * mismas fechas y filtros (quitando lo que la nueva sucursal no tiene).
@@ -382,6 +384,8 @@ function TablaDe({
       return <TablaCuentasPorCobrar datos={resultado.datos as CuentasPorCobrar} todas={todas} />;
     case "cuentas-por-cobrar-detallado":
       return <TablaCxcDetallado datos={resultado.datos as CuentasPorCobrarDetallado} todas={todas} />;
+    case "cuentas-perdidas":
+      return <TablaCuentasPerdidas datos={resultado.datos as CuentasPerdidas} todas={todas} />;
     case "merma":
       return <TablaMerma datos={resultado.datos as ReporteProducto<RenglonMerma>} todas={todas} />;
     case "retiro-merma":

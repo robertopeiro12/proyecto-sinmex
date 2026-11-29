@@ -5,6 +5,8 @@ import type {
   CuentasPorCobrar,
   CuentasPorCobrarDetallado,
   RenglonCliente,
+  RenglonCuentaPerdida,
+  CuentasPerdidas,
   RenglonConsumoDetallado,
   RenglonConsumoResumido,
   RenglonMerma,
@@ -20,6 +22,7 @@ import { TablaClientes } from "./tabla-clientes";
 import { TablaCobranza } from "./tabla-cobranza";
 import { TablaConsumo } from "./tabla-consumo";
 import { TablaCuentasPorCobrar } from "./tabla-cuentas-por-cobrar";
+import { TablaCuentasPerdidas } from "./tabla-cuentas-perdidas";
 import { TablaCxcDetallado } from "./tabla-cxc-detallado";
 import { TablaMerma } from "./tabla-merma";
 import { TablaProduccionCompras } from "./tabla-produccion-compras";
@@ -230,6 +233,73 @@ describe("TablaCxcDetallado", () => {
   });
 });
 
+describe("TablaCuentasPerdidas", () => {
+  const r = (x: Partial<RenglonCuentaPerdida>): RenglonCuentaPerdida => ({
+    fecha: "2026-03-05",
+    sucursalCodigo: "TJ",
+    folio: "TJ260305DR01",
+    cliente: "Tacos Aaron",
+    vendedor: "Daniel Rivas",
+    montoCentavos: 30000,
+    perdidoCentavos: 25000,
+    ...x,
+  });
+  const datos = (renglones: RenglonCuentaPerdida[]): CuentasPerdidas => ({
+    desde: "2026-01-01",
+    hasta: "2026-11-29",
+    renglones,
+    total: {
+      notas: renglones.length,
+      montoCentavos: renglones.reduce((s, x) => s + x.montoCentavos, 0),
+      perdidoCentavos: renglones.reduce((s, x) => s + x.perdidoCentavos, 0),
+    },
+    tope: null,
+  });
+
+  it("columnas, renglón y Total con el conteo de notas en Folio", () => {
+    render(<TablaCuentasPerdidas datos={datos([r({}), r({ folio: "TJ260401OF01", vendedor: "Administración", montoCentavos: 10000, perdidoCentavos: 10000 })])} todas={false} />);
+    const tabla = screen.getByRole("table", { name: "Cuentas Perdidas" });
+    expect(encabezados(tabla)).toEqual(["Fecha", "Folio", "Cliente", "Vendedor", "Monto de la nota", "Monto perdido"]);
+    expect(celdas(filaDe("TJ260305DR01"))).toEqual(["05-mar", "TJ260305DR01", "Tacos Aaron", "Daniel Rivas", "$300.00", "$250.00"]);
+    const total = within(tabla).getByText("2 notas").closest("tr") as HTMLElement;
+    expect(celdas(total)).toEqual(["", "2 notas", "", "", "$400.00", "$350.00"]);
+  });
+
+  it("una sola nota dice 1 nota", () => {
+    render(<TablaCuentasPerdidas datos={datos([r({})])} todas={false} />);
+    expect(screen.getByText("1 nota")).toBeInTheDocument();
+  });
+
+  it("con Todas, columna Sucursal; y la nota de la fecha de la venta", () => {
+    render(<TablaCuentasPerdidas datos={datos([r({})])} todas />);
+    expect(encabezados(screen.getByRole("table", { name: "Cuentas Perdidas" }))[1]).toBe("Sucursal");
+    expect(celdas(filaDe("TJ260305DR01"))[1]).toBe("TJ");
+    expect(
+      screen.getByText("Por fecha de la venta (el sistema no guarda el día en que se marcó como perdida)."),
+    ).toBeInTheDocument();
+  });
+
+  it("sin notas: mensaje, sin Total", () => {
+    render(<TablaCuentasPerdidas datos={datos([])} todas={false} />);
+    expect(screen.getByText("No hay cuentas perdidas en esas fechas.")).toBeInTheDocument();
+    expect(screen.getByRole("table").querySelector("tfoot")).toBeNull();
+  });
+});
+
+describe("dado de baja en Prospectos y Clientes", () => {
+  it("Prospectos: el nombre lleva la marca solo si se dio de baja", () => {
+    const p: RenglonProspecto = { fecha: "2026-11-05", sucursalCodigo: "TJ", usuario: "—", nombre: "Skyworks", dadoDeBaja: true, encargado: null, telefono: "1", comentario: null };
+    render(<TablaProspectos datos={lista([p, { ...p, nombre: "Vivo", dadoDeBaja: false }])} todas={false} />);
+    expect(screen.getByText("Skyworks (dado de baja)")).toBeInTheDocument();
+    expect(screen.getByText("Vivo")).toBeInTheDocument();
+  });
+  it("Clientes: igual", () => {
+    const c: RenglonCliente = { fecha: "2026-11-05", sucursalCodigo: "TJ", usuario: "Ana", cliente: "Tacos", dadoDeBaja: true, encargado: null, telefono: "1", factura: false, diasCredito: null, domicilio: "x", mapa: null, comentario: null };
+    render(<TablaClientes datos={lista([c])} todas={false} />);
+    expect(screen.getByText("Tacos (dado de baja)")).toBeInTheDocument();
+  });
+});
+
 describe("TablaMerma", () => {
   const renglon = (x: Partial<RenglonMerma>): RenglonMerma => ({
     id: "m1",
@@ -372,6 +442,7 @@ describe("TablaProspectos", () => {
     sucursalCodigo: "TJ",
     usuario: "—",
     nombre: "Skyworks",
+    dadoDeBaja: false,
     encargado: null,
     telefono: "6641234567",
     comentario: "Quiere probar",
@@ -398,6 +469,7 @@ describe("TablaClientes", () => {
     sucursalCodigo: "TJ",
     usuario: "Ana",
     cliente: "Tacos el Tío",
+    dadoDeBaja: false,
     encargado: "Pepe",
     telefono: "6641234567",
     factura: true,

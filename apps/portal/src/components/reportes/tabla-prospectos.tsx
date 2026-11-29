@@ -1,4 +1,4 @@
-import type { RenglonProspecto, ReporteLista } from "@/lib/reportes-informacion";
+import { nombreConBaja, type RenglonProspecto, type ReporteLista } from "@/lib/reportes-informacion";
 import { TablaRenglones } from "./tabla-renglones";
 
 /**
@@ -16,7 +16,7 @@ export function TablaProspectos({ datos, todas }: { datos: ReporteLista<RenglonP
       anchoMinimo="min-w-[56rem]"
       columnas={[
         { encabezado: "Usuario / Vendedor", ancho: "w-36", texto: (r) => r.usuario },
-        { encabezado: "Nombre del Prospecto", texto: (r) => r.nombre },
+        { encabezado: "Nombre del Prospecto", texto: (r) => nombreConBaja(r.nombre, r.dadoDeBaja) },
         { encabezado: "Nombre del Encargado", ancho: "w-40", texto: (r) => r.encargado },
         { encabezado: "Teléfono", ancho: "w-28", texto: (r) => r.telefono },
         { encabezado: "Comentario General", texto: (r) => r.comentario },

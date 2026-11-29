@@ -39,15 +39,29 @@ const q = (r: Parameters<typeof consultaDe>[0], f: Partial<FiltrosReporte> = {},
 beforeEach(() => apiFetch.mockReset());
 
 describe("catálogo", () => {
-  it("tiene los 13 reportes y los 4 grupos", () => {
-    expect(REPORTES).toHaveLength(13);
+  it("tiene los 14 reportes y los 4 grupos", () => {
+    expect(REPORTES).toHaveLength(14);
     expect(GRUPOS.map((g) => g.etiqueta)).toEqual(["Ventas", "Cobranza", "Producto", "Clientes"]);
+    const cobranza = REPORTES.filter((r) => r.grupo === "cobranza").map((r) => r.clave);
+    expect(cobranza).toEqual(["cobranza", "cuentas-por-cobrar", "cuentas-por-cobrar-detallado", "cuentas-perdidas"]);
+    expect(REPORTES.find((r) => r.clave === "cuentas-perdidas")?.etiqueta).toBe("Cuentas Perdidas");
     expect(REPORTES.find((r) => r.clave === "consumo")?.etiqueta).toBe("Consumo Propio");
     expect(REPORTES.find((r) => r.clave === "produccion-compras")?.etiqueta).toBe("Producción/Compras");
   });
 });
 
 describe("consultaDe", () => {
+  it("Cuentas Perdidas manda rango, vendedor y cliente", () => {
+    const p = q("cuentas-perdidas", { sucursal: "TJ", vendedor: "administracion", clienteId: "c1", vencidas: true });
+    expect(p.get("desde")).toBe("2026-11-01");
+    expect(p.get("hasta")).toBe("2026-11-29");
+    expect(p.get("sucursal")).toBe("TJ");
+    expect(p.get("vendedor")).toBe("administracion");
+    expect(p.get("cliente")).toBe("c1");
+    expect(p.has("fecha")).toBe(false);
+    expect(p.has("vencidas")).toBe(false);
+  });
+
   it("Cuentas por Cobrar manda fecha y no desde/hasta", () => {
     const p = q("cuentas-por-cobrar", { sucursal: "TJ", vencidas: true, clienteId: "c1" });
     expect(p.get("fecha")).toBe("2026-11-29");

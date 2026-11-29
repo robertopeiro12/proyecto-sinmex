@@ -22,7 +22,7 @@ datos que el sistema ya guarda. Es solo lectura.
   nuevos sueltos se quedan sin enlace hasta la pieza 2). `EncabezadoPantalla` "Reportes" + "La información de todo lo que se
   captura. Cada reporte se descarga en Excel." Los 13 reportes van en **4 grupos** (pestañas) y, dentro, un selector:
   - **Ventas**: Ventas en General · Ventas por Producto · Ventas por Cliente
-  - **Cobranza**: Cobranza · Cuentas por Cobrar · Cuentas por Cobrar Detallado
+  - **Cobranza**: Cobranza · Cuentas por Cobrar · Cuentas por Cobrar Detallado · Cuentas Perdidas (reporte 14)
   - **Producto**: Merma · Retiro de Merma · Promociones · Consumo Propio · Producción/Compras
   - **Clientes**: Prospectos · Clientes
   El reporte elegido va en la URL (`?reporte=`); uno desconocido cae a Ventas en General. Cabe a 1366 px.
@@ -86,6 +86,15 @@ datos que el sistema ya guarda. Es solo lectura.
    Cobrar · Días Vencidos (= fecha elegida − fecha de venta − días de crédito, pregunta 4; positivo en rojo), orden por
    fecha, sucursal, vendedor, cliente; Total. Excel: solo el detalle, con Sucursal.
 
+14. **Cuentas Perdidas** (añadido 2026-11-29; Roberto aprobó, respondiendo al cliente: "¿habrá una manera de ver cuántas
+    cuentas perdidas tuvimos en un año?") — filtros: fechas, vendedor (o Administración), cliente. Fecha · (Sucursal) ·
+    Folio · Cliente · Vendedor ("Administración" si no tiene) · Monto de la nota · Monto perdido. Son las ventas vivas con
+    `status = 'cuenta_perdida'` cuya **fecha de venta** cae en el rango (el sistema no guarda el día en que se marcó
+    perdida: una nota al pie lo dice). Monto perdido = monto de la nota − sus abonos vivos (todas las fuentes), nunca
+    negativo. Sucursal de la venta; orden por fecha, sucursal, vendedor, cliente. Total: conteo de notas en la columna Folio
+    ("12 notas") y la suma de los dos montos. Excel plano con Sucursal y el mismo Total. `GET /reportes/informacion/
+    cuentas-perdidas` (`reportes.ver`, mismo tope).
+
 ### Producto
 7. **Merma** — filtros: fechas, usuario, cliente, **"Merma recibida / Toda"**, **causa** (casillas). Fecha · (Sucursal) ·
    Cliente · Usuario · Merma Recibida · Producto Bueno Cambiado · Cantidad · Causa, un renglón por **registro de merma**;
@@ -113,6 +122,9 @@ datos que el sistema ya guarda. Es solo lectura.
     Teléfono · ¿Factura? · Días de Crédito · Domicilio o ubicación (domicilio; si no hay, el enlace de Google Maps de su
     coordenada) · Comentario General: los dados de alta **como clientes** en el rango (la fecha y el usuario de alta de T-51;
     un prospecto convertido cuenta el día que se convirtió).
+
+    **Dado de baja (2026-11-29).** Prospectos y Clientes incluyen a quien se dio de baja después (es historia); su nombre
+    sale seguido de " (dado de baja)" en la tabla y en el Excel (`dadoDeBaja` en cada renglón).
 
 ## Precisiones (decisiones de Claude tras revisar el diseño; Roberto puede cambiarlas)
 - **C1. Prospectos — quién y cuándo.** De la app: vendedor y fecha de la operación `prospecto` de `sync_operacion`

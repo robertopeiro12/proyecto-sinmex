@@ -1257,7 +1257,7 @@ usuario con sesion pasa.
     `definicionExcel*` de cada `lib/`. `uuid` de `exceljs` va forzado a `^11.1.1` con `overrides` en el `package.json`
     raíz (aviso de seguridad heredado).
   - **Reportes fijos (2026-11-29, Módulo de Información del tío).** *Información → Reportes* (`/informacion/reportes`,
-    `components/reportes/pantalla-reportes.tsx`): **13 reportes en 4 pestañas** (Ventas · Cobranza · Producto · Clientes)
+    `components/reportes/pantalla-reportes.tsx`): **14 reportes en 4 pestañas** (Ventas · Cobranza · Producto · Clientes)
     con selector; el elegido va en `?reporte=` (desconocido = Ventas en General). Spec:
     `docs/superpowers/specs/2026-11-28-reportes-fijos-design.md` (G1–G8). Solo lectura, sin migración.
     - **Endpoints** `GET /reportes/informacion/<reporte>` + `/opciones` (`estadisticas/reportes-informacion.controller.ts`,
@@ -1278,6 +1278,10 @@ usuario con sesion pasa.
       persona de la columna Usuario · C4 monto = Σ cantidad × precio de líneas vivas · C5 tamaño = `claveTamano` /
       `compararTamano` · C6 Merma un renglón por registro (recibido y cambiado como texto) · C7 Cuentas por Cobrar vieja
       con `cuentas_cobrar.ver`, reportes con `reportes.ver`.
+    - **Cuentas Perdidas** (reporte 14, grupo Cobranza): ventas vivas `cuenta_perdida` por **fecha de la venta** (no se guarda
+      cuándo se marcó perdida; nota al pie), monto perdido = total − abonos vivos (≥ 0), total con conteo de notas en Folio.
+      `GET /reportes/informacion/cuentas-perdidas` (`reportes-operacion.repository.ts`, `cuentasPerdidas`).
+    - **Prospectos y Clientes marcan "(dado de baja)"** (`dadoDeBaja` en el renglón, tabla y Excel): siguen saliendo (historia).
     - **Pantalla**: la sucursal es la del menú (sin `key={sucursal}`: cambiarla vuelve a consultar con las mismas fechas y
       quita vendedor, persona, cliente o casillas que la nueva no tiene; si sus opciones no llegan, todo vuelve a Todos).
       Con Todas, columna Sucursal. Las de renglón suelto dicen "Fecha Registro" (como el tío); Prospectos y Clientes sin
