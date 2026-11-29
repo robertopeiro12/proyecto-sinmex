@@ -1,127 +1,153 @@
-# Reportes fijos (Información → Reportes) — diseño
+# Reportes (Información → Reportes) — diseño
 
-Fecha: 2026-11-28 · Rama: `feature/reportes-fijos` · Backend + portal (Roberto). La tablet no cambia.
+Fecha: 2026-11-29 (reemplaza la versión del 2026-11-28, que copiaba las 9 pestañas del viejo) · Rama:
+`feature/reportes-fijos` · Backend + portal (Roberto). La tablet no cambia. Sin migración.
 
 ## Para qué
-El tío saca **todos** sus Excel de *Información → Reportes* del sistema viejo y lo que más usa son las **ventas por producto,
-por vendedor y por cliente** (vault, *Estado del proyecto*, pieza 4). Esta pieza pone esa pantalla en el portal nuevo: **las
-mismas 9 pestañas del viejo**, con sus columnas y filtros, más ordenada y sin sus fallas. Es solo lectura.
+El tío saca todos sus Excel de *Información → Reportes*. Su documento **"Módulo de Información"** (2026-11-26) dice qué
+reportes quiere, qué columnas, qué filtros y cómo se exportan. Esta pieza hace **13 de sus 15 reportes**: los que salen de
+datos que el sistema ya guarda. Es solo lectura.
 
 ## Fuentes
-- Revisión del viejo en vivo (2026-11-28, solo lectura, Tijuana, semana del 20 al 27 nov): `/Informacion/Reportes`, controlador
-  `Scripts/Areas/Informacion/Controllers/Reportes.js`. Vault: *Sistema viejo del cliente*, *Estadísticas y Reportes*.
-- Roberto, 2026-11-28: "que sea nomás Reportes y que estén las pestañas y los filtros, que sean las mismas pestañas"; aprobó la
-  maqueta (`scratchpad` de la sesión, no está en el repo) con las 3 mejoras; "quita Kilometraje hasta que ellos lo pidan";
-  Kilometraje y Clientes nuevos se **ocultan** (el código se queda).
+- Vault `90-Fuentes/Módulo de Información 2026-11-26 (fuente).md` (**manda**). Revisión del viejo en vivo (2026-11-28) solo
+  como apoyo.
+- Roberto, 2026-11-29: orden 1) estos 13 reportes, 2) Procesos (Kilometraje y Mantenimiento capturables, causa en la merma de
+  Procesos; la app es de Mario), 3) Análisis de Cliente. Kilometraje y Mantenimiento se reportan en la pieza 2.
+- Word **"Preguntas Reportes"** (2026-11-29, sin respuesta): se construye con las opciones **recomendadas**; si el tío elige
+  otra, se ajusta (ver *Preguntas abiertas*).
+- Roberto, 2026-11-29: *Operación → Cuentas por Cobrar* **sale del menú** (oculta, el código se queda) cuando esta pieza
+  tenga sus dos reportes de cuentas por cobrar.
 
-## Cómo es el viejo (lo que se copia y lo que no)
-- Una pantalla, 9 pestañas: Ventas en General · Ventas por Producto · Ventas Desglosadas · Cobranza · Cuentas por Cobrar ·
-  Cuentas por Cobrar Detallado · Merma · Promoción · Prospectos. Filtros en un panel lateral **escondido** (Cliente, Vendedor,
-  De, Hasta; Folio y Producto en algunas), Buscar y un ícono de Excel. Cada pestaña enseña solo sus filtros.
-- **Fallas que no se copian:** "De" vacío por omisión trae **todo el historial** (8,211 renglones, lento); páginas de 20;
-  total arriba; "Por producto" no da el total del rango (124 renglones día×producto en una semana); "General" y "Por producto"
-  no cuadran entre sí (21,784 vs 21,818 piezas la misma semana); el Excel grande sale **en partes**.
+## Generales (todos los reportes)
+- **G1. Pantalla única** *Información → Reportes* (`/informacion/reportes`, reemplaza la lista actual; Kilometraje y Clientes
+  nuevos sueltos se quedan sin enlace hasta la pieza 2). `EncabezadoPantalla` "Reportes" + "La información de todo lo que se
+  captura. Cada reporte se descarga en Excel." Los 13 reportes van en **4 grupos** (pestañas) y, dentro, un selector:
+  - **Ventas**: Ventas en General · Ventas por Producto · Ventas por Cliente
+  - **Cobranza**: Cobranza · Cuentas por Cobrar · Cuentas por Cobrar Detallado
+  - **Producto**: Merma · Retiro de Merma · Promociones · Consumo Propio · Producción/Compras
+  - **Clientes**: Prospectos · Clientes
+  El reporte elegido va en la URL (`?reporte=`); uno desconocido cae a Ventas en General. Cabe a 1366 px.
+- **G2. Sucursal**: la del menú lateral; **Todas** = todas las sucursales (el tío: "información de todas las sucursales o
+  por sucursal"). Con Todas, las tablas de renglón suelto llevan columna **Sucursal**.
+- **G3. Filtros a la vista**, solo los que el tío pide para cada reporte (abajo). Fechas con `FiltroFechas` (Desde/Hasta,
+  atajos, **Mostrar**), por omisión **este mes**; `hasta` > hoy de Tijuana = 400; máximo 366 días. Los filtros de lista
+  que el tío pide "por default todos seleccionados" (presentación, producto, causa) son **listas de casillas** desplegables
+  con todas palomeadas al inicio. Vendedor/usuario y cliente: un solo valor o "Todos". Se consulta al entrar y al picar
+  Mostrar.
+- **G4. Excel = base de datos**: cada reporte baja **un renglón por registro**, sin renglones de grupo ni subtotales, con la
+  columna **Sucursal** siempre y en el **orden de columnas que pide el tío** para cada uno; un renglón Total al final cuando
+  el reporte lo tiene. Un solo archivo (sin partes). Única pantalla con Excel (regla de CLAUDE.md).
+- **G5. "Usuario"**: lo de la app = el **vendedor**; lo del portal = el **usuario que lo capturó** (en Procesos con
+  vendedor, el vendedor; con Oficina, quien capturó). Ventas y cobros del portal sin vendedor = **"Administración"** (el
+  tío lo llama así; hoy la pantalla dice "Oficina").
+- **G6. Fechas** como "09-nov" en la pantalla (como los ejemplos del tío) y `AAAA-MM-DD` en el Excel.
+- **G7.** Tablas sin páginas, total abajo. Tope de seguridad: más de **5,000** renglones en pantalla = aviso "Son más de
+  5,000 renglones; acota las fechas." (el Excel sí baja hasta 50,000; más = aviso).
+- **G8. Permiso** `reportes.ver` (ya existe) para toda la pantalla y sus endpoints. Todo **vivo** (`deleted_at is null`).
+  Piezas regaladas por promoción **no** cuentan como vendidas (pregunta 2). Ventas por la sucursal **de la venta**.
 
-## Decisiones
-- **D1. Una pantalla** *Información → Reportes* (`/informacion/reportes`, la dirección que ya existe), `EncabezadoPantalla`
-  "Reportes" + "Los reportes del negocio por rango de fechas. Cada pestaña se descarga en Excel tal como se ve." y `Pestanas`
-  con las 9, en el orden del viejo, nombres: *Ventas en General · Ventas por Producto · Ventas Desglosadas · Cobranza ·
-  Cuentas por Cobrar · CxC Detallado · Merma · Promoción · Prospectos*. La pestaña va en la URL (`?pestana=`); una
-  desconocida cae a la primera. Sucursal del menú lateral (con **Todas** se agrega la columna Sucursal donde aplique). Cabe a
-  1366 px sin desplazar la página de lado (las 9 pestañas en un renglón).
-- **D2. Filtros a la vista**, en una barra arriba de la tabla (no escondidos), **solo los de cada pestaña** (los mismos del
-  viejo): fechas en todas; Vendedor y Cliente en las de ventas, Cobranza, CxC Detallado, Merma y Promoción; Folio en
-  Desglosadas y Cobranza; Producto en Merma y Promoción; Vendedor en Prospectos. Fechas = `FiltroFechas` (Desde/Hasta, atajos
-  Hoy · Ayer · Esta semana · Este mes, **Mostrar**), por omisión **este mes** (nunca vacío), `hasta` > hoy de Tijuana = 400,
-  máximo 366 días. Vendedor: lista de vendedores de la sucursal (incluye dados de baja: es historia) + "Oficina" (venta de
-  mostrador / cobro sin vendedor) en las pestañas donde existe. Cliente: buscador (como Procesos). Se consulta al entrar y al
-  picar Mostrar; los filtros no consultan solos. Cambiar de pestaña conserva fechas, vendedor y cliente y consulta la nueva.
-- **D3. Excel** (`BotonExcel` + `lib/excel`, ya existen): cada pestaña baja **lo que se ve** (mismos filtros, mismas columnas,
-  con sus totales) en **un solo archivo**. Es el único lugar del portal con Excel (regla de CLAUDE.md).
-- **D4. Tablas sin páginas**, total **abajo**, columnas del viejo. Un tope por seguridad en las pestañas de renglón suelto
-  (Desglosadas, CxC Detallado, Merma, Promoción, Prospectos): más de **5,000** renglones = aviso "Son más de 5,000 renglones;
-  acota las fechas." y no se pinta la tabla (los totales sí). *(Decisión de Claude.)*
-- **D5. Permiso** `reportes.ver` (ya existe) para toda la pantalla y sus endpoints. Sin migración.
-- **D6. Kilometraje y Clientes nuevos se ocultan**: salen de la pantalla (ya no hay lista de reportes); sus páginas y
-  endpoints se quedan (como Tesorería, `oculto`), por si el tío los pide.
+## Los 13 reportes
 
-## Las pestañas (columnas · fuente)
-Todo **vivo** (ventas, líneas, cobros, abonos, movimientos y procesos sin `deleted_at`). Ventas por la **sucursal de la
-venta**; cuentas por cobrar por la **sucursal del cliente** (como T-22). Dinero en centavos en la API; piezas enteras.
+### Ventas
+1. **Ventas en General** — filtros: fechas, **presentación** (tamaño: 355 ml, 500 ml…; casillas, todas). Tabla: Fecha ·
+   Presentación · Piezas Vendidas · Monto de la Venta, un renglón por (día, tamaño), Total. **Con Todas: un bloque "TODAS"
+   (la suma) y debajo un bloque por cada sucursal** (el tío: "una radiografía rápida… por día"); con una sucursal, solo ese
+   bloque. Excel: Fecha · Sucursal · Presentación · Piezas · Monto.
+2. **Ventas por Producto** — filtros: fechas, presentación, **producto** (casillas, todas). Tabla agrupada **por día**
+   (Fecha · Presentación · Producto · Piezas · Monto; Sucursal si Todas) y al final un bloque **Total** con la suma del rango
+   por (presentación, producto) — lo que no se vendió un día no sale ese día (imagen 1 del tío). Excel: Fecha · Sucursal ·
+   Presentación · Producto · Piezas · Monto.
+3. **Ventas por Cliente** (antes "Desglosadas") — filtros: fechas, **vendedor**, **cliente**, presentación. Un renglón por
+   **nota**: Fecha · (Sucursal) · Vendedor · Cliente · Folio de Venta · **una columna de piezas por cada tamaño** con ventas
+   en el rango (agrupadas bajo "VENTAS") · Monto de la Venta; Total por columna. Vendedor de una venta de mostrador =
+   "Administración". Excel: Fecha · Sucursal · Vendedor · Cliente · Folio · una columna por tamaño · Monto (sin el
+   encabezado "VENTAS").
+   Ventas en General, por Producto y por Cliente salen de **la misma lectura de líneas** y cuadran entre sí.
 
-1. **Ventas en General** — Fecha · Presentación (tamaño) · Piezas · Monto, agrupado **por día** con renglón "Total del día"
-   (mejora) y **Total** del rango abajo. Piezas = `cantidad` vendida (sin promoción: esas van en Promoción); Monto = importe de
-   la línea. Un renglón por (día, tamaño) con `claveTamano`/`compararTamano`. Filtros vendedor/cliente.
-2. **Ventas por Producto** — selector **Todo el rango | Por día** (mejora; por omisión *Todo el rango*). *Todo el rango*:
-   Producto · Piezas · Monto, agrupado por tamaño (renglón de tamaño + productos), Total. *Por día*: Fecha · Producto · Piezas ·
-   Monto, por día y dentro por tamaño (como el viejo). **Cuadra con Ventas en General** (misma consulta base). Picar un
-   producto abre sus notas del rango (las mismas filas de Desglosadas filtradas a esa presentación, con las piezas de ella).
-3. **Ventas Desglosadas** — Fecha · Folio · Cliente · Vendedor · Piezas · Total · **Pendiente** (mejora, ámbar si > 0), una
-   nota por renglón, de la más reciente a la más vieja; Total abajo (n.º de notas, piezas, total, pendiente). Picar el folio
-   abre el detalle de la nota (el de Procesos → Notas, de solo lectura, en una `Ventana`). Filtro Folio = folio exacto (ignora
-   fechas, como Notas). Cualquier status de la venta (como T-49).
-4. **Cobranza** — Fecha · Cobranza total · Contado · % · Crédito · % · Vendedores · % · Oficina · %, un renglón por **día de
-   pago**, Total abajo. Contado = abonos `venta_contado` de ventas vivas; Crédito = cobros vivos de origen `cobro`; **nunca**
-   `saldo_favor`; todas las formas de pago. Vendedores = con vendedor; Oficina = sin vendedor (mostrador o cobro de la oficina).
-   Es la **misma lectura** que Flujo diario / Tesorería (`cobranza-tesoreria.repository`), no una nueva. Picar el día abre los
-   cobros de ese día (Hora · Cliente · Folio(s) · Quién cobró · Forma de pago · Monto). Filtro Folio = solo lo cobrado a esa nota.
-5. **Cuentas por Cobrar** — Al día · Total · Sin vencer · % · Vencido · %, un renglón **por cada día del rango** (incluye
-   domingos, como el viejo), del más reciente al más viejo: lo que se debía **al cierre de ese día** = notas vivas a crédito con
-   fecha ≤ día, menos sus abonos vivos con `fecha_pago` ≤ día; vencida si el día > fecha + días de crédito del cliente (la regla
-   de T-22). Cuenta perdida no cuenta. Solo filtro de fechas.
-6. **CxC Detallado** — Cliente · Vendedor · Días de crédito · Fecha · Folio · Pendiente · **Días para vencer** (negativo =
-   vencida, en rojo): notas **creadas en el rango** que **hoy** tienen saldo (como el viejo: la suma de su Pendiente = la de
-   Desglosadas). Total abajo. Filtros vendedor/cliente.
-7. **Merma** — Fecha · Cliente · Vendedor · Merma recibida · Producto que se le dio · Piezas (recibidas): la **merma del
-   cliente**, un renglón por movimiento: de la tablet (`movimiento_inventario` `merma_cliente`) y de Procesos (merma "de este
-   cliente"). Recibida y entregada como texto ("Jamaica 500 ml × 3, …"). No entra merma del vehículo/almacén ni consumo (el
-   viejo solo lista la de clientes). Filtro Producto = movimientos que recibieron ese producto. Total de piezas abajo.
-8. **Promoción** — Fecha · Cliente · Vendedor · Producto · Piezas: piezas regaladas, un renglón por (nota o proceso,
-   presentación): `cantidad_promocion` de líneas vivas de ventas vivas + Procesos `promocion`. Filtro Producto. Total abajo.
-9. **Prospectos** — Prospecto / Cliente · Vendedor · Fecha de alta · ¿Ya es cliente?: prospectos capturados en el rango (por
-   la app o el portal), con quién lo capturó y si ya se convirtió en cliente. Filtro Vendedor.
+### Cobranza
+4. **Cobranza** — filtros: fechas (sucursal del menú). Un renglón por **día de pago**: Fecha · Cobranza Total · Contado
+   (monto, %) · Crédito (monto, %) · Vendedores (monto, %) · Administración (monto, %) · Efectivo (monto, %) ·
+   Transferencia (monto, %), Total (con sus %). Definiciones (documento del tío):
+   - **Contado** = abonos `venta_contado` (ventas de contado de la app y del portal, y el abono al vender); **Crédito** =
+     cobros de notas (`cobro` de origen `cobro`, de la app o del portal). Contado + Crédito = Total.
+   - **Vendedores** = con vendedor (la app, o el portal eligiendo un vendedor); **Administración** = sin vendedor.
+   - **Efectivo / Transferencia** = la forma de pago **que se eligió**; el **cheque cuenta como Transferencia** (pregunta 3).
+   - Nunca la aplicación de saldo a favor (no es dinero nuevo). Las mismas tablas y criterios que Tesorería/Flujo diario
+     (una consulta propia; una e2e compara el total del día contra `CobranzaTesoreriaRepository.porDia`).
+   - Contado por la sucursal de la venta; crédito por la del cliente. Excel: un renglón por día con Sucursal (ver C2).
+5. **Cuentas por Cobrar** — **sin rango: una fecha** ("al cierre de", por omisión hoy) y sucursal. Al día · CxC Total · Sin
+   Vencer · % · Vencido · %. Con Todas: un renglón por sucursal y el Total. Lo pendiente **a esa fecha** = notas vivas con
+   fecha ≤ la elegida, menos sus abonos vivos con fecha de pago ≤ la elegida, si queda saldo. Vencida si la fecha elegida >
+   fecha de venta + días de crédito del cliente. Cliente sin días de crédito = sin vencer. Cuenta perdida no cuenta
+   (pregunta 5). Sucursal del cliente. Se calcula con los datos de hoy (un cobro borrado después cambia el pasado).
+6. **Cuentas por Cobrar Detallado** — filtros: fecha (al cierre), cliente, casilla **"Solo vencidas"**. Arriba el mismo
+   resumen del 5; abajo nota por nota: Fecha Venta · (Sucursal) · Folio · Cliente · Vendedor · Días de Crédito · Saldo x
+   Cobrar · Días Vencidos (= fecha elegida − fecha de venta − días de crédito, pregunta 4; positivo en rojo), orden por
+   fecha, sucursal, vendedor, cliente; Total. Excel: solo el detalle, con Sucursal.
 
-## Precisiones (decisiones de Claude tras la revisión del diseño; Roberto puede cambiarlas)
-- **P1. Cuentas por Cobrar se calcula con los datos de hoy**, como el viejo (lee sus tablas actuales): si después se borra un
-  cobro (T-34) o se edita una venta (T-17), los días pasados cambian. Una nota que **hoy** está en cuenta perdida no cuenta en
-  ningún día. El plazo es el **actual** del cliente (`plazo_credito_dias`), la misma regla de vencimiento de T-22 aplicada a
-  cada día. Por sucursal del cliente.
-- **P2. Prospectos**: un renglón por `cliente` creado en el rango (`created_at` en Tijuana) que nació como prospecto: los de
-  la app (`sync_operacion` tipo `prospecto` con `entidad_id` = cliente, como el reporte de Clientes nuevos) y los del portal
-  (`tipo` hoy `prospecto` o con `alta_cliente_en`, sin operación de la app). Vendedor = el de la operación de la app;
-  sin ella = **"Oficina"**. "¿Ya es cliente?" = `tipo = 'cliente'` ("Sí"/"No"). El filtro Vendedor acepta "Oficina". Sucursal
-  del cliente; dados de baja también salen (es historia).
-- **P3. Sucursal y "Oficina"** (como Tesorería/Flujo diario): Contado por la sucursal **de la venta**; Crédito por la **del
-  cliente** del cobro. "Oficina" en Cobranza = cobro con `vendedor_id` null y abono de contado de una venta sin vendedor
-  (mostrador). Merma y Promoción de Procesos por `proceso_oficina.sucursal_id` (vendedor null = "Oficina"); de la tablet por
-  `movimiento_inventario.sucursal_id`; Promoción de ventas por la sucursal de la venta.
-- **P4. Ventas en General / por Producto**: Monto = importe guardado de la línea viva (lo que suma el total de la nota; la
-  promoción no tiene importe), **cualquier status** incluida cuenta perdida (como T-49). Las dos pestañas y la "Piezas" de
-  Desglosadas salen de **una misma consulta base** (se reutiliza o se amplía `reporte-ventas.repository` de T-49, no se
-  duplica) y una prueba e2e comprueba que cuadran.
-- **P5. Cobranza lee las mismas tablas con los mismos criterios** que `cobranza-tesoreria.repository` (contado = abonos
-  `venta_contado` vivos de ventas vivas; crédito = `cobro` vivo de origen `cobro`; nunca `saldo_favor`), en una consulta
-  propia que además filtra por vendedor, cliente y folio; **no se toca** la de Tesorería (agrupa solo por día, sucursal y
-  método). Una e2e compara el total del día contra `CobranzaTesoreriaRepository.porDia`. "Folio(s)" del detalle = los
-  folios de las notas que tocó ese cobro (`cobranza_abono` → `venta_nota`); con filtro Folio, el crédito suma solo los
-  abonos a esa nota.
-- **P6. Merma**: el filtro Producto deja los movimientos que **recibieron o entregaron** ese producto. "Vendedor" de un
-  proceso sin vendedor = "Oficina".
-- **P7. Tope y Excel**: la pantalla no pinta más de 5,000 renglones (aviso para acotar); el **Excel sí baja todo** hasta
-  50,000 (pide al servidor sin el tope de pantalla); más de 50,000 = aviso de acotar las fechas.
-- **P8. La `page.tsx` de `/informacion/reportes` se reemplaza** por la de pestañas; `/informacion/reportes/kilometraje` y
-  `/clientes-nuevos` se quedan sin enlace (nadie las enlaza; `nav-config.ts` no cambia: "Reportes" ya apunta a la pantalla).
-  `components/reportes/lista-reportes.tsx` se borra.
+### Producto
+7. **Merma** — filtros: fechas, usuario, cliente, **"Merma recibida / Toda"**, **causa** (casillas). Fecha · (Sucursal) ·
+   Cliente · Usuario · Merma Recibida · Producto Bueno Cambiado · Cantidad · Causa, un renglón por **registro de merma**;
+   Total de cantidad. Entran (pregunta 6): merma **de cliente** (app y Procesos "de este cliente"), **de almacén** (Registro
+   de Operación y Procesos "de almacén"; Cliente = "Almacén") y **del vehículo** (app; Cliente = "Vehículo"). "Merma
+   recibida" = solo las de cliente. Recibida y Cambiada como texto "Jamaica 500 ml × 3"; sin cambio = "N/A". Causa = el
+   motivo de merma; Procesos aún no la pide = "Sin causa" (pieza 2). Cantidad = piezas recibidas.
+8. **Retiro de Merma** — filtros: fechas, usuario, producto. Fecha · (Sucursal) · Usuario · Producto Retirado · Cantidad, un
+   renglón por producto de cada retiro **autorizado** (el que se desechó); Total.
+9. **Promociones** — filtros: fechas, usuario, **Cliente / Prospecto / Todos**, producto, presentación. Fecha · (Sucursal)
+   · Usuario/Vendedor · Cliente/Prospecto · Producto · Presentación · Cantidad, un renglón por (nota o proceso, producto):
+   piezas regaladas en ventas + Procesos "Promoción"; Total. Prospecto = el cliente sigue siendo prospecto hoy.
+10. **Consumo Propio** — selector **Resumido | Detallado**. Resumido: filtros fechas, presentación; Fecha · Presentación ·
+    Cantidad. Detallado: filtros fechas, presentación, producto, usuario; Fecha · Usuario · Producto · Presentación ·
+    Cantidad. Fuentes: consumo de la app, del Registro de Operación y de Procesos. Total.
+11. **Producción/Compras** — filtros: fechas, producto, presentación. Fecha · (Sucursal) · Usuario · Producto · Presentación
+    · Cantidad, un renglón por producto de cada Entrada/Compra del Registro de Operación (los envíos no cuentan, como en
+    Información de Producción); Total.
 
-## Fuera de alcance
-SIG (eliminado), Análisis Cliente (otra pieza), Kilometraje y Clientes nuevos (ocultos), gráficas, comparar periodos.
+### Clientes
+12. **Prospectos** — filtros: fechas, vendedor/usuario. Fecha Registro · (Sucursal) · Usuario/Vendedor · Nombre del
+    Prospecto · Nombre del Encargado · Teléfono · Comentario General: los capturados en el rango (de la app, con su
+    vendedor, o del portal, con quien lo capturó), aunque ya se hayan vuelto clientes.
+13. **Clientes** — lo mismo que Prospectos, con: Fecha Registro · (Sucursal) · Usuario · Cliente · Nombre del Encargado ·
+    Teléfono · ¿Factura? · Días de Crédito · Domicilio o ubicación (domicilio; si no hay, el enlace de Google Maps de su
+    coordenada) · Comentario General: los dados de alta **como clientes** en el rango (la fecha y el usuario de alta de T-51;
+    un prospecto convertido cuenta el día que se convirtió).
 
-## Nube
-Sin migración. Backend y portal juntos.
+## Precisiones (decisiones de Claude tras revisar el diseño; Roberto puede cambiarlas)
+- **C1. Prospectos — quién y cuándo.** De la app: vendedor y fecha de la operación `prospecto` de `sync_operacion`
+  (`ocurrido_en` en Tijuana, no la hora de subida). Del portal: la base **no guarda quién lo capturó** → Usuario "—" y
+  fecha = `cliente.created_at`. (Guardarlo sería una migración: se deja para cuando se pida.) El filtro Usuario solo
+  aplica a los de la app.
+- **C2. Cobranza.** Contado = abonos `venta_contado`, **incluido el abono al vender** de una venta a crédito (es dinero
+  recibido al vender). Efectivo/Transferencia por la forma elegida, sea quien sea el cobrador (las ventas de contado de la
+  app siempre son efectivo). **Excel como el del tío**: un renglón por día con la columna Sucursal = la sucursal elegida o
+  "Todas" (no un renglón por sucursal).
+- **C3. "Usuario" en filtros** (Merma, Retiro, Promociones, Consumo): una lista con vendedores y usuarios del portal; el
+  renglón se filtra por la persona que muestra su columna Usuario (G5).
+- **C4. Monto de ventas** = suma de líneas vivas (cantidad × precio), en las tres de ventas; así cuadran con cualquier
+  filtro de presentación o producto. (En datos reales coincide con `monto_total`.)
+- **C5. Tamaño** = `presentacion.volumen` agrupado con `claveTamano` y ordenado con `compararTamano` (ya entiende "1 L",
+  "1 Lt", "1 lts"); se muestra el texto del primero; todos los productos del mismo tamaño se suman en Ventas en General.
+- **C6. Merma: un renglón por registro** (no por producto): Merma Recibida y Producto Bueno Cambiado como texto con cada
+  producto y su cantidad; Cantidad = total recibido. El sistema no guarda qué producto recibido se cambió por cuál, así que
+  no se puede partir como el ejemplo del tío (Skyworks en dos renglones) sin inventar la pareja.
+- **C7.** Cuentas por Cobrar (pantalla vieja) usa `cuentas_cobrar.ver`; los reportes, `reportes.ver`. Los perfiles los
+  configura el cliente; no se migra nada.
+
+## Preguntas abiertas (Word "Preguntas Reportes"; se construye con la recomendada)
+P2 piezas de promoción fuera de "vendidas" · P3 cobranza por la forma elegida, cheque con transferencia · P4 días vencidos
+contra la fecha elegida · P5 cuenta perdida no cuenta · P6 merma de cliente, almacén y vehículo. (P1, kilometraje del
+chofer, es de la pieza 2.)
+
+## Fuera de alcance (otras piezas)
+Kilometraje y Mantenimiento de Vehículos (reportes y captura en Procesos), causa de la merma en Procesos, "7 días de
+crédito por omisión" al dar de alta, cambiar "Oficina" por "Administración" en Procesos, el menú de Mantenimiento en la app
+(Mario), Análisis de Cliente.
 
 ## Pruebas
-Reglas puras con unit (agrupación por tamaño/día, totales, porcentajes, deuda al cierre del día, vencimiento). e2e por
-endpoint: vivas vs borradas, sucursal de la venta vs del cliente, filtros, Oficina, folio, saldo a favor fuera de Cobranza,
-cuenta perdida fuera, fechas inválidas/futuras/>366, tope de 5,000, 403 sin `reportes.ver` y alcance (atado a otra = 403).
-Ventas en General y por Producto cuadran. Portal: pestañas, filtros por pestaña, Excel por pestaña, aviso del tope; navegador
-a 1366 px.
+Unit de las reglas (agrupaciones, bloques por sucursal, columnas por tamaño, porcentajes, saldo y vencimiento al cierre,
+textos). e2e por endpoint: vivas vs borradas, sucursal de la venta vs del cliente, filtros (casillas, Administración,
+Solo vencidas, Merma recibida), las tres de ventas cuadran, Cobranza = Tesorería, regaladas fuera, cuenta perdida fuera,
+retiro pendiente/rechazado fuera, envíos fuera de Producción/Compras, fechas inválidas/futuras/>366, 403 sin
+`reportes.ver` y por alcance. Portal: grupos y selector, filtros por reporte, Excel plano con Sucursal, aviso del tope;
+navegador a 1366 px.
