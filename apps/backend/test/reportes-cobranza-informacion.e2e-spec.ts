@@ -23,8 +23,8 @@ import type {
  */
 const SUFIJO = `${Date.now()}-${process.pid}`;
 const PASSWORD = 'contrasena-de-prueba';
-const RC = 'RC';
-const RD = 'RD';
+const RC = 'VC'; // despues de TJ: otras pruebas toman las primeras por codigo
+const RD = 'VD'; // despues de TJ: otras pruebas toman las primeras por codigo
 const DESDE = '2019-06-01';
 const HASTA = '2019-06-30';
 
@@ -250,8 +250,8 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
           .returning('id')
           .executeTakeFirstOrThrow()
       ).id;
-    idRc = await sucursal(RC, 'Prueba RC');
-    idRd = await sucursal(RD, 'Prueba RD');
+    idRc = await sucursal(RC, 'Prueba VC');
+    idRd = await sucursal(RD, 'Prueba VD');
 
     generalId = await crearUsuario(
       `e2e-rci-gen-${SUFIJO}`,
@@ -504,7 +504,7 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
 
   it('cobranza de una sucursal: contado, credito, quien cobro y metodo', async () => {
     const r = await cobranza({ sucursal: RC });
-    expect(r.sucursal).toBe('Prueba RC');
+    expect(r.sucursal).toBe('Prueba VC');
     const dia5 = r.dias.find((d) => d.fecha === '2019-06-05')!;
     // V1 100 + abono al vender de V2 50, todo efectivo y de vendedor.
     expect(dia5).toMatchObject({
@@ -565,19 +565,28 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
         Object.fromEntries(r.dias.map((d) => [d.fecha, d.totalCentavos])),
       ).toEqual(Object.fromEntries(esperado));
     }
-    const todas = await cobranza({ sucursal: 'todas' });
-    expect(todas.sucursal).toBe('Todas');
-    const suma = tes
-      .filter((f) => f.fecha >= DESDE)
-      .reduce((s, f) => s + f.montoCentavos, 0);
-    expect(todas.total.totalCentavos).toBe(suma);
+    // Con "todas" entran cobros de otras pruebas que corren a la vez (misma fecha):
+    // se lee Tesoreria antes y despues y solo se compara si no cambio en medio.
+    const sumaTes = async () =>
+      (await app.get(CobranzaTesoreriaRepository).porDia(HASTA))
+        .filter((f) => f.fecha >= DESDE)
+        .reduce((s, f) => s + f.montoCentavos, 0);
+    for (let intento = 1; ; intento++) {
+      const antes = await sumaTes();
+      const todas = await cobranza({ sucursal: 'todas' });
+      const despues = await sumaTes();
+      if (antes !== despues && intento < 5) continue;
+      expect(todas.sucursal).toBe('Todas');
+      expect(todas.total.totalCentavos).toBe(despues);
+      break;
+    }
   });
 
   it('cuentas por cobrar: el abono posterior al corte no resta', async () => {
     const antes = await cxc('2019-10-15', { sucursal: RC });
     const despues = await cxc('2019-10-25', { sucursal: RC });
     expect(antes.body.filas).toHaveLength(1);
-    expect(antes.body.filas[0].sucursal).toBe('Prueba RC');
+    expect(antes.body.filas[0].sucursal).toBe('Prueba VC');
     // 15-oct: V2 120 (200-50-30) + V3 175 (300-40-25-60) + N1 500 completa
     // + N3 100 + B 40; N2 (18-oct), cuenta perdida y borrada no cuentan.
     // Vencidas: V2, V3 y N1 (plazo 10, vencio el 11). N3 y B no.
@@ -598,17 +607,17 @@ describe('Cobranza y Cuentas por Cobrar de Informacion (e2e)', () => {
 
   it('con todas, una fila por sucursal con saldo', async () => {
     const r = (await cxc('2019-10-15', { sucursal: 'todas' })).body;
-    const rd = r.filas.find((f) => f.sucursal === 'Prueba RD')!;
+    const rd = r.filas.find((f) => f.sucursal === 'Prueba VD')!;
     // RD: 90 - 15 el 05-jun, plazo 5, vencida.
     expect(rd).toEqual({
-      sucursal: 'Prueba RD',
+      sucursal: 'Prueba VD',
       totalCentavos: 7500,
       vencidoCentavos: 7500,
       sinVencerCentavos: 0,
     });
-    expect(r.filas.some((f) => f.sucursal === 'Prueba RC')).toBe(true);
+    expect(r.filas.some((f) => f.sucursal === 'Prueba VC')).toBe(true);
     // Nadie de RC y RD sale duplicado.
-    expect(r.filas.filter((f) => f.sucursal === 'Prueba RC')).toHaveLength(1);
+    expect(r.filas.filter((f) => f.sucursal === 'Prueba VC')).toHaveLength(1);
   });
 
   it('detallado: diasVencidos, vencidas=1 y cliente=', async () => {

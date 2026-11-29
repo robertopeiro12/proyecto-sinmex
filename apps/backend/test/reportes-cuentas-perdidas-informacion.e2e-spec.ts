@@ -14,8 +14,8 @@ import { PasswordService } from './../src/modules/auth/password.service';
 /** Reporte Cuentas Perdidas de Informacion. Sucursales RX y RY, todo de esta corrida. */
 const SUFIJO = `${Date.now()}-${process.pid}`;
 const PASSWORD = 'contrasena-de-prueba';
-const RX = 'RX';
-const RY = 'RY';
+const RX = 'VI'; // despues de TJ: otras pruebas toman las primeras por codigo
+const RY = 'VJ'; // despues de TJ: otras pruebas toman las primeras por codigo
 const DESDE = '2019-06-01';
 const HASTA = '2019-06-30';
 
@@ -209,8 +209,8 @@ describe('Cuentas Perdidas de Informacion (e2e)', () => {
           .returning('id')
           .executeTakeFirstOrThrow()
       ).id;
-    idRp = await sucursal(RX, 'Prueba RX');
-    idRq = await sucursal(RY, 'Prueba RY');
+    idRp = await sucursal(RX, 'Prueba VI');
+    idRq = await sucursal(RY, 'Prueba VJ');
 
     generalId = await crearUsuario(
       `e2e-rcp-gen-${SUFIJO}`,

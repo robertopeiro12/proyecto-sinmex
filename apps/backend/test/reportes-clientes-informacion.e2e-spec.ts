@@ -17,8 +17,8 @@ import { ReportesOperacionRepository } from './../src/modules/estadisticas/repor
 /** Reportes Prospectos y Clientes de Informacion. Sucursales RS y RT. */
 const SUFIJO = `${Date.now()}-${process.pid}`;
 const PASSWORD = 'contrasena-de-prueba';
-const RS = 'RS';
-const RT = 'RT';
+const RS = 'VG'; // despues de TJ: otras pruebas toman las primeras por codigo
+const RT = 'VH'; // despues de TJ: otras pruebas toman las primeras por codigo
 const DESDE = '2019-06-01';
 const HASTA = '2019-06-30';
 
@@ -173,8 +173,8 @@ describe('Prospectos y Clientes de Informacion (e2e)', () => {
           .returning('id')
           .executeTakeFirstOrThrow()
       ).id;
-    idRs = await sucursal(RS, 'Prueba RS');
-    idRt = await sucursal(RT, 'Prueba RT');
+    idRs = await sucursal(RS, 'Prueba VG');
+    idRt = await sucursal(RT, 'Prueba VH');
 
     adminId = await crearUsuario(
       `e2e-rci-gen-${SUFIJO}`,

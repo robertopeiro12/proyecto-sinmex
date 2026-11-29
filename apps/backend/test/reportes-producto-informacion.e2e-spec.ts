@@ -18,8 +18,8 @@ import { PasswordService } from './../src/modules/auth/password.service';
  */
 const SUFIJO = `${Date.now()}-${process.pid}`;
 const PASSWORD = 'contrasena-de-prueba';
-const RP = 'RP';
-const RQ = 'RQ';
+const RP = 'VE'; // despues de TJ: otras pruebas toman las primeras por codigo
+const RQ = 'VF'; // despues de TJ: otras pruebas toman las primeras por codigo
 const DIA = '2019-06-05';
 const DESDE = '2019-06-01';
 const HASTA = '2019-06-30';
@@ -314,8 +314,8 @@ describe('Reportes de producto de Informacion (e2e)', () => {
           .returning('id')
           .executeTakeFirstOrThrow()
       ).id;
-    idRp = await sucursal(RP, 'Prueba RP');
-    idRq = await sucursal(RQ, 'Prueba RQ');
+    idRp = await sucursal(RP, 'Prueba VE');
+    idRq = await sucursal(RQ, 'Prueba VF');
 
     generalId = await crearUsuario(
       `e2e-rpi-gen-${SUFIJO}`,

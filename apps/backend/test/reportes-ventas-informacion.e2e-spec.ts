@@ -24,8 +24,8 @@ import type {
  */
 const SUFIJO = `${Date.now()}-${process.pid}`;
 const PASSWORD = 'contrasena-de-prueba';
-const RV = 'RV';
-const RW = 'RW';
+const RV = 'VA'; // despues de TJ: otras pruebas toman las primeras por codigo
+const RW = 'VB'; // despues de TJ: otras pruebas toman las primeras por codigo
 const DESDE = '2019-05-01';
 const HASTA = '2019-05-31';
 
@@ -193,8 +193,8 @@ describe('Reportes de ventas de Informacion (e2e)', () => {
           .returning('id')
           .executeTakeFirstOrThrow()
       ).id;
-    idRv = await sucursal(RV, 'Prueba RV');
-    idRw = await sucursal(RW, 'Prueba RW');
+    idRv = await sucursal(RV, 'Prueba VA');
+    idRw = await sucursal(RW, 'Prueba VB');
 
     generalId = await crearUsuario(
       `e2e-rvi-gen-${SUFIJO}`,
@@ -329,7 +329,9 @@ describe('Reportes de ventas de Informacion (e2e)', () => {
     await db.deleteFrom('usuario').where('id', 'in', usuarioIds).execute();
     await db.deleteFrom('sucursal').where('codigo', 'in', [RV, RW]).execute();
     await app.close();
-  });
+    // Borra las +50,000 lineas de la prueba de volumen: con toda la suite e2e en paralelo
+    // tarda mas que los 5 s por omision.
+  }, 60_000);
 
   const general = async (q: Record<string, string>) =>
     (
@@ -364,7 +366,7 @@ describe('Reportes de ventas de Informacion (e2e)', () => {
     const r = await general({ sucursal: RV });
     expect(r.tope).toBeNull();
     expect(r.bloques).toHaveLength(1);
-    expect(r.bloques[0].sucursal).toBe('Prueba RV');
+    expect(r.bloques[0].sucursal).toBe('Prueba VA');
     // 1 L: 10 + 4 = 14; 500 ml: 5. Linea borrada, venta borrada, regalo y fuera de rango no suman.
     expect(r.bloques[0].total).toEqual({
       piezas: 19,
@@ -378,9 +380,9 @@ describe('Reportes de ventas de Informacion (e2e)', () => {
     const r = await general({ sucursal: 'todas' });
     expect(r.bloques[0].sucursal).toBe('TODAS');
     const nombres = r.bloques.map((b) => b.sucursal);
-    expect(nombres).toContain('Prueba RV');
-    expect(nombres).toContain('Prueba RW');
-    const rw = r.bloques.find((b) => b.sucursal === 'Prueba RW')!;
+    expect(nombres).toContain('Prueba VA');
+    expect(nombres).toContain('Prueba VB');
+    const rw = r.bloques.find((b) => b.sucursal === 'Prueba VB')!;
     expect(rw.total.piezas).toBe(6);
     const suma = r.bloques.slice(1).reduce((s, b) => s + b.total.piezas, 0);
     expect(r.bloques[0].total.piezas).toBe(suma);
