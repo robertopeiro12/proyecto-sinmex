@@ -1,10 +1,9 @@
-import { plural } from "@/lib/formato";
 import type { RenglonProspecto, ReporteLista } from "@/lib/reportes-informacion";
 import { TablaRenglones } from "./tabla-renglones";
 
 /**
  * Prospectos (reporte 12): los capturados en el rango, aunque ya sean clientes. Usuario = el
- * vendedor de la app, o "—" si lo capturó el portal (la base no guarda quién). Sin total: abajo el conteo.
+ * vendedor de la app, o "—" si lo capturó el portal (la base no guarda quién). Sin total.
  */
 export function TablaProspectos({ datos, todas }: { datos: ReporteLista<RenglonProspecto>; todas: boolean }) {
   return (
@@ -12,7 +11,7 @@ export function TablaProspectos({ datos, todas }: { datos: ReporteLista<RenglonP
       titulo="Prospectos"
       renglones={datos.renglones}
       todas={todas}
-      pie={plural(datos.renglones.length, "prospecto", "prospectos")}
+      encabezadoFecha="Fecha Registro"
       vacio="No se capturaron prospectos en esas fechas."
       anchoMinimo="min-w-[56rem]"
       columnas={[

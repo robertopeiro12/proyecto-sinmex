@@ -525,7 +525,7 @@ describe("PantallaReportes", () => {
       };
       render(<PantallaReportes sucursal="TJ" reporte="consumo" />);
       const tabla = await screen.findByRole("table", { name: "Consumo Propio" });
-      expect(within(tabla).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Fecha", "Presentación", "Cantidad"]);
+      expect(within(tabla).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Fecha Registro", "Presentación", "Cantidad"]);
       expect(screen.queryByRole("button", { name: /Producto/ })).toBeNull();
       expect(screen.queryByLabelText("Usuario")).toBeNull();
 
@@ -546,7 +546,7 @@ describe("PantallaReportes", () => {
         within(screen.getByRole("table", { name: "Consumo Propio" }))
           .getAllByRole("columnheader")
           .map((th) => th.textContent),
-      ).toEqual(["Fecha", "Usuario", "Producto", "Presentación", "Cantidad"]);
+      ).toEqual(["Fecha Registro", "Usuario", "Producto", "Presentación", "Cantidad"]);
     });
 
     it("Clientes: Sí/No y enlace a Google Maps; con Todas columna Sucursal", async () => {
@@ -653,6 +653,62 @@ describe("PantallaReportes", () => {
       rerender(<PantallaReportes sucursal="MX" reporte="ventas-cliente" />);
       await waitFor(() => expect(ultima("ventas-cliente")?.get("sucursal")).toBe("MX"));
       expect(consultas("ventas-cliente").filter((x) => x.get("sucursal") === "MX" && x.has("cliente"))).toEqual([]);
+    });
+  });
+
+  describe("ronda de arreglos 1 de la Tarea 8", () => {
+    function diferida<T>() {
+      let resolver!: (v: T) => void;
+      const promesa = new Promise<T>((res) => {
+        resolver = res;
+      });
+      return { promesa, resolver };
+    }
+
+    it("mientras carga la nueva sucursal no se enseña el resultado de la anterior", async () => {
+      const normal = vi.mocked(apiFetch).getMockImplementation()!;
+      const opcionesTJ = diferida<OpcionesReporte>();
+      let esperar = false;
+      vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
+        if (esperar && ruta === "/reportes/informacion/opciones?sucursal=TJ") return opcionesTJ.promesa;
+        return normal(ruta);
+      });
+      const { rerender } = render(<PantallaReportes sucursal="todas" reporte="cuentas-por-cobrar" />);
+      const tabla = await screen.findByRole("table", { name: "Cuentas por Cobrar" });
+      expect(within(tabla).getByText("Mexicali")).toBeInTheDocument();
+
+      esperar = true;
+      rerender(<PantallaReportes sucursal="TJ" reporte="cuentas-por-cobrar" />);
+      // El resultado de Todas no se repinta con una sola sucursal.
+      expect(screen.queryByRole("table", { name: "Cuentas por Cobrar" })).toBeNull();
+
+      respuestas["cuentas-por-cobrar"] = { fecha: HOY, filas: [tj], total: { ...tj, sucursal: "Total" } };
+      opcionesTJ.resolver(OPCIONES_TJ);
+      const nueva = await screen.findByRole("table", { name: "Cuentas por Cobrar" });
+      expect(within(nueva).getByText("$100.00")).toBeInTheDocument();
+      expect(within(nueva).queryByText("Mexicali")).toBeNull();
+    });
+
+    it("el aviso de opciones que no llegaron se quita al cambiar otra vez de sucursal", async () => {
+      const normal = vi.mocked(apiFetch).getMockImplementation()!;
+      const opcionesTJ = diferida<OpcionesReporte>();
+      let segundaTJ = false;
+      vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
+        if (ruta === "/reportes/informacion/opciones?sucursal=MX") throw new Error("se cayó");
+        if (segundaTJ && ruta === "/reportes/informacion/opciones?sucursal=TJ") return opcionesTJ.promesa;
+        return normal(ruta);
+      });
+      const { rerender } = render(<PantallaReportes sucursal="TJ" reporte={null} />);
+      await waitFor(() => expect(ultima("ventas-general")).toBeDefined());
+      rerender(<PantallaReportes sucursal="MX" reporte={null} />);
+      const aviso = "No se pudieron cargar las opciones de esta sucursal; los filtros quedaron en Todos.";
+      expect(await screen.findByText(aviso)).toBeInTheDocument();
+
+      segundaTJ = true;
+      rerender(<PantallaReportes sucursal="TJ" reporte={null} />);
+      expect(screen.queryByText(aviso)).toBeNull();
+      opcionesTJ.resolver(OPCIONES_TJ);
+      await screen.findByRole("table", { name: "Ventas en General" });
     });
   });
 });

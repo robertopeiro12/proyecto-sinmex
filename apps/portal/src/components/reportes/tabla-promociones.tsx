@@ -11,6 +11,7 @@ export function TablaPromociones({ datos, todas }: { datos: ReporteProducto<Reng
       titulo="Promociones"
       renglones={datos.renglones}
       todas={todas}
+      encabezadoFecha="Fecha Registro"
       total={datos.total}
       vacio="No hubo promociones en esas fechas."
       anchoMinimo="min-w-[50rem]"

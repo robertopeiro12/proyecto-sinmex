@@ -98,6 +98,8 @@ interface Resultado {
   datos: unknown;
   /** `tope` de la respuesta: más renglones que los que caben en pantalla (Cobranza y CxC no lo traen). */
   tope: number | null;
+  /** La sucursal con que se pidió: bajo otra no se enseña (Todas pinta distinto que una sola). */
+  sucursal: string;
   /** Consumo: la forma de los renglones depende de la vista con que se pidió. */
   vista: SeleccionReporte["vista"];
 }
@@ -153,6 +155,8 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
   // consulta de la nueva sucursal nunca sale con un vendedor, persona o cliente de la anterior.
   useEffect(() => {
     let vigente = true;
+    // El aviso era de la sucursal anterior.
+    setAvisoListas({ opciones: false, clientes: false });
     leerOpciones(sucursal).then(
       (datos) => {
         if (!vigente) return;
@@ -207,7 +211,7 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
     leerReporte<{ tope?: number | null }>(reporte, filtros)
       .then((datos) => {
         if (esta !== ultima.current) return;
-        setResultado({ reporte, datos, tope: datos.tope ?? null, vista: consultada.vista });
+        setResultado({ reporte, datos, tope: datos.tope ?? null, vista: consultada.vista, sucursal });
         setError(null);
       })
       .catch((err: unknown) => {
@@ -299,7 +303,10 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
   );
 
   const vigente =
-    resultado && resultado.reporte === reporte && (reporte !== "consumo" || resultado.vista === consultada.vista)
+    resultado &&
+    resultado.reporte === reporte &&
+    resultado.sucursal === sucursal &&
+    (reporte !== "consumo" || resultado.vista === consultada.vista)
       ? resultado
       : null;
 

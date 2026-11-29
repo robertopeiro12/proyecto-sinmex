@@ -14,6 +14,7 @@ export function TablaProduccionCompras({
       titulo="Producción/Compras"
       renglones={datos.renglones}
       todas={todas}
+      encabezadoFecha="Fecha Registro"
       total={datos.total}
       vacio="No hubo entradas ni compras en esas fechas."
       anchoMinimo="min-w-[44rem]"

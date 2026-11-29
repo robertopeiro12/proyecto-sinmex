@@ -1,10 +1,9 @@
-import { plural } from "@/lib/formato";
 import type { RenglonCliente, ReporteLista } from "@/lib/reportes-informacion";
 import { TablaRenglones } from "./tabla-renglones";
 
 /**
  * Clientes (reporte 13): los dados de alta como clientes en el rango. Domicilio o, si no tiene y sí
- * coordenada, el enlace a Google Maps. Sin total: abajo el conteo.
+ * coordenada, el enlace a Google Maps. Sin total.
  */
 export function TablaClientes({ datos, todas }: { datos: ReporteLista<RenglonCliente>; todas: boolean }) {
   return (
@@ -12,7 +11,7 @@ export function TablaClientes({ datos, todas }: { datos: ReporteLista<RenglonCli
       titulo="Clientes"
       renglones={datos.renglones}
       todas={todas}
-      pie={plural(datos.renglones.length, "cliente", "clientes")}
+      encabezadoFecha="Fecha Registro"
       vacio="No se dieron de alta clientes en esas fechas."
       anchoMinimo="min-w-[64rem]"
       columnas={[

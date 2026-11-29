@@ -19,9 +19,9 @@ export interface ColumnaRenglon<T> {
 
 /**
  * La tabla de los reportes de renglón suelto (Merma, Retiro, Promociones, Consumo,
- * Producción/Compras, Prospectos, Clientes): Fecha, la columna Sucursal con Todas (G2) y las
- * columnas del reporte. `total` va en la columna de piezas; `pie` es un renglón de texto (el conteo
- * de Prospectos y Clientes, que no tienen total).
+ * Producción/Compras, Prospectos, Clientes): la fecha ("Fecha Registro" en las tablas del tío), la
+ * columna Sucursal con Todas (G2) y las columnas del reporte. `total` va en la columna de piezas;
+ * sin `total` (Prospectos y Clientes) no hay renglón de pie.
  */
 export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string }>({
   titulo,
@@ -30,7 +30,7 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
   todas,
   vacio,
   total,
-  pie,
+  encabezadoFecha = "Fecha",
   anchoMinimo,
 }: {
   titulo: string;
@@ -39,7 +39,7 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
   todas: boolean;
   vacio: string;
   total?: number;
-  pie?: string;
+  encabezadoFecha?: string;
   /** `min-w-[..rem]` de la tabla: más angosta que eso, se recorre dentro de su caja. */
   anchoMinimo: string;
 }) {
@@ -58,7 +58,8 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
         </colgroup>
         <thead>
           <tr>
-            <Th>Fecha</Th>
+            {/* "Fecha Registro" no cabe en la columna angosta: se parte en dos renglones. */}
+            <Th className="whitespace-normal">{encabezadoFecha}</Th>
             {todas && <Th>Sucursal</Th>}
             {columnas.map((c) => (
               <Th
@@ -92,21 +93,15 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
             ))
           )}
         </tbody>
-        {(conTotal || (pie && renglones.length > 0)) && (
+        {conTotal && (
           <tfoot>
-            {conTotal ? (
-              <FilaTotal>
-                <Td colSpan={iTotal + (todas ? 2 : 1)}>Total</Td>
-                <TdPiezas n={total} />
-                {columnas.slice(iTotal + 1).map((c) => (
-                  <Td key={c.encabezado} />
-                ))}
-              </FilaTotal>
-            ) : (
-              <FilaTotal>
-                <Td colSpan={n}>{pie}</Td>
-              </FilaTotal>
-            )}
+            <FilaTotal>
+              <Td colSpan={iTotal + (todas ? 2 : 1)}>Total</Td>
+              <TdPiezas n={total} />
+              {columnas.slice(iTotal + 1).map((c) => (
+                <Td key={c.encabezado} />
+              ))}
+            </FilaTotal>
           </tfoot>
         )}
       </Tabla>

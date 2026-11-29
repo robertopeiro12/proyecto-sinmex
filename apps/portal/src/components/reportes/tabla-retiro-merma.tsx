@@ -8,6 +8,7 @@ export function TablaRetiroMerma({ datos, todas }: { datos: ReporteProducto<Reng
       titulo="Retiro de Merma"
       renglones={datos.renglones}
       todas={todas}
+      encabezadoFecha="Fecha Registro"
       total={datos.total}
       vacio="No hubo retiros de merma autorizados en esas fechas."
       anchoMinimo="min-w-[36rem]"

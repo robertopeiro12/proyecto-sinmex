@@ -257,7 +257,7 @@ describe("TablaMerma", () => {
     render(<TablaMerma datos={datos} todas={false} />);
     const tabla = screen.getByRole("table", { name: "Merma" });
     expect(encabezados(tabla)).toEqual([
-      "Fecha",
+      "Fecha Registro",
       "Cliente",
       "Usuario",
       "Merma Recibida",
@@ -286,7 +286,7 @@ describe("TablaRetiroMerma", () => {
   it("columnas, Total y Sucursal con Todas", () => {
     render(<TablaRetiroMerma datos={producto([r], 120)} todas />);
     const tabla = screen.getByRole("table", { name: "Retiro de Merma" });
-    expect(encabezados(tabla)).toEqual(["Fecha", "Sucursal", "Usuario", "Producto Retirado", "Cantidad"]);
+    expect(encabezados(tabla)).toEqual(["Fecha Registro", "Sucursal", "Usuario", "Producto Retirado", "Cantidad"]);
     expect(celdas(filaDe("Guillermo"))).toEqual(["01-nov", "TJ", "Guillermo", "Horchata 500 ml", "120"]);
     expect(within(filaDe("Total")).getByText("120")).toBeInTheDocument();
   });
@@ -307,7 +307,7 @@ describe("TablaPromociones", () => {
   it("columnas; el prospecto se marca", () => {
     render(<TablaPromociones datos={producto([r({}), r({ cliente: "Skyworks", esProspecto: true, cantidad: 3 })], 15)} todas={false} />);
     const tabla = screen.getByRole("table", { name: "Promociones" });
-    expect(encabezados(tabla)).toEqual(["Fecha", "Usuario / Vendedor", "Cliente / Prospecto", "Producto", "Presentación", "Cantidad"]);
+    expect(encabezados(tabla)).toEqual(["Fecha Registro", "Usuario / Vendedor", "Cliente / Prospecto", "Producto", "Presentación", "Cantidad"]);
     expect(within(filaDe("Skyworks")).getByText("Prospecto")).toBeInTheDocument();
     expect(within(filaDe("Tacos Aaron")).queryByText("Prospecto")).toBeNull();
     expect(within(filaDe("Total")).getByText("15")).toBeInTheDocument();
@@ -318,7 +318,7 @@ describe("TablaConsumo", () => {
   it("Resumido: solo Fecha · Presentación · Cantidad", () => {
     const r: RenglonConsumoResumido = { fecha: "2026-11-01", sucursalCodigo: "TJ", volumen: "500 ml", cantidad: 4 };
     render(<TablaConsumo datos={producto([r], 4)} vista="resumido" todas={false} />);
-    expect(encabezados(screen.getByRole("table", { name: "Consumo Propio" }))).toEqual(["Fecha", "Presentación", "Cantidad"]);
+    expect(encabezados(screen.getByRole("table", { name: "Consumo Propio" }))).toEqual(["Fecha Registro", "Presentación", "Cantidad"]);
     expect(celdas(filaDe("500 ml"))).toEqual(["01-nov", "500 ml", "4"]);
   });
 
@@ -333,7 +333,7 @@ describe("TablaConsumo", () => {
     };
     render(<TablaConsumo datos={producto([r], 1)} vista="detallado" todas />);
     expect(encabezados(screen.getByRole("table", { name: "Consumo Propio" }))).toEqual([
-      "Fecha",
+      "Fecha Registro",
       "Sucursal",
       "Usuario",
       "Producto",
@@ -356,7 +356,7 @@ describe("TablaProduccionCompras", () => {
     };
     render(<TablaProduccionCompras datos={producto([r], 300)} todas={false} />);
     expect(encabezados(screen.getByRole("table", { name: "Producción/Compras" }))).toEqual([
-      "Fecha",
+      "Fecha Registro",
       "Usuario",
       "Producto",
       "Presentación",
@@ -379,7 +379,7 @@ describe("TablaProspectos", () => {
   it("columnas; el conteo abajo", () => {
     render(<TablaProspectos datos={lista([r])} todas={false} />);
     expect(encabezados(screen.getByRole("table", { name: "Prospectos" }))).toEqual([
-      "Fecha",
+      "Fecha Registro",
       "Usuario / Vendedor",
       "Nombre del Prospecto",
       "Nombre del Encargado",
@@ -387,7 +387,8 @@ describe("TablaProspectos", () => {
       "Comentario General",
     ]);
     expect(celdas(filaDe("Skyworks"))).toEqual(["05-nov", "—", "Skyworks", "", "6641234567", "Quiere probar"]);
-    expect(screen.getByText("1 prospecto")).toBeInTheDocument();
+    // Sin pie de conteo: el tío no lo pidió.
+    expect(screen.getByRole("table").querySelector("tfoot")).toBeNull();
   });
 });
 
@@ -417,7 +418,7 @@ describe("TablaClientes", () => {
     );
     const tabla = screen.getByRole("table", { name: "Clientes" });
     expect(encabezados(tabla)).toEqual([
-      "Fecha",
+      "Fecha Registro",
       "Sucursal",
       "Usuario",
       "Cliente",
@@ -446,7 +447,8 @@ describe("TablaClientes", () => {
     const enlace = within(sky).getByRole("link", { name: "Ver en Google Maps" });
     expect(enlace).toHaveAttribute("href", mapa);
     expect(enlace).toHaveAttribute("target", "_blank");
-    expect(screen.getByText("2 clientes")).toBeInTheDocument();
+    expect(tabla.querySelector("tfoot")).toBeNull();
+    expect(screen.queryByText("2 clientes")).toBeNull();
   });
 
   it("sin renglones: mensaje", () => {

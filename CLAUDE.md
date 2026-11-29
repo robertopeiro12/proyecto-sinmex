@@ -1263,7 +1263,8 @@ usuario con sesion pasa.
     - **Endpoints** `GET /reportes/informacion/<reporte>` + `/opciones` (`estadisticas/reportes-informacion.controller.ts`,
       `reportes.service.ts`, `reportes*.repository.ts`, reglas puras en `reglas-reportes*.ts`), permiso **`reportes.ver`**,
       alcance con `resolverAlcance` (atado a otra = 403). Fechas con `validarRango` (≤ 366 días, nada futuro); las dos de
-      Cuentas por Cobrar llevan `fecha` ("Al cierre del", hoy por omisión) en vez de rango. Listas de casillas
+      Cuentas por Cobrar llevan `fecha` ("Al cierre del") en vez de rango: el endpoint la **exige**; la pantalla
+      la llena con hoy por omisión. Listas de casillas
       (presentación por tamaño, producto, causa) como ids separados por coma; ausente = todas; **sin palomitas no se
       consulta** ("Elige al menos una opción."). Tope: 5,000 renglones en pantalla, 50,000 con `excel=1`.
     - **Fuentes**: ventas = líneas vivas de ventas vivas (las tres de ventas, una lectura, cuadran); Cobranza = la misma de
@@ -1277,7 +1278,8 @@ usuario con sesion pasa.
       con `cuentas_cobrar.ver`, reportes con `reportes.ver`.
     - **Pantalla**: la sucursal es la del menú (sin `key={sucursal}`: cambiarla vuelve a consultar con las mismas fechas y
       quita vendedor, persona, cliente o casillas que la nueva no tiene; si sus opciones no llegan, todo vuelve a Todos).
-      Con Todas, columna Sucursal. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
+      Con Todas, columna Sucursal. Las de renglón suelto dicen "Fecha Registro" (como el tío); Prospectos y Clientes sin
+      renglón de total ni conteo. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
       (`lib/reportes-informacion-excel.ts`); tipos duplicados en `lib/reportes-informacion.ts`: si cambias uno, cambia el otro.
     - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Kilometraje y Clientes nuevos
       (`/informacion/reportes/kilometraje`, `/clientes-nuevos`) siguen sin enlace hasta la pieza 2.

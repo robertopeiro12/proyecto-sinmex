@@ -12,6 +12,7 @@ export function TablaMerma({ datos, todas }: { datos: ReporteProducto<RenglonMer
       titulo="Merma"
       renglones={datos.renglones}
       todas={todas}
+      encabezadoFecha="Fecha Registro"
       total={datos.total}
       vacio="No hubo merma en esas fechas."
       anchoMinimo="min-w-[58rem]"

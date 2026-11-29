@@ -23,6 +23,7 @@ export function TablaConsumo({
         titulo="Consumo Propio"
         renglones={d.renglones}
         todas={todas}
+        encabezadoFecha="Fecha Registro"
         total={d.total}
         vacio={VACIO}
         anchoMinimo="min-w-[44rem]"
@@ -41,6 +42,7 @@ export function TablaConsumo({
       titulo="Consumo Propio"
       renglones={d.renglones}
       todas={todas}
+      encabezadoFecha="Fecha Registro"
       total={d.total}
       vacio={VACIO}
       anchoMinimo="min-w-[28rem]"
