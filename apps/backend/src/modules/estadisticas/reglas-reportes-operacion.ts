@@ -37,6 +37,32 @@ export interface RenglonMerma {
   causa: string;
 }
 
+export interface RenglonProspecto {
+  fecha: string;
+  sucursalCodigo: string;
+  /** Vendedor de la app, o '—' si lo capturó el portal. */
+  usuario: string;
+  nombre: string;
+  encargado: string | null;
+  telefono: string;
+  comentario: string | null;
+}
+
+export interface RenglonCliente {
+  fecha: string;
+  sucursalCodigo: string;
+  usuario: string | null;
+  cliente: string;
+  encargado: string | null;
+  telefono: string;
+  factura: boolean;
+  diasCredito: number | null;
+  domicilio: string | null;
+  /** Solo cuando no hay domicilio y sí coordenada. */
+  mapa: string | null;
+  comentario: string | null;
+}
+
 export interface RenglonRetiro {
   fecha: string;
   sucursalCodigo: string;

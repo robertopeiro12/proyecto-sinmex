@@ -106,6 +106,24 @@ export class ReportesInformacionController {
     return this.reportes.produccionCompras(usuarioId, q);
   }
 
+  @Get('prospectos')
+  @RequierePermiso('reportes.ver')
+  prospectos(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.prospectos(usuarioId, q);
+  }
+
+  @Get('clientes')
+  @RequierePermiso('reportes.ver')
+  clientes(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.clientes(usuarioId, q);
+  }
+
   @Get('opciones')
   @RequierePermiso('reportes.ver')
   opciones(

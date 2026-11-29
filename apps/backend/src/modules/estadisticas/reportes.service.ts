@@ -38,6 +38,8 @@ import { ReportesOperacionRepository } from './reportes-operacion.repository';
 import {
   consumoResumido,
   mermaPorRegistro,
+  type RenglonCliente,
+  type RenglonProspecto,
   type RenglonConsumoDetallado,
   type RenglonConsumoResumido,
   type RenglonMerma,
@@ -367,6 +369,22 @@ export class ReportesService {
       c,
       await this.operacion.produccionCompras(c),
     );
+  }
+
+  /** Prospectos y Clientes: sin `total`, solo renglones y tope. */
+  private lista<T>(c: ConsultaReporte, filas: T[]) {
+    const { renglones, tope } = aplicarTope(filas, c.excel);
+    return { desde: c.desde, hasta: c.hasta, renglones, tope };
+  }
+
+  async prospectos(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    return this.lista<RenglonProspecto>(c, await this.operacion.prospectos(c));
+  }
+
+  async clientes(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    return this.lista<RenglonCliente>(c, await this.operacion.clientes(c));
   }
 
   async opciones(

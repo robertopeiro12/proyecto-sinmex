@@ -7,6 +7,8 @@ import {
   type ConsultaReporte,
 } from './reglas-reportes';
 import type {
+  RenglonCliente,
+  RenglonProspecto,
   LineaMerma,
   RenglonConsumoDetallado,
   RenglonProduccionCompras,
@@ -353,5 +355,122 @@ export class ReportesOperacionRepository {
       presentacion: x.volumen,
       cantidad: Number(x.piezas),
     }));
+  }
+
+  /**
+   * Prospectos (C1). De la app: la operación `prospecto` del vendedor, con la
+   * fecha de `ocurrido_en` en Tijuana. Del portal: `tipo = 'prospecto'` o un
+   * cliente dado de alta como cliente más de un minuto después de crearse, sin
+   * operación de la app; fecha = `created_at` y usuario "—" (no se guarda quién
+   * lo capturó). Un convertido sigue saliendo el día que fue prospecto. La
+   * persona solo aplica a vendedores: un usuario no da renglones.
+   */
+  async prospectos(c: ConsultaReporte): Promise<RenglonProspecto[]> {
+    if (c.persona?.tipo === 'usuario') return [];
+    const r = await sql<{
+      fecha: string;
+      sucursal: string;
+      usuario: string | null;
+      nombre: string;
+      encargado: string | null;
+      telefono: string;
+      comentario: string | null;
+    }>`
+      select * from (
+        select to_char((coalesce(p.ocurrido_en, c.created_at)
+                         at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
+               s.codigo as sucursal, p.vendedor as usuario, c.nombre,
+               c.encargado, c.telefono, c.comentarios as comentario
+          from cliente c
+          join sucursal s on s.id = c.sucursal_id
+          left join lateral (
+            select so.ocurrido_en, v.nombre as vendedor, v.id as vendedor_id
+              from sync_operacion so
+              join vendedor v on v.id = so.vendedor_id
+             where so.tipo = 'prospecto'
+               and so.entidad_tabla = 'cliente'
+               and so.entidad_id = c.id
+             order by so.recibido_en, so.id
+             limit 1
+          ) p on true
+         where (p.vendedor_id is not null
+                or c.tipo = 'prospecto'
+                or c.alta_cliente_en > c.created_at + interval '1 minute')
+           ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
+           ${c.persona !== null ? sql`and p.vendedor_id = ${c.persona.id}::uuid` : sql``}
+      ) x
+      where x.fecha between ${c.desde} and ${c.hasta}
+      order by x.fecha, x.sucursal, x.nombre
+      limit ${TOPE_EXCEL + 1}
+    `.execute(this.db);
+    return r.rows.map((x) => ({
+      fecha: x.fecha,
+      sucursalCodigo: x.sucursal,
+      usuario: x.usuario ?? '—',
+      nombre: x.nombre,
+      encargado: x.encargado,
+      telefono: x.telefono,
+      comentario: x.comentario,
+    }));
+  }
+
+  /**
+   * Clientes: fecha y usuario de alta como cliente (la regla de Clientes
+   * nuevos). La persona es el usuario que lo dio de alta; un vendedor no da
+   * renglones (el de la app capturó al prospecto, no dio de alta al cliente).
+   */
+  async clientes(c: ConsultaReporte): Promise<RenglonCliente[]> {
+    if (c.persona?.tipo === 'vendedor') return [];
+    const r = await sql<{
+      fecha: string;
+      sucursal: string;
+      usuario: string | null;
+      cliente: string;
+      encargado: string | null;
+      telefono: string;
+      factura: boolean;
+      dias: number | null;
+      domicilio: string | null;
+      lat: number | null;
+      lng: number | null;
+      comentario: string | null;
+    }>`
+      select * from (
+        select to_char((coalesce(c.alta_cliente_en, c.created_at)
+                         at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
+               s.codigo as sucursal, u.nombre as usuario, c.nombre as cliente,
+               c.encargado, c.telefono, c.factura, c.plazo_credito_dias as dias,
+               c.domicilio, c.lat::float8 as lat, c.lng::float8 as lng,
+               c.comentarios as comentario
+          from cliente c
+          join sucursal s on s.id = c.sucursal_id
+          left join usuario u on u.id = c.alta_cliente_usuario_id
+         where c.tipo = 'cliente'
+           ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
+           ${c.persona !== null ? sql`and c.alta_cliente_usuario_id = ${c.persona.id}::uuid` : sql``}
+      ) x
+      where x.fecha between ${c.desde} and ${c.hasta}
+      order by x.fecha, x.sucursal, x.cliente
+      limit ${TOPE_EXCEL + 1}
+    `.execute(this.db);
+    return r.rows.map((x) => {
+      const domicilio = x.domicilio?.trim() ? x.domicilio : null;
+      return {
+        fecha: x.fecha,
+        sucursalCodigo: x.sucursal,
+        usuario: x.usuario,
+        cliente: x.cliente,
+        encargado: x.encargado,
+        telefono: x.telefono,
+        factura: x.factura,
+        diasCredito: x.dias,
+        domicilio,
+        mapa:
+          domicilio === null && x.lat !== null && x.lng !== null
+            ? `https://www.google.com/maps?q=${x.lat},${x.lng}`
+            : null,
+        comentario: x.comentario,
+      };
+    });
   }
 }
