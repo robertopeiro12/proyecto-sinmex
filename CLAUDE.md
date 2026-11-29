@@ -1222,11 +1222,12 @@ usuario con sesion pasa.
   `docs/superpowers/specs/2026-11-28-informacion-de-produccion-design.md`.
   - **Fuente:** solo `operacion_almacen` `tipo = 'entrada'` **vivas** de la(s) sucursal(es) del ámbito (con **Todas** no
     se filtra: cuenta también una sucursal dada de baja después, es historia), `fecha` entre
-    `desde` y `hasta` (incluidos). Columnas **Producción** (`origen = 'produccion'`) · **Compras** (`'compra'`) · Total.
+    `desde` y `hasta` (incluidos). La tabla muestra **Producto · Piezas** (el total; el tío eligió no separar, 2026-11-28);
+    el API sigue mandando `produccion` (`origen = 'produccion'`), `compras` (`'compra'`) y `total`, y el detalle dice el origen.
     Los **envíos no cuentan** (ni el que sale ni el recibido). Solo salen presentaciones con alguna entrada en el rango
     (dadas de baja también).
-  - Construido con las **recomendadas** del Word "Preguntas Información de Producción" (2026-11-28; totales con detalle,
-    Producción/Compras separadas, sin envíos) **mientras el tío contesta**: si elige otra opción, se ajusta.
+  - **Respuestas del tío** al Word "Preguntas Información de Producción" (2026-11-28): P1 A (totales con detalle al picar),
+    **P2 B (solo el total)**, P3 A (los envíos no cuentan).
   - **Sin Excel** (Roberto, 2026-11-28: el Excel va en *Información → Reportes*).
   - Por presentación (agrupada por tamaño, total por tamaño y total general) o por producto. Picar el producto abre las
     capturas: Día (+ hora de captura) · Sucursal (solo con Todas) · Origen · Capturó · Piezas · Comentario, una fila por

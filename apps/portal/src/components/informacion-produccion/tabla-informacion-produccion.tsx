@@ -7,20 +7,19 @@ import type { VistaPt } from "@/lib/inventario-pt";
 
 export const TITULO = "Información de Producción";
 
-const COLUMNAS = 4;
+const COLUMNAS = 2;
 
 function Celdas({ t }: { t: TotalesInformacion }) {
   return (
     <>
-      <Td alinear="derecha">{t.produccion}</Td>
-      <Td alinear="derecha">{t.compras}</Td>
       <Td alinear="derecha" className="font-semibold">{t.total}</Td>
     </>
   );
 }
 
 /**
- * La tabla del rango: Producto · Producción · Compras · Total. Por presentación, agrupada por
+ * La tabla del rango: Producto · Piezas (el tío, 2026-11-28: solo el total, sin separar Producción y
+ * Compras; el servidor sigue mandando las dos y el detalle dice el origen de cada captura). Por presentación, agrupada por
  * tamaño con su total y un Total general; por producto, un renglón por producto. El nombre es un
  * botón que abre las capturas que lo componen.
  */
@@ -78,17 +77,13 @@ export function TablaInformacionProduccion({
     <CajaTabla>
       <Tabla aria-label={TITULO} className="table-fixed">
         <colgroup>
-          <col className="w-[40%]" />
-          <col />
-          <col />
+          <col className="w-[60%]" />
           <col />
         </colgroup>
         <thead>
           <tr>
             <Th>Producto</Th>
-            <Th alinear="derecha">Producción</Th>
-            <Th alinear="derecha">Compras</Th>
-            <Th alinear="derecha">Total</Th>
+            <Th alinear="derecha">Piezas</Th>
           </tr>
         </thead>
         <tbody>{cuerpo}</tbody>
