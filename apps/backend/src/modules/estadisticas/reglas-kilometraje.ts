@@ -18,7 +18,7 @@ const MS_DIA = 24 * 60 * 60 * 1000;
 /** Antes de este año no hay datos y el año `0000` hace tronar a Postgres. */
 const ANIO_MINIMO = 1900;
 
-const esFechaSoportada = (f: string): boolean =>
+export const esFechaSoportada = (f: string): boolean =>
   esFechaReal(f) && Number(f.slice(0, 4)) >= ANIO_MINIMO;
 
 /** El mensaje del 400, o `null` si el rango sirve. El formato ya lo valido el DTO. */

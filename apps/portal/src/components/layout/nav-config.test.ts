@@ -31,7 +31,7 @@ describe("navSections", () => {
     expect(produccion.some((i) => i.href === "/produccion/retorno")).toBe(false);
   });
 
-  it("Producción: Corte · Inventario por vendedor · Registro de Operación · Inventario de PT con Recargas · Inventario de PT con Ventas · Información de Producción · Almacenes, sin Peticiones ni Producción del día", () => {
+  it("Producción: Corte · Inventario por vendedor · Registro de Operación · Inventario de PT con Recargas · Inventario de PT con Ventas · Información de Producción, sin Peticiones, Producción del día ni Almacenes", () => {
     expect(navSections[2].items.map((i) => i.label)).toEqual([
       "Corte",
       "Inventario por vendedor",
@@ -39,7 +39,6 @@ describe("navSections", () => {
       "Inventario de PT con Recargas",
       "Inventario de PT con Ventas",
       "Información de Producción",
-      "Almacenes",
     ]);
     expect(navSections[2].items).toContainEqual({ label: "Inventario de PT con Recargas", href: "/produccion/inventario-pt-recargas" });
   });
@@ -48,6 +47,17 @@ describe("navSections", () => {
     const hrefs = navSections.flatMap((s) => s.items.map((i) => i.href));
     for (const h of ["/operacion/registrar-venta", "/operacion/ventas", "/operacion/facturas", "/operacion/cobranza"])
       expect(hrefs).not.toContain(h);
+  });
+
+  it("Cuentas por Cobrar salió del menú (son dos reportes de Información) y su página sigue existiendo", () => {
+    const cuentas = navSections[0].items.find((i) => i.href === "/operacion/cuentas-por-cobrar");
+    expect(cuentas).toEqual({ label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar", oculto: true });
+    expect(readFileSync(join(PAGINAS, "operacion", "cuentas-por-cobrar", "page.tsx"), "utf8")).not.toContain("Placeholder");
+    expect(tituloDePestana("/operacion/cuentas-por-cobrar", "Tijuana")).toBe("Cuentas por Cobrar | JAWA Tijuana");
+  });
+
+  it("Información: Reportes · Análisis Cliente, sin Nómina (el tío no la pide en su Módulo de Información)", () => {
+    expect(navSections[3].items.map((i) => i.label)).toEqual(["Reportes", "Análisis Cliente"]);
   });
 
   it("Catálogo trae Motivos de merma", () => {

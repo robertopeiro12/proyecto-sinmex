@@ -78,6 +78,12 @@ circula para pnpm/yarn): con el layout de npm rompe el bundle. Ver los comentari
 
 Health check una vez levantado: `GET http://localhost:3000/health`.
 
+**Sucursales de prueba en los e2e: códigos que queden después de `TJ`.** Varias pruebas viejas toman "las dos primeras
+sucursales por código" (`orderBy('codigo').limit(2)`: MX y la que siga) y les crean vendedores o clientes. Una sucursal de
+prueba con código antes de `TJ` (p. ej. `RC`) cae ahí cuando la suite corre en paralelo, y su limpieza truena por llave
+foránea. Pasó el 2026-11-29 con los reportes (se movieron a `VA`–`VJ`). Una prueba que compare contra "todas" las
+sucursales debe tolerar filas de otras pruebas que corren a la vez.
+
 **No compiles (`npm run build`) el backend ni el portal con sus servidores de desarrollo prendidos:** el build borra `dist/` / `.next` y los tumba. Apágalos antes, o valida con lint, typecheck y pruebas.
 
 **A qué base de datos apunta cada cosa (importante, no es obvio):**
@@ -712,7 +718,9 @@ usuario con sesion pasa.
     Las operaciones `gasto` viejas del buzón se quedan sin proyectar (sin relleno).
   - **Fotos**: `POST /sync/foto/:clave` acepta gastos (`gasto-<id>.jpg`, opcional). El portal la sirve en
     `GET /gastos/:id/foto` (permiso `gasto.ver`; otra sucursal = 404).
-  - **Portal** *Finanzas → Gastos* (`/finanzas/gastos`): `GET /gastos?desde&hasta&sucursal&vendedor&campo` (permiso
+  - **Portal** *Finanzas → Gastos* (`/finanzas/gastos`; **fuera del menú desde 2026-11-29**, `oculto: true`: el tío verá los
+    gastos en un futuro módulo de administración; los de la ruta siguen en Dashboard y Flujo diario. Con todo Finanzas oculto,
+    la sección no sale en el menú: `secciones-menu.tsx` salta las secciones sin opciones visibles): `GET /gastos?desde&hasta&sucursal&vendedor&campo` (permiso
     `gasto.ver`, grupo Finanzas; alcance de sucursal; máximo 366 días), con total. Diseñada para 1366 px (`table-fixed` + `colgroup`, 736 px fijos y Comentario flexible); medir en navegador.
   - **Tablet** (migración local 015): `campo_egreso` y `gasto` (foto con el esquema derivado de la visita). Pantalla
     `app/(jornada)/gastos/index.tsx` (entrada Gastos del menú): desde el rediseño (pieza 1, `docs/superpowers/specs/2026-11-18-rediseno-app-vendedor-design.md`) es **una
@@ -899,7 +907,7 @@ usuario con sesion pasa.
   Entradas/Compras · Envíos · Merma · Consumo · Descuentos): el almacén captura por día lo que entra, sale o se pierde, con la
   rejilla de productos por tamaño (TAB pasa a la siguiente casilla). **Reemplaza a Producción del día (T-25)**: su pantalla y
   los endpoints `/produccion` se retiraron y `/produccion/produccion-del-dia` redirige a la pestaña Entradas. **Aún no alimenta
-  inventario** (T-24) ni almacenes (T-63). Issue #162 (T-81); spec
+  inventario** (T-24). Issue #162 (T-81); spec
   `docs/superpowers/specs/2026-11-24-registro-de-operacion-parte-1-design.md`. La **parte 2** (Retiro de merma y Recargas) está abajo.
   - **Tablas.** `operacion_almacen` (`tipo` en un solo check: `entrada|envio|merma|consumo|descuento`, para agregar
     `retiro_merma` sin tocar más) + `operacion_almacen_linea` (piezas 1..100000, máx. 200 por operación, una por presentación).
@@ -1185,7 +1193,7 @@ usuario con sesion pasa.
     o *Por producto*. Picar el producto abre el historial (ventana, 7 días por omisión) y picar Descuentos ≠ 0 abre "A quién".
     "Ajustar inventario" es una pantalla completa precargada con lo que calcula el sistema (TAB baja por columna; "Quitar" con
     `useConfirmar`); con "Todas" está deshabilitado. La marca "Ajustado" solo va por presentación. Revisada a 1366 px sin scroll
-    horizontal. **Aún no alimenta almacenes** (T-63) ni cambios físicos (T-33, hoy 0).
+    horizontal. *Producción → Almacenes* (T-63) salió del menú el 2026-11-29: lo cubren los inventarios de PT y el Registro de Operación.
   - **Nube:** `20261130120000_inventario_pt_ajuste.sql` (tabla nueva, índices, trigger y 2 permisos) se sube a `sinmex dev`
     después del merge, con el protocolo de push. Pre-flight: **nada que contar**. **Backend y portal juntos** (el portal nuevo
     llama a `/inventario-pt`).
@@ -1254,6 +1262,39 @@ usuario con sesion pasa.
     `BotonExcel` y `apps/portal/src/lib/excel/` (`exportarExcel(definición)`, carga `exceljs` solo al exportar) y las
     `definicionExcel*` de cada `lib/`. `uuid` de `exceljs` va forzado a `^11.1.1` con `overrides` en el `package.json`
     raíz (aviso de seguridad heredado).
+  - **Reportes fijos (2026-11-29, Módulo de Información del tío).** *Información → Reportes* (`/informacion/reportes`,
+    `components/reportes/pantalla-reportes.tsx`): **14 reportes en 4 pestañas** (Ventas · Cobranza · Producto · Clientes)
+    con selector; el elegido va en `?reporte=` (desconocido = Ventas en General). Spec:
+    `docs/superpowers/specs/2026-11-28-reportes-fijos-design.md` (G1–G8). Solo lectura, sin migración.
+    - **Endpoints** `GET /reportes/informacion/<reporte>` + `/opciones` (`estadisticas/reportes-informacion.controller.ts`,
+      `reportes.service.ts`, `reportes*.repository.ts`, reglas puras en `reglas-reportes*.ts`), permiso **`reportes.ver`**,
+      alcance con `resolverAlcance` (atado a otra = 403). Fechas con `validarRango` (≤ 366 días, nada futuro); las dos de
+      Cuentas por Cobrar llevan `fecha` ("Al cierre del") en vez de rango: el endpoint la **exige**; la pantalla
+      la llena con hoy por omisión. Listas de casillas
+      (presentación por tamaño, producto, causa) como ids separados por coma; ausente = todas; **sin palomitas no se
+      consulta** ("Elige al menos una opción."). Tope: 5,000 renglones en pantalla, 50,000 con `excel=1`.
+    - **Fuentes**: ventas = líneas vivas de ventas vivas (las tres de ventas, una lectura, cuadran); Cobranza = la misma de
+      Tesorería/Flujo diario; Merma = app + Procesos + Registro; Retiro = `retiro_merma` autorizado; Promociones = regaladas
+      + Procesos; Consumo = app + Registro + Procesos; Producción/Compras = Registro `entrada` (sin envíos); Prospectos y
+      Clientes de `cliente` / `sync_operacion`. Todo vivo.
+    - **Precisiones** (spec): C1 prospecto del portal = Usuario "—" y `created_at` (la base no guarda quién) · C2 Contado
+      incluye el abono al vender; **lo que cobra el vendedor en la app es siempre Efectivo** (el tío, 2026-11-29: el vendedor no
+      cobra transferencia ni cheque; app = `cobro.capturo_usuario_id` null / venta no `portal`); del portal, la forma elegida, y
+      el cheque con Transferencia; Excel de Cobranza un renglón por día · C3 filtro Usuario = la
+      persona de la columna Usuario · C4 monto = Σ cantidad × precio de líneas vivas · C5 tamaño = `claveTamano` /
+      `compararTamano` · C6 Merma un renglón por registro (recibido y cambiado como texto) · C7 Cuentas por Cobrar vieja
+      con `cuentas_cobrar.ver`, reportes con `reportes.ver`.
+    - **Cuentas Perdidas** (reporte 14, grupo Cobranza): ventas vivas `cuenta_perdida` por **fecha de la venta** (no se guarda
+      cuándo se marcó perdida; nota al pie), monto perdido = total − abonos vivos (≥ 0), total con conteo de notas en Folio.
+      `GET /reportes/informacion/cuentas-perdidas` (`reportes-operacion.repository.ts`, `cuentasPerdidas`).
+    - **Prospectos y Clientes marcan "(dado de baja)"** (`dadoDeBaja` en el renglón, tabla y Excel): siguen saliendo (historia).
+    - **Pantalla**: la sucursal es la del menú (sin `key={sucursal}`: cambiarla vuelve a consultar con las mismas fechas y
+      quita vendedor, persona, cliente o casillas que la nueva no tiene; si sus opciones no llegan, todo vuelve a Todos).
+      Con Todas, columna Sucursal. Las de renglón suelto dicen "Fecha Registro" (como el tío); Prospectos y Clientes sin
+      renglón de total ni conteo. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
+      (`lib/reportes-informacion-excel.ts`); tipos duplicados en `lib/reportes-informacion.ts`: si cambias uno, cambia el otro.
+    - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Kilometraje y Clientes nuevos
+      (`/informacion/reportes/kilometraje`, `/clientes-nuevos`) siguen sin enlace hasta la pieza 2.
   - **Flujo diario y Dashboard (2026-11-09; reemplazan a la pantalla del Reporte de Ventas de T-49).** Spec:
     `docs/superpowers/specs/2026-11-09-dashboard-flujo-diario-design.md`. Backend en `modules/estadisticas/`
     (`flujo-diario.*`, `dashboard.*`, `detalle.repository.ts`; reglas puras en `reglas-flujo-diario.ts` y

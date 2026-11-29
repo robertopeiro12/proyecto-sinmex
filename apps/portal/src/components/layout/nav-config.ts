@@ -28,8 +28,8 @@ export const navSections: NavSection[] = [
       { label: "Notificaciones", href: "/operacion/notificaciones", pronto: true },
       { label: "Ruta Diaria", href: "/operacion/ruta-diaria" },
       { label: "Ruta Semanal", href: "/operacion/ruta-semanal" },
-      // Nuevas.
-      { label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar" },
+      // Fuera del menú: son dos reportes de Información → Reportes (la página se queda).
+      { label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar", oculto: true },
     ],
   },
   {
@@ -39,7 +39,6 @@ export const navSections: NavSection[] = [
       { label: "Clientes", href: "/catalogo/clientes" },
       { label: "Vendedores", href: "/catalogo/vendedores" },
       { label: "Vehículos", href: "/catalogo/vehiculos" },
-      // Nuevas.
       { label: "Sucursales", href: "/catalogo/sucursales" },
       { label: "Motivos de visita", href: "/catalogo/motivos-de-visita" },
       { label: "Motivos de merma", href: "/catalogo/motivos-de-merma" },
@@ -62,7 +61,6 @@ export const navSections: NavSection[] = [
       { label: "Inventario de PT con Recargas", href: "/produccion/inventario-pt-recargas" },
       { label: "Inventario de PT con Ventas", href: "/produccion/inventario-pt-ventas" },
       { label: "Información de Producción", href: "/produccion/informacion-produccion" },
-      { label: "Almacenes", href: "/produccion/almacenes", pronto: true },
     ],
   },
   {
@@ -71,8 +69,6 @@ export const navSections: NavSection[] = [
       // Como el viejo: (SIG, eliminado) · Reportes · Análisis Cliente.
       { label: "Reportes", href: "/informacion/reportes" },
       { label: "Análisis Cliente", href: "/informacion/analisis-cliente", pronto: true },
-      // Nuevas.
-      { label: "Nómina", href: "/informacion/nomina", pronto: true },
     ],
   },
   {
@@ -80,7 +76,9 @@ export const navSections: NavSection[] = [
     label: "Finanzas",
     items: [
       { label: "Tesorería", href: "/finanzas/tesoreria", oculto: true },
-      { label: "Gastos", href: "/finanzas/gastos" },
+      // Oculta 2026-11-29 (Roberto): el tío verá los gastos en el futuro módulo de administración; los de
+      // la ruta siguen en Dashboard y Flujo diario. Es pantalla de Mario: se le avisó en el PR.
+      { label: "Gastos", href: "/finanzas/gastos", oculto: true },
       { label: "Flujo de Efectivo", href: "/finanzas/flujo-efectivo", oculto: true },
     ],
   },

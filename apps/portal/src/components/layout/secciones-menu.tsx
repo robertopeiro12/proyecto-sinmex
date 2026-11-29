@@ -57,7 +57,7 @@ export function SeccionesMenu({ pathname, sucursal }: { pathname: string; sucurs
 
   return (
     <nav aria-label="Menú principal" className="flex flex-col gap-0.5">
-      {navSections.map((seccion) => {
+      {navSections.filter((s) => s.items.some((item) => !item.oculto)).map((seccion) => {
         const abierta = abiertas[seccion.label] ?? false;
         return (
           <Collapsible.Root

@@ -11,6 +11,10 @@ import { FlujoDiarioService } from './flujo-diario.service';
 import { ReportesController } from './reporte-kilometraje.controller';
 import { ReporteKilometrajeRepository } from './reporte-kilometraje.repository';
 import { ReporteKilometrajeService } from './reporte-kilometraje.service';
+import { ReportesInformacionController } from './reportes-informacion.controller';
+import { ReportesOperacionRepository } from './reportes-operacion.repository';
+import { ReportesRepository } from './reportes.repository';
+import { ReportesService } from './reportes.service';
 import { ReporteVentasRepository } from './reporte-ventas.repository';
 import { ReporteVentasService } from './reporte-ventas.service';
 
@@ -19,11 +23,19 @@ import { ReporteVentasService } from './reporte-ventas.service';
 // T-51, Clientes nuevos (lee `cliente`). Ninguno escribe nada.
 @Module({
   imports: [ProduccionModule],
-  controllers: [ReportesController, FlujoDiarioController, DashboardController],
+  controllers: [
+    ReportesController,
+    ReportesInformacionController,
+    FlujoDiarioController,
+    DashboardController,
+  ],
   providers: [
     ReporteKilometrajeService,
     ReporteKilometrajeRepository,
     ReporteVentasService,
+    ReportesService,
+    ReportesRepository,
+    ReportesOperacionRepository,
     ReporteVentasRepository,
     ReporteClientesNuevosService,
     ReporteClientesNuevosRepository,
