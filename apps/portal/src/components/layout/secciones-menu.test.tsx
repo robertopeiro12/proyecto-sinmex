@@ -13,7 +13,7 @@ describe("SeccionesMenu", () => {
     render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);
     expect(screen.getByRole("navigation", { name: "Menú principal" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Operación" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("button", { name: "Finanzas" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Producción" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Procesos" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Peticiones" })).not.toHaveAttribute("aria-current");
     expect(screen.queryByRole("link", { name: "Tesorería" })).not.toBeInTheDocument();
@@ -38,25 +38,23 @@ describe("SeccionesMenu", () => {
     expect(within(screen.getByRole("link", { name: "Procesos" })).queryByText("Pronto")).not.toBeInTheDocument();
   });
 
-  it("Tesorería y Flujo de Efectivo no salen en el menú; Gastos sí", async () => {
-    const usuario = userEvent.setup();
-    render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);
-    await usuario.click(screen.getByRole("button", { name: "Finanzas" }));
-    expect(screen.getByRole("link", { name: "Gastos" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Tesorería" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Flujo de Efectivo" })).not.toBeInTheDocument();
+  it("Finanzas no sale: Tesorería, Gastos y Flujo de Efectivo están ocultos", () => {
+    render(<SeccionesMenu pathname="/finanzas/gastos" sucursal={null} />);
+    expect(screen.queryByRole("button", { name: "Finanzas" })).not.toBeInTheDocument();
+    for (const nombre of ["Tesorería", "Gastos", "Flujo de Efectivo"])
+      expect(screen.queryByRole("link", { name: nombre })).not.toBeInTheDocument();
   });
 
   it("recuerda lo que el usuario abre y cierra", async () => {
     const usuario = userEvent.setup();
     const { unmount } = render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);
-    await usuario.click(screen.getByRole("button", { name: "Finanzas" }));
-    expect(screen.getByRole("button", { name: "Finanzas" })).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem(CLAVE_SECCIONES) ?? "{}")).toMatchObject({ Finanzas: true });
+    await usuario.click(screen.getByRole("button", { name: "Producción" }));
+    expect(screen.getByRole("button", { name: "Producción" })).toHaveAttribute("aria-expanded", "true");
+    expect(JSON.parse(localStorage.getItem(CLAVE_SECCIONES) ?? "{}")).toMatchObject({ "Producción": true });
     unmount();
 
     render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Finanzas" })).toHaveAttribute("aria-expanded", "true"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Producción" })).toHaveAttribute("aria-expanded", "true"));
   });
 
   it("la sección actual se abre aunque se haya guardado cerrada", async () => {
@@ -68,8 +66,8 @@ describe("SeccionesMenu", () => {
 
   it("Review Focus 2: con basura guardada arranca solo con la sección actual", async () => {
     localStorage.setItem(CLAVE_SECCIONES, "{no es json");
-    render(<SeccionesMenu pathname="/finanzas/gastos" sucursal={null} />);
-    expect(screen.getByRole("button", { name: "Finanzas" })).toHaveAttribute("aria-expanded", "true");
+    render(<SeccionesMenu pathname="/produccion/corte" sucursal={null} />);
+    expect(screen.getByRole("button", { name: "Producción" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Operación" })).toHaveAttribute("aria-expanded", "false");
   });
 

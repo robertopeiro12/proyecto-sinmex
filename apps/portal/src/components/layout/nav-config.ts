@@ -75,7 +75,9 @@ export const navSections: NavSection[] = [
     label: "Finanzas",
     items: [
       { label: "Tesorería", href: "/finanzas/tesoreria", oculto: true },
-      { label: "Gastos", href: "/finanzas/gastos" },
+      // Oculta 2026-11-29 (Roberto): el tío verá los gastos en el futuro módulo de administración; los de
+      // la ruta siguen en Dashboard y Flujo diario. Es pantalla de Mario: se le avisó en el PR.
+      { label: "Gastos", href: "/finanzas/gastos", oculto: true },
       { label: "Flujo de Efectivo", href: "/finanzas/flujo-efectivo", oculto: true },
     ],
   },

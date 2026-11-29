@@ -712,7 +712,9 @@ usuario con sesion pasa.
     Las operaciones `gasto` viejas del buzón se quedan sin proyectar (sin relleno).
   - **Fotos**: `POST /sync/foto/:clave` acepta gastos (`gasto-<id>.jpg`, opcional). El portal la sirve en
     `GET /gastos/:id/foto` (permiso `gasto.ver`; otra sucursal = 404).
-  - **Portal** *Finanzas → Gastos* (`/finanzas/gastos`): `GET /gastos?desde&hasta&sucursal&vendedor&campo` (permiso
+  - **Portal** *Finanzas → Gastos* (`/finanzas/gastos`; **fuera del menú desde 2026-11-29**, `oculto: true`: el tío verá los
+    gastos en un futuro módulo de administración; los de la ruta siguen en Dashboard y Flujo diario. Con todo Finanzas oculto,
+    la sección no sale en el menú: `secciones-menu.tsx` salta las secciones sin opciones visibles): `GET /gastos?desde&hasta&sucursal&vendedor&campo` (permiso
     `gasto.ver`, grupo Finanzas; alcance de sucursal; máximo 366 días), con total. Diseñada para 1366 px (`table-fixed` + `colgroup`, 736 px fijos y Comentario flexible); medir en navegador.
   - **Tablet** (migración local 015): `campo_egreso` y `gasto` (foto con el esquema derivado de la visita). Pantalla
     `app/(jornada)/gastos/index.tsx` (entrada Gastos del menú): desde el rediseño (pieza 1, `docs/superpowers/specs/2026-11-18-rediseno-app-vendedor-design.md`) es **una
