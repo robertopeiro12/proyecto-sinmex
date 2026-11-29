@@ -8,9 +8,10 @@ import { ListaCasillas, type OpcionCasilla } from "@/components/ui/lista-casilla
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { BuscadorCliente } from "@/components/ventas/buscador-cliente";
 import type { ClienteResumen } from "@/lib/clientes";
-import { claveTamano, compararTamano } from "@/lib/cortes";
+import { compararTamano } from "@/lib/cortes";
 import type { RangoFechas } from "@/lib/fechas";
 import {
+  llaveTamano,
   REPORTES,
   type ClaveReporte,
   type Filtro,
@@ -30,7 +31,7 @@ export interface SeleccionReporte {
   vendedor: string | null;
   persona: string | null;
   cliente: ClienteResumen | null;
-  /** Claves de tamaño (`claveTamano`); null = todos. */
+  /** Llaves de tamaño (`llaveTamano`: "1 L" y "1 Lt" son una); null = todos. */
   tamanos: string[] | null;
   productos: string[] | null;
   causas: string[] | null;
@@ -57,7 +58,7 @@ export function filtrosVisibles(r: ClaveReporte, vista: SeleccionReporte["vista"
 export function opcionesTamano(opciones: OpcionesReporte | null): OpcionCasilla[] {
   const vistos = new Map<string, string>();
   for (const p of opciones?.presentaciones ?? []) {
-    const clave = claveTamano(p.volumen);
+    const clave = llaveTamano(p.volumen);
     if (!vistos.has(clave)) vistos.set(clave, p.volumen);
   }
   return [...vistos.entries()]
@@ -86,7 +87,7 @@ export function aFiltros(s: SeleccionReporte, sucursal: string, opciones: Opcion
     presentaciones:
       tamanos === null
         ? null
-        : (opciones?.presentaciones ?? []).filter((p) => tamanos.includes(claveTamano(p.volumen))).map((p) => p.id),
+        : (opciones?.presentaciones ?? []).filter((p) => tamanos.includes(llaveTamano(p.volumen))).map((p) => p.id),
     productos: s.productos,
     causas: s.causas,
     recibida: s.recibida,

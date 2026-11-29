@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { claveTamano, mililitros } from "./cortes";
 
 // Copia normativa de los tipos de los reportes fijos del Módulo de Información
 // (Información → Reportes): apps/backend/src/modules/estadisticas/reglas-reportes.ts,
@@ -115,6 +116,15 @@ export function consultaDe(r: ClaveReporte, f: FiltrosReporte, excel = false): s
 
 export function leerReporte<T>(r: ClaveReporte, f: FiltrosReporte, excel = false): Promise<T> {
   return apiFetch<T>(`${RUTA}/${r}?${consultaDe(r, f, excel)}`);
+}
+
+/**
+ * Llave de tamaño de los reportes: "1 L" y "1 Lt" son el mismo (por mililitros); lo que no se lee,
+ * por `claveTamano`. Normativa: `llaveTamano` de `reglas-reportes.ts` del backend.
+ */
+export function llaveTamano(volumen: string): string {
+  const ml = mililitros(volumen);
+  return ml !== null ? `ml:${ml}` : claveTamano(volumen);
 }
 
 export interface OpcionesReporte {
