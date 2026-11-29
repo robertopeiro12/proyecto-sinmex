@@ -16,6 +16,12 @@ import type {
   RenglonRetiro,
 } from './reglas-reportes-operacion';
 
+/**
+ * Líneas de merma que se leen a lo más (más una, para saber si hay más). Si
+ * llegan más, el servicio responde con el tope en vez de agrupar a medias.
+ */
+export const LECTURA_MERMA = TOPE_EXCEL * 4;
+
 /** Una línea de consumo; el resumen las suma por tamaño. */
 export interface LineaConsumo extends RenglonConsumoDetallado {
   volumen: string;
@@ -133,7 +139,8 @@ export class ReportesOperacionRepository {
         left join motivo_merma mm on mm.id = t.motivo_id
        where ${this.filtros(c, { productos: false, presentaciones: false })}
          and ${sql.join(cond, sql` and `)}
-       limit ${TOPE_EXCEL * 4 + 1}
+       order by t.fecha, t.sucursal, t.origen, t.id, t.lado, t.presentacion_id
+       limit ${LECTURA_MERMA + 1}
     `.execute(this.db);
     return r.rows.map((x) => ({
       id: x.id,

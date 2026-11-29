@@ -10,6 +10,7 @@ import {
   type Database,
 } from './../src/database/database.tokens';
 import { PasswordService } from './../src/modules/auth/password.service';
+import { sql } from 'kysely';
 import type {
   BloqueGeneral,
   NotaPorCliente,
@@ -462,6 +463,68 @@ describe('Reportes de ventas de Informacion (e2e)', () => {
     ).body as Op;
     expect(rw.vendedores.map((v) => v.id)).not.toContain(juan);
     await pedir(cookieRv, 'opciones', { sucursal: RW }).expect(403);
+  });
+
+  describe('mas de 50,000 lineas', () => {
+    const NOTAS = 4001;
+    const junio = { desde: '2019-06-01', hasta: '2019-06-30', sucursal: RV };
+    const lineas = NOTAS * 13;
+    const esperado = { piezas: lineas, montoCentavos: lineas * 650 };
+
+    beforeAll(async () => {
+      // 4,001 notas x 13 presentaciones = 52,013 lineas en junio (fuera de `base`):
+      // menos de 5,000 notas, pero mas lineas que las que se leian (50,001).
+      const prod = (
+        await db
+          .insertInto('producto')
+          .values({ nombre: `Masivo rvi ${SUFIJO}` })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      productoIds.push(prod);
+      const pres = (
+        await db
+          .insertInto('presentacion')
+          .values(
+            Array.from({ length: 13 }, (_, i) => ({
+              producto_id: prod,
+              volumen: `${(i + 1) * 100} ml`,
+            })),
+          )
+          .returning('id')
+          .execute()
+      ).map((x) => x.id);
+      const cliente = await sembrarCliente('Masivo', idRv);
+      await sql`
+        insert into venta_nota (folio, fecha, cliente_id, vendedor_id, monto_total,
+               contado_credito, semana, mes, status, sucursal_id, origen,
+               capturo_usuario_id)
+        select left('RVM' || g || '-' || ${SUFIJO}, 30), '2019-06-10', ${cliente}::uuid,
+               null, 1.00, 'contado', 23, 6, 'pagada', ${idRv}::uuid, 'portal',
+               ${generalId}::uuid
+          from generate_series(1, ${NOTAS}) g`.execute(db);
+      await sql`
+        insert into venta_nota_detalle (venta_nota_id, presentacion_id, cantidad,
+               cantidad_promocion, precio)
+        select vn.id, p, 1, 0, 6.50
+          from venta_nota vn cross join unnest(${pres}::uuid[]) p
+         where vn.cliente_id = ${cliente}::uuid`.execute(db);
+    }, 120_000);
+
+    it('General y por Producto suman todas las lineas, sin tope', async () => {
+      const g = await general(junio);
+      expect(g.tope).toBeNull();
+      expect(g.bloques[0].total).toEqual(esperado);
+      const p = await porProducto(junio);
+      expect(p.tope).toBeNull();
+      expect(p.total).toEqual(esperado);
+    });
+
+    it('por Cliente no corta notas: avisa el tope', async () => {
+      const c = await porCliente(junio);
+      expect(c.tope).not.toBeNull();
+      expect(c.notas).toEqual([]);
+    });
   });
 
   it('permiso, alcance y validaciones', async () => {

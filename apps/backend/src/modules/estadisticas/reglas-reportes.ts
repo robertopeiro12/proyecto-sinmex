@@ -14,7 +14,7 @@ export function llaveTamano(volumen: string): string {
 /**
  * Reglas puras de los reportes fijos del Módulo de Información. Sin base de
  * datos: los repositorios leen y estas funciones agrupan y suman. Los tipos se
- * duplican en el portal (`lib/reportes-fijos.ts`): si cambias uno, cambia el otro.
+ * duplican en el portal (`apps/portal/src/lib/reportes-informacion.ts`): si cambias uno, cambia el otro.
  */
 
 /** Texto de las ventas y cobros sin vendedor. */
@@ -65,12 +65,17 @@ export function interpretarPersona(crudo: string | undefined): Persona | null {
   return { tipo: m[1] === 'v' ? 'vendedor' : 'usuario', id: m[2] };
 }
 
+/** El tope de la pantalla o el del Excel. */
+export function topeDe(excel: boolean): number {
+  return excel ? TOPE_EXCEL : TOPE_PANTALLA;
+}
+
 /** Pasado el tope no se devuelven renglones: el portal pide acotar el rango. */
 export function aplicarTope<T>(
   filas: T[],
   excel: boolean,
 ): { renglones: T[]; tope: number | null } {
-  const tope = excel ? TOPE_EXCEL : TOPE_PANTALLA;
+  const tope = topeDe(excel);
   if (filas.length > tope) return { renglones: [], tope };
   return { renglones: filas, tope: null };
 }
@@ -119,19 +124,27 @@ export function textoLineas(
 
 // ---------------------------------------------------------------- Ventas
 
-export interface LineaVenta {
+/**
+ * Lo vendido de una presentación en un día y sucursal (ya sumado en SQL). Es
+ * lo que leen Ventas en General y por Producto; por Cliente necesita la nota.
+ */
+export interface SumaVenta {
   fecha: string;
   sucursalCodigo: string;
-  ventaNotaId: string;
-  folio: string;
-  cliente: string;
-  vendedor: string | null;
   presentacionId: string;
   productoId: string;
   producto: string;
   volumen: string;
   piezas: number;
   montoCentavos: number;
+}
+
+/** Una (nota, presentación): la de Ventas por Cliente. */
+export interface LineaVenta extends SumaVenta {
+  ventaNotaId: string;
+  folio: string;
+  cliente: string;
+  vendedor: string | null;
 }
 
 export interface Total {
@@ -151,7 +164,7 @@ function sumar(t: Total, l: { piezas: number; montoCentavos: number }): void {
   t.montoCentavos += l.montoCentavos;
 }
 
-function bloque(sucursal: string, lineas: LineaVenta[]): BloqueGeneral {
+function bloque(sucursal: string, lineas: SumaVenta[]): BloqueGeneral {
   const mapa = new Map<string, { fecha: string; volumen: string } & Total>();
   const total: Total = { piezas: 0, montoCentavos: 0 };
   for (const l of lineas) {
@@ -173,11 +186,11 @@ function bloque(sucursal: string, lineas: LineaVenta[]): BloqueGeneral {
 
 /** Renglón por (día, tamaño). Con `todas`: TODAS y luego cada sucursal con ventas. */
 export function ventasEnGeneral(
-  lineas: LineaVenta[],
+  lineas: SumaVenta[],
   nombres: Record<string, string>,
   todas: boolean,
 ): BloqueGeneral[] {
-  const porSucursal = new Map<string, LineaVenta[]>();
+  const porSucursal = new Map<string, SumaVenta[]>();
   for (const l of lineas) {
     const g = porSucursal.get(l.sucursalCodigo) ?? [];
     g.push(l);
@@ -197,7 +210,7 @@ export interface RenglonProducto extends Total {
 }
 
 export function ventasPorProducto(
-  lineas: LineaVenta[],
+  lineas: SumaVenta[],
   todas: boolean,
 ): { dias: RenglonProducto[]; totalRango: RenglonProducto[]; total: Total } {
   const dias = new Map<string, RenglonProducto>();

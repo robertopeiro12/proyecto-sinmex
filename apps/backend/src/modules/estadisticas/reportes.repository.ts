@@ -8,6 +8,7 @@ import {
   type ConsultaReporte,
   type LineaVenta,
   type MovCobranza,
+  type SumaVenta,
 } from './reglas-reportes';
 
 /** Una nota con saldo al cierre de un día (Cuentas por Cobrar). */
@@ -49,12 +50,11 @@ export class ReportesRepository {
   }
 
   /**
-   * Una sola lectura de líneas para las tres de Ventas (así cuadran siempre):
+   * Las tres de Ventas leen con las MISMAS condiciones (así cuadran siempre):
    * líneas vivas con piezas vendidas (`cantidad > 0`; el regalo no es venta) de
-   * ventas vivas, una fila por (nota, presentación). La sucursal es la de la venta.
-   * Pide a lo más `TOPE_EXCEL + 1` filas.
+   * ventas vivas. La sucursal es la de la venta.
    */
-  async lineasVentas(c: ConsultaReporte): Promise<LineaVenta[]> {
+  private condicionesVentas(c: ConsultaReporte): RawBuilder<unknown> {
     const cond: RawBuilder<unknown>[] = [
       sql`vn.deleted_at is null`,
       sql`d.deleted_at is null`,
@@ -72,7 +72,58 @@ export class ReportesRepository {
       cond.push(sql`d.presentacion_id = any(${c.presentaciones}::uuid[])`);
     if (c.productos !== null)
       cond.push(sql`pr.producto_id = any(${c.productos}::uuid[])`);
+    return sql.join(cond, sql` and `);
+  }
 
+  /**
+   * Ventas en General y por Producto: ya sumado por (día, sucursal,
+   * presentación), sin tope de lectura (a lo más días × sucursales ×
+   * presentaciones filas). Monto = Σ round(cantidad × precio × 100) por línea,
+   * la misma cuenta que `lineasVentas`.
+   */
+  async sumasVentas(c: ConsultaReporte): Promise<SumaVenta[]> {
+    const filas = await sql<{
+      fecha: string;
+      sucursal: string;
+      presentacion_id: string;
+      producto_id: string;
+      producto: string;
+      volumen: string;
+      piezas: string;
+      monto: string;
+    }>`
+      select to_char(vn.fecha, 'YYYY-MM-DD') as fecha, s.codigo as sucursal,
+             d.presentacion_id, pr.producto_id, p.nombre as producto, pr.volumen,
+             sum(d.cantidad)::text as piezas,
+             sum(round(d.cantidad * d.precio * 100))::text as monto
+        from venta_nota_detalle d
+        join venta_nota vn on vn.id = d.venta_nota_id
+        join presentacion pr on pr.id = d.presentacion_id
+        join producto p on p.id = pr.producto_id
+        join sucursal s on s.id = vn.sucursal_id
+       where ${this.condicionesVentas(c)}
+       group by vn.fecha, s.codigo, d.presentacion_id, pr.producto_id,
+                p.nombre, pr.volumen
+       order by vn.fecha, s.codigo
+    `.execute(this.db);
+    return filas.rows.map((r) => ({
+      fecha: r.fecha,
+      sucursalCodigo: r.sucursal,
+      presentacionId: r.presentacion_id,
+      productoId: r.producto_id,
+      producto: r.producto,
+      volumen: r.volumen,
+      piezas: Number(r.piezas),
+      montoCentavos: Number(r.monto),
+    }));
+  }
+
+  /**
+   * Ventas por Cliente: una fila por (nota, presentación). Pide a lo más
+   * `TOPE_EXCEL + 1` filas: si llegan más de `TOPE_EXCEL`, el servicio no
+   * agrupa (la última nota podría venir cortada) y responde con el tope.
+   */
+  async lineasVentas(c: ConsultaReporte): Promise<LineaVenta[]> {
     const filas = await sql<{
       fecha: string;
       sucursal: string;
@@ -100,10 +151,10 @@ export class ReportesRepository {
         join cliente c on c.id = vn.cliente_id
         join sucursal s on s.id = vn.sucursal_id
         left join vendedor v on v.id = vn.vendedor_id
-       where ${sql.join(cond, sql` and `)}
+       where ${this.condicionesVentas(c)}
        group by vn.fecha, s.codigo, vn.id, vn.folio, c.nombre, v.nombre,
                 d.presentacion_id, pr.producto_id, p.nombre, pr.volumen
-       order by vn.fecha, vn.folio
+       order by vn.fecha, vn.folio, d.presentacion_id
        limit ${TOPE_EXCEL + 1}
     `.execute(this.db);
 

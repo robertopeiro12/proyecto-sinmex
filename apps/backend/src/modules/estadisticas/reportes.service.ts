@@ -23,6 +23,8 @@ import {
   resumenCxc,
   interpretarPersona,
   listaIds,
+  TOPE_EXCEL,
+  topeDe,
   ventasEnGeneral,
   ventasPorCliente,
   ventasPorProducto,
@@ -34,7 +36,10 @@ import {
   type RenglonProducto,
   type Total,
 } from './reglas-reportes';
-import { ReportesOperacionRepository } from './reportes-operacion.repository';
+import {
+  LECTURA_MERMA,
+  ReportesOperacionRepository,
+} from './reportes-operacion.repository';
 import {
   consumoResumido,
   mermaPorRegistro,
@@ -112,13 +117,16 @@ export class ReportesService {
     tope: number | null;
   }> {
     const c = await this.consulta(usuarioId, dto);
-    const [lineas, nombres] = await Promise.all([
-      this.repo.lineasVentas(c),
+    const [sumas, nombres] = await Promise.all([
+      this.repo.sumasVentas(c),
       this.repo.nombresSucursales(),
     ]);
-    const bloques = ventasEnGeneral(lineas, nombres, c.sucursalCodigo === null);
+    const todas = c.sucursalCodigo === null;
+    const bloques = ventasEnGeneral(sumas, nombres, todas);
+    // Con Todas, el bloque TODAS repite los renglones de las sucursales: el
+    // tope cuenta solo los de cada sucursal.
     const { tope } = aplicarTope(
-      bloques.flatMap((b) => b.renglones),
+      (todas ? bloques.slice(1) : bloques).flatMap((b) => b.renglones),
       c.excel,
     );
     return {
@@ -142,8 +150,8 @@ export class ReportesService {
     tope: number | null;
   }> {
     const c = await this.consulta(usuarioId, dto);
-    const lineas = await this.repo.lineasVentas(c);
-    const r = ventasPorProducto(lineas, c.sucursalCodigo === null);
+    const sumas = await this.repo.sumasVentas(c);
+    const r = ventasPorProducto(sumas, c.sucursalCodigo === null);
     const { renglones, tope } = aplicarTope(r.dias, c.excel);
     return {
       desde: c.desde,
@@ -168,6 +176,18 @@ export class ReportesService {
   }> {
     const c = await this.consulta(usuarioId, dto);
     const lineas = await this.repo.lineasVentas(c);
+    // Más líneas de las que se leen: la última nota podría venir cortada. No
+    // se agrupa a medias; se pide acotar.
+    if (lineas.length > TOPE_EXCEL) {
+      return {
+        desde: c.desde,
+        hasta: c.hasta,
+        tamanos: [],
+        notas: [],
+        total: { piezasPorTamano: {}, montoCentavos: 0 },
+        tope: topeDe(c.excel),
+      };
+    }
     const r = ventasPorCliente(lineas);
     const { renglones, tope } = aplicarTope(r.notas, c.excel);
     return {
@@ -320,6 +340,16 @@ export class ReportesService {
   async merma(usuarioId: string, dto: ConsultaReportesDto) {
     const c = await this.consulta(usuarioId, dto);
     const lineas = await this.operacion.merma(c, dto.recibida === '1');
+    // Llegó al límite de lectura: el último registro podría venir cortado.
+    if (lineas.length > LECTURA_MERMA) {
+      return {
+        desde: c.desde,
+        hasta: c.hasta,
+        renglones: [] as RenglonMerma[],
+        total: 0,
+        tope: topeDe(c.excel),
+      };
+    }
     return this.respuesta<RenglonMerma>(c, mermaPorRegistro(lineas));
   }
 

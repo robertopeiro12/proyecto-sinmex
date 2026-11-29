@@ -4,7 +4,8 @@ import { llaveTamano, textoLineas } from './reglas-reportes';
 /**
  * Reglas puras de los reportes de producto (Merma, Retiro, Promociones,
  * Consumo, Producción/Compras). Los tipos se duplican en el portal
- * (`lib/reportes-fijos.ts`): si cambias uno, cambia el otro.
+ * (`apps/portal/src/lib/reportes-informacion.ts`): si cambias uno, cambia el
+ * otro.
  */
 
 export type OrigenMerma = 'app' | 'procesos' | 'registro';
