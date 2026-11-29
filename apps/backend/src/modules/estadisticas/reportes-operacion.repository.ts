@@ -367,42 +367,7 @@ export class ReportesOperacionRepository {
    */
   async prospectos(c: ConsultaReporte): Promise<RenglonProspecto[]> {
     if (c.persona?.tipo === 'usuario') return [];
-    const r = await sql<{
-      fecha: string;
-      sucursal: string;
-      usuario: string | null;
-      nombre: string;
-      encargado: string | null;
-      telefono: string;
-      comentario: string | null;
-    }>`
-      select * from (
-        select to_char((coalesce(p.ocurrido_en, c.created_at)
-                         at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
-               s.codigo as sucursal, p.vendedor as usuario, c.nombre,
-               c.encargado, c.telefono, c.comentarios as comentario
-          from cliente c
-          join sucursal s on s.id = c.sucursal_id
-          left join lateral (
-            select so.ocurrido_en, v.nombre as vendedor, v.id as vendedor_id
-              from sync_operacion so
-              join vendedor v on v.id = so.vendedor_id
-             where so.tipo = 'prospecto'
-               and so.entidad_tabla = 'cliente'
-               and so.entidad_id = c.id
-             order by so.recibido_en, so.id
-             limit 1
-          ) p on true
-         where (p.vendedor_id is not null
-                or c.tipo = 'prospecto'
-                or c.alta_cliente_en > c.created_at + interval '1 minute')
-           ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
-           ${c.persona !== null ? sql`and p.vendedor_id = ${c.persona.id}::uuid` : sql``}
-      ) x
-      where x.fecha between ${c.desde} and ${c.hasta}
-      order by x.fecha, x.sucursal, x.nombre
-      limit ${TOPE_EXCEL + 1}
-    `.execute(this.db);
+    const r = await this.consultaProspectos(c).execute(this.db);
     return r.rows.map((x) => ({
       fecha: x.fecha,
       sucursalCodigo: x.sucursal,
@@ -412,6 +377,53 @@ export class ReportesOperacionRepository {
       telefono: x.telefono,
       comentario: x.comentario,
     }));
+  }
+
+  /**
+   * La consulta de Prospectos, aparte para poder revisar su plan en las
+   * pruebas. `sync_operacion` se lee UNA vez (la primera operación
+   * `prospecto` de cada cliente, por `recibido_en, id`) y se une al cliente;
+   * la fecha se filtra después, porque sale de esa unión. Con un `lateral`
+   * por cliente se recorría `sync_operacion` entera una vez por cliente.
+   */
+  consultaProspectos(c: ConsultaReporte) {
+    return sql<{
+      fecha: string;
+      sucursal: string;
+      usuario: string | null;
+      nombre: string;
+      encargado: string | null;
+      telefono: string;
+      comentario: string | null;
+    }>`
+      with primera as (
+        select distinct on (so.entidad_id)
+               so.entidad_id, so.ocurrido_en, so.vendedor_id
+          from sync_operacion so
+         where so.tipo = 'prospecto'
+           and so.entidad_tabla = 'cliente'
+           and so.entidad_id is not null
+         order by so.entidad_id, so.recibido_en, so.id
+      )
+      select * from (
+        select to_char((coalesce(p.ocurrido_en, c.created_at)
+                         at time zone 'America/Tijuana')::date, 'YYYY-MM-DD') as fecha,
+               s.codigo as sucursal, v.nombre as usuario, c.nombre,
+               c.encargado, c.telefono, c.comentarios as comentario
+          from cliente c
+          join sucursal s on s.id = c.sucursal_id
+          left join primera p on p.entidad_id = c.id
+          left join vendedor v on v.id = p.vendedor_id
+         where (p.vendedor_id is not null
+                or c.tipo = 'prospecto'
+                or c.alta_cliente_en > c.created_at + interval '1 minute')
+           ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
+           ${c.persona !== null ? sql`and p.vendedor_id = ${c.persona.id}::uuid` : sql``}
+      ) x
+      where x.fecha between ${c.desde} and ${c.hasta}
+      order by x.fecha, x.sucursal, x.nombre
+      limit ${TOPE_EXCEL + 1}
+    `;
   }
 
   /**

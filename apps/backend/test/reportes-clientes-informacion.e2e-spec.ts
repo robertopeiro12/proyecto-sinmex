@@ -11,6 +11,8 @@ import {
   type Database,
 } from './../src/database/database.tokens';
 import { PasswordService } from './../src/modules/auth/password.service';
+import { sql } from 'kysely';
+import { ReportesOperacionRepository } from './../src/modules/estadisticas/reportes-operacion.repository';
 
 /** Reportes Prospectos y Clientes de Informacion. Sucursales RS y RT. */
 const SUFIJO = `${Date.now()}-${process.pid}`;
@@ -327,6 +329,39 @@ describe('Prospectos y Clientes de Informacion (e2e)', () => {
       );
       const u = await leer('prospectos', { persona: `u:${adminId}` });
       expect(u.renglones).toEqual([]);
+    });
+
+    it('lee sync_operacion una sola vez, no una vez por cliente', async () => {
+      const repo = app.get(ReportesOperacionRepository);
+      const consulta = repo.consultaProspectos({
+        desde: DESDE,
+        hasta: HASTA,
+        sucursalCodigo: null,
+        vendedor: null,
+        persona: null,
+        clienteId: null,
+        presentaciones: null,
+        productos: null,
+        causas: null,
+        excel: false,
+      });
+      const plan = await sql<{ 'QUERY PLAN': unknown }>`
+        explain (analyze, format json) ${consulta}`.execute(db);
+      type Nodo = {
+        'Relation Name'?: string;
+        'Actual Loops'?: number;
+        Plans?: Nodo[];
+      };
+      const raiz = (plan.rows[0]['QUERY PLAN'] as { Plan: Nodo }[])[0].Plan;
+      const recorridos: number[] = [];
+      const visitar = (n: Nodo) => {
+        if (n['Relation Name'] === 'sync_operacion')
+          recorridos.push(n['Actual Loops'] ?? 0);
+        (n.Plans ?? []).forEach(visitar);
+      };
+      visitar(raiz);
+      // Hay varios clientes sembrados: un lateral por cliente daria loops > 1.
+      expect(recorridos).toEqual([1]);
     });
 
     it('el rango se aplica a la fecha del prospecto', async () => {
