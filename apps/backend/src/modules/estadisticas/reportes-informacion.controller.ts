@@ -1,7 +1,11 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { RequierePermiso } from '../auth/requiere-permiso.decorator';
 import { UsuarioActual } from '../auth/usuario-actual.decorator';
-import { ConsultaReportesDto, OpcionesReportesDto } from './dto/reportes.dto';
+import {
+  ConsultaCorteDto,
+  ConsultaReportesDto,
+  OpcionesReportesDto,
+} from './dto/reportes.dto';
 import { ReportesService } from './reportes.service';
 
 /** Reportes fijos del Módulo de Información (Información → Reportes): `reportes.ver`. */
@@ -34,6 +38,33 @@ export class ReportesInformacionController {
     @Query() q: ConsultaReportesDto,
   ) {
     return this.reportes.ventasCliente(usuarioId, q);
+  }
+
+  @Get('cobranza')
+  @RequierePermiso('reportes.ver')
+  cobranza(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.cobranza(usuarioId, q);
+  }
+
+  @Get('cuentas-por-cobrar')
+  @RequierePermiso('reportes.ver')
+  cuentasPorCobrar(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaCorteDto,
+  ) {
+    return this.reportes.cuentasPorCobrar(usuarioId, q);
+  }
+
+  @Get('cuentas-por-cobrar-detallado')
+  @RequierePermiso('reportes.ver')
+  cuentasPorCobrarDetallado(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaCorteDto,
+  ) {
+    return this.reportes.cuentasPorCobrarDetallado(usuarioId, q);
   }
 
   @Get('opciones')

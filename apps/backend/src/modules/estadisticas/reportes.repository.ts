@@ -1,12 +1,26 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
 import { DB_CONNECTION, type Database } from '../../database/database.tokens';
+import { aCentavos } from '../sincronizacion/dinero';
 import { buscarSucursalUsuario } from '../sucursales/buscar-sucursal-usuario';
 import {
   TOPE_EXCEL,
   type ConsultaReporte,
   type LineaVenta,
+  type MovCobranza,
 } from './reglas-reportes';
+
+/** Una nota con saldo al cierre de un día (Cuentas por Cobrar). */
+export interface NotaCxcLeida {
+  fecha: string;
+  sucursalCodigo: string;
+  folio: string;
+  clienteId: string;
+  cliente: string;
+  vendedor: string | null;
+  plazoDias: number | null;
+  saldoCentavos: number;
+}
 
 export interface OpcionesReportes {
   vendedores: { id: string; nombre: string }[];
@@ -106,6 +120,116 @@ export class ReportesRepository {
       volumen: r.volumen,
       piezas: Number(r.piezas),
       montoCentavos: Number(r.monto),
+    }));
+  }
+
+  /**
+   * La misma cobranza que lee Tesorería (`CobranzaTesoreriaRepository`), con los
+   * mismos criterios, pero por rango y con quién cobró: abonos vivos
+   * `venta_contado` de ventas vivas (sucursal de la venta; con vendedor si la
+   * venta lo tiene) y `cobro` vivo de origen `cobro` (sucursal del cliente; con
+   * vendedor si el cobro lo tiene). Nunca saldo a favor.
+   */
+  async movimientosCobranza(
+    desde: string,
+    hasta: string,
+    codigoSucursal: string | null,
+  ): Promise<MovCobranza[]> {
+    const r = await sql<{
+      fecha: string;
+      tipo: 'contado' | 'credito';
+      con_vendedor: boolean;
+      metodo: string;
+      monto: string;
+    }>`
+      select fecha, tipo, con_vendedor, metodo, sum(monto)::text as monto
+      from (
+        select to_char(c.fecha_pago, 'YYYY-MM-DD') as fecha, 'credito' as tipo,
+               c.vendedor_id is not null as con_vendedor,
+               c.metodo_pago as metodo, c.monto
+          from cobro c
+          join cliente cl on cl.id = c.cliente_id
+          join sucursal s on s.id = cl.sucursal_id
+         where c.deleted_at is null
+           and c.origen = 'cobro'
+           and c.metodo_pago in ('efectivo', 'transferencia', 'cheque')
+           and c.fecha_pago between ${desde}::date and ${hasta}::date
+           and (${codigoSucursal}::text is null or s.codigo = ${codigoSucursal}::text)
+        union all
+        select to_char(a.fecha_pago, 'YYYY-MM-DD'), 'contado',
+               vn.vendedor_id is not null, a.metodo_pago, a.monto
+          from cobranza_abono a
+          join venta_nota vn on vn.id = a.venta_nota_id
+          join sucursal s on s.id = vn.sucursal_id
+         where a.deleted_at is null
+           and vn.deleted_at is null
+           and a.origen = 'venta_contado'
+           and a.metodo_pago in ('efectivo', 'transferencia', 'cheque')
+           and a.fecha_pago between ${desde}::date and ${hasta}::date
+           and (${codigoSucursal}::text is null or s.codigo = ${codigoSucursal}::text)
+      ) t
+      group by fecha, tipo, con_vendedor, metodo
+    `.execute(this.db);
+    return r.rows.map((f) => ({
+      fecha: f.fecha,
+      tipo: f.tipo,
+      conVendedor: f.con_vendedor,
+      metodo: f.metodo as MovCobranza['metodo'],
+      montoCentavos: aCentavos(f.monto),
+    }));
+  }
+
+  /**
+   * Notas con saldo al cierre de `corte`, en UNA consulta: ventas vivas que no
+   * son cuenta perdida, con `fecha <= corte`, saldo = total − abonos vivos (de
+   * toda fuente) con `fecha_pago <= corte`, solo saldo > 0. La sucursal es la
+   * del CLIENTE y el plazo el actual del cliente.
+   */
+  async notasConSaldoAl(
+    corte: string,
+    codigoSucursal: string | null,
+  ): Promise<NotaCxcLeida[]> {
+    const r = await sql<{
+      fecha: string;
+      sucursal: string;
+      folio: string;
+      cliente_id: string;
+      cliente: string;
+      vendedor: string | null;
+      plazo: number | null;
+      saldo: string;
+    }>`
+      select to_char(vn.fecha, 'YYYY-MM-DD') as fecha, s.codigo as sucursal,
+             vn.folio, c.id as cliente_id, c.nombre as cliente,
+             v.nombre as vendedor, c.plazo_credito_dias as plazo,
+             (vn.monto_total - coalesce(a.abonado, 0))::text as saldo
+        from venta_nota vn
+        join cliente c on c.id = vn.cliente_id
+        join sucursal s on s.id = c.sucursal_id
+        left join vendedor v on v.id = vn.vendedor_id
+        left join lateral (
+          select sum(ca.monto) as abonado
+            from cobranza_abono ca
+           where ca.venta_nota_id = vn.id
+             and ca.deleted_at is null
+             and ca.fecha_pago <= ${corte}::date
+        ) a on true
+       where vn.deleted_at is null
+         and vn.status <> 'cuenta_perdida'
+         and vn.fecha <= ${corte}::date
+         and vn.monto_total - coalesce(a.abonado, 0) > 0
+         and (${codigoSucursal}::text is null or s.codigo = ${codigoSucursal}::text)
+       order by vn.fecha, s.codigo, v.nombre nulls last, c.nombre, vn.folio
+    `.execute(this.db);
+    return r.rows.map((f) => ({
+      fecha: f.fecha,
+      sucursalCodigo: f.sucursal,
+      folio: f.folio,
+      clienteId: f.cliente_id,
+      cliente: f.cliente,
+      vendedor: f.vendedor,
+      plazoDias: f.plazo === null ? null : Number(f.plazo),
+      saldoCentavos: aCentavos(f.saldo),
     }));
   }
 

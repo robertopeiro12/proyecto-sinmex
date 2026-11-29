@@ -10,18 +10,25 @@ import {
   resolverAlcance,
 } from '../sucursales/alcance-sucursal';
 import type {
+  ConsultaCorteDto,
   ConsultaReportesDto,
   OpcionesReportesDto,
 } from './dto/reportes.dto';
-import { validarRango } from './reglas-kilometraje';
+import { esFechaSoportada, validarRango } from './reglas-kilometraje';
 import {
+  ADMINISTRACION,
   aplicarTope,
+  cobranzaPorDia,
+  diasVencidos,
+  resumenCxc,
   interpretarPersona,
   listaIds,
   ventasEnGeneral,
   ventasPorCliente,
   ventasPorProducto,
   type BloqueGeneral,
+  type DiaCobranza,
+  type ResumenCxc,
   type ConsultaReporte,
   type NotaPorCliente,
   type RenglonProducto,
@@ -153,6 +160,128 @@ export class ReportesService {
       tamanos: r.tamanos,
       notas: renglones,
       total: r.total,
+      tope,
+    };
+  }
+
+  /** Valida la fecha de cierre y resuelve el alcance (Cuentas por Cobrar). */
+  async consultaCorte(
+    usuarioId: string,
+    dto: ConsultaCorteDto,
+  ): Promise<{
+    fecha: string;
+    sucursalCodigo: string | null;
+    clienteId: string | null;
+    soloVencidas: boolean;
+    excel: boolean;
+  }> {
+    if (!esFechaSoportada(dto.fecha))
+      throw new BadRequestException('La fecha no es una fecha válida.');
+    if (dto.fecha > hoyEnTijuana())
+      throw new BadRequestException('La fecha no puede ser futura.');
+    return {
+      fecha: dto.fecha,
+      sucursalCodigo: await this.codigoDelAlcance(usuarioId, dto.sucursal),
+      clienteId: dto.cliente?.toLowerCase() ?? null,
+      soloVencidas: dto.vencidas === '1',
+      excel: dto.excel === '1',
+    };
+  }
+
+  async cobranza(
+    usuarioId: string,
+    dto: ConsultaReportesDto,
+  ): Promise<{
+    desde: string;
+    hasta: string;
+    sucursal: string;
+    dias: DiaCobranza[];
+    total: Omit<DiaCobranza, 'fecha'>;
+  }> {
+    const c = await this.consulta(usuarioId, dto);
+    const [movs, nombres] = await Promise.all([
+      this.repo.movimientosCobranza(c.desde, c.hasta, c.sucursalCodigo),
+      this.repo.nombresSucursales(),
+    ]);
+    const r = cobranzaPorDia(movs);
+    return {
+      desde: c.desde,
+      hasta: c.hasta,
+      sucursal:
+        c.sucursalCodigo === null
+          ? 'Todas'
+          : (nombres[c.sucursalCodigo] ?? c.sucursalCodigo),
+      dias: r.dias,
+      total: r.total,
+    };
+  }
+
+  async cuentasPorCobrar(
+    usuarioId: string,
+    dto: ConsultaCorteDto,
+  ): Promise<{ fecha: string; filas: ResumenCxc[]; total: ResumenCxc }> {
+    const c = await this.consultaCorte(usuarioId, dto);
+    const [notas, nombres] = await Promise.all([
+      this.repo.notasConSaldoAl(c.fecha, c.sucursalCodigo),
+      this.repo.nombresSucursales(),
+    ]);
+    const r = resumenCxc(notas, c.fecha, nombres, c.sucursalCodigo === null);
+    return { fecha: c.fecha, filas: r.filas, total: r.total };
+  }
+
+  async cuentasPorCobrarDetallado(
+    usuarioId: string,
+    dto: ConsultaCorteDto,
+  ): Promise<{
+    fecha: string;
+    resumen: { filas: ResumenCxc[]; total: ResumenCxc };
+    notas: {
+      fecha: string;
+      sucursalCodigo: string;
+      folio: string;
+      cliente: string;
+      vendedor: string;
+      diasCredito: number | null;
+      saldoCentavos: number;
+      diasVencidos: number | null;
+    }[];
+    totalSaldoCentavos: number;
+    tope: number | null;
+  }> {
+    const c = await this.consultaCorte(usuarioId, dto);
+    const [todas, nombres] = await Promise.all([
+      this.repo.notasConSaldoAl(c.fecha, c.sucursalCodigo),
+      this.repo.nombresSucursales(),
+    ]);
+    // El resumen ignora `cliente` y `vencidas`; la lista, no.
+    const resumen = resumenCxc(
+      todas,
+      c.fecha,
+      nombres,
+      c.sucursalCodigo === null,
+    );
+    const notas = todas
+      .filter((n) => c.clienteId === null || n.clienteId === c.clienteId)
+      .map((n) => ({
+        fecha: n.fecha,
+        sucursalCodigo: n.sucursalCodigo,
+        folio: n.folio,
+        cliente: n.cliente,
+        vendedor: n.vendedor ?? ADMINISTRACION,
+        diasCredito: n.plazoDias,
+        saldoCentavos: n.saldoCentavos,
+        diasVencidos: diasVencidos(n.fecha, n.plazoDias, c.fecha),
+      }))
+      .filter(
+        (n) =>
+          !c.soloVencidas || (n.diasVencidos !== null && n.diasVencidos > 0),
+      );
+    const { renglones, tope } = aplicarTope(notas, c.excel);
+    return {
+      fecha: c.fecha,
+      resumen,
+      notas: renglones,
+      totalSaldoCentavos: notas.reduce((s, n) => s + n.saldoCentavos, 0),
       tope,
     };
   }
