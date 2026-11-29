@@ -51,7 +51,7 @@ function rangoTexto(r: ClaveReporte, fi: FiltrosReporte): [string, string] {
 }
 
 function filtrosDe(r: ClaveReporte, fi: FiltrosReporte, nombres: Record<string, string>): DefinicionExcel["filtros"] {
-  const tiene = (x: string) => (REPORTES.find((d) => d.clave === r)?.filtros as string[]).includes(x);
+  const tiene = (x: string) => ((REPORTES.find((d) => d.clave === r)?.filtros ?? []) as string[]).includes(x);
   const salida: DefinicionExcel["filtros"] = [rangoTexto(r, fi)];
   salida.push([
     "Sucursal",
@@ -66,7 +66,8 @@ function filtrosDe(r: ClaveReporte, fi: FiltrosReporte, nombres: Record<string, 
   const lista = (clave: "presentaciones" | "productos" | "causas", etiqueta: string) => {
     const v = fi[clave];
     if (tiene(clave) && v && (clave !== "productos" || detallado))
-      salida.push([etiqueta, v.map(quien).join(", ")]);
+      // Un tamaño son varias presentaciones con el mismo nombre ("500 ml"): sale una vez.
+      salida.push([etiqueta, [...new Set(v.map(quien))].join(", ")]);
   };
   lista("presentaciones", "Presentaciones");
   lista("productos", "Productos");
@@ -86,7 +87,9 @@ export function definicionExcel(
   nombres: Record<string, string>,
 ): DefinicionExcel {
   const etiqueta = REPORTES.find((x) => x.clave === r)?.etiqueta ?? r;
-  const suc = (codigo: string | null) => (codigo ? (nombres[codigo] ?? codigo) : "");
+  // Sin código (Todas, o la sucursal la decide el servidor): "Todas".
+  const suc = (codigo: string | null) =>
+    !codigo || codigo.toLowerCase() === "todas" ? "Todas" : (nombres[codigo] ?? codigo);
   const cuerpo = armar(r, datos, fi, suc);
   const cierre = REPORTES.find((x) => x.clave === r)?.filtros.includes("corte");
   return {
@@ -171,7 +174,7 @@ function armar(
     }
     case "merma": {
       const d = datos as ReporteProducto<RenglonMerma>;
-      const columnas = [f("Fecha"), t("Sucursal"), t("Cliente"), t("Usuario"), t("Merma Recibida", 40), t("Producto Bueno Cambiado", 40), n("Cantidad"), t("Causa")];
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Cliente"), t("Usuario"), t("Merma Recibida", 40), t("Producto Bueno Cambiado", 40), n("Cantidad"), t("Causa")];
       const filas = d.renglones.map((x) => ({
         celdas: [x.fecha, suc(x.sucursalCodigo), x.cliente, x.usuario, x.recibida, x.cambiada, x.cantidad, x.causa] as Celda[],
       }));
@@ -179,13 +182,13 @@ function armar(
     }
     case "retiro-merma": {
       const d = datos as ReporteProducto<RenglonRetiro>;
-      const columnas = [f("Fecha"), t("Sucursal"), t("Usuario"), t("Producto Retirado"), n("Cantidad")];
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Producto Retirado"), n("Cantidad")];
       const filas = d.renglones.map((x) => ({ celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.producto, x.cantidad] as Celda[] }));
       return { columnas, filas: [...filas, filaTotal(5, 4, [d.total])] };
     }
     case "promociones": {
       const d = datos as ReporteProducto<RenglonPromocion>;
-      const columnas = [f("Fecha"), t("Sucursal"), t("Usuario"), t("Cliente/Prospecto"), t("Producto"), t("Presentación"), n("Cantidad")];
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Cliente/Prospecto"), t("Producto"), t("Presentación"), n("Cantidad")];
       const filas = d.renglones.map((x) => ({
         celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.cliente, x.producto, x.presentacion, x.cantidad] as Celda[],
       }));
@@ -194,20 +197,20 @@ function armar(
     case "consumo": {
       if (fi.vista === "detallado") {
         const d = datos as ReporteProducto<RenglonConsumoDetallado>;
-        const columnas = [f("Fecha"), t("Sucursal"), t("Usuario"), t("Producto"), t("Presentación"), n("Cantidad")];
+        const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Producto"), t("Presentación"), n("Cantidad")];
         const filas = d.renglones.map((x) => ({
           celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.producto, x.presentacion, x.cantidad] as Celda[],
         }));
         return { columnas, filas: [...filas, filaTotal(6, 5, [d.total])] };
       }
       const d = datos as ReporteProducto<RenglonConsumoResumido>;
-      const columnas = [f("Fecha"), t("Sucursal"), t("Presentación"), n("Cantidad")];
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Presentación"), n("Cantidad")];
       const filas = d.renglones.map((x) => ({ celdas: [x.fecha, suc(x.sucursalCodigo), x.volumen, x.cantidad] as Celda[] }));
       return { columnas, filas: [...filas, filaTotal(4, 3, [d.total])] };
     }
     case "produccion-compras": {
       const d = datos as ReporteProducto<RenglonProduccionCompras>;
-      const columnas = [f("Fecha"), t("Sucursal"), t("Usuario"), t("Producto"), t("Presentación"), n("Cantidad")];
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Producto"), t("Presentación"), n("Cantidad")];
       const filas = d.renglones.map((x) => ({
         celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.producto, x.presentacion, x.cantidad] as Celda[],
       }));

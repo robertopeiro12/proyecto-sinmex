@@ -113,9 +113,9 @@ describe("otros", () => {
   it("Consumo resumido y detallado según la vista", () => {
     const r = { desde: F.desde, hasta: F.hasta, total: 3, tope: null };
     const res = definicionExcel("consumo", { ...r, renglones: [{ fecha: "2026-11-02", sucursalCodigo: "TJ", volumen: "1 L", cantidad: 3 }] }, F, NOMBRES);
-    expect(enc(res)).toEqual(["Fecha", "Sucursal", "Presentación", "Cantidad"]);
+    expect(enc(res)).toEqual(["Fecha Registro", "Sucursal", "Presentación", "Cantidad"]);
     const det = definicionExcel("consumo", { ...r, renglones: [{ fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: "Ana", producto: "Jamaica", presentacion: "1 L", cantidad: 3 }] }, { ...F, vista: "detallado" }, NOMBRES);
-    expect(enc(det)).toEqual(["Fecha", "Sucursal", "Usuario", "Producto", "Presentación", "Cantidad"]);
+    expect(enc(det)).toEqual(["Fecha Registro", "Sucursal", "Usuario", "Producto", "Presentación", "Cantidad"]);
     expect(det.filas.at(-1)?.celdas.at(-1)).toBe(3);
   });
 
@@ -136,5 +136,38 @@ describe("otros", () => {
     const d = definicionExcel("prospectos", { desde: F.desde, hasta: F.hasta, tope: null, renglones: [] }, { ...F, sucursal: "TJ", persona: "v:abc" }, { ...NOMBRES, abc: "Ana" });
     expect(d.filtros).toContainEqual(["Sucursal", "Tijuana"]);
     expect(d.filtros).toContainEqual(["Usuario", "Ana"]);
+  });
+
+  it("Merma, Retiro, Promociones y Producción/Compras dicen Fecha Registro (como el tío)", () => {
+    const r = { desde: F.desde, hasta: F.hasta, total: 0, tope: null, renglones: [] };
+    for (const clave of ["merma", "retiro-merma", "promociones", "produccion-compras"] as const)
+      expect(enc(definicionExcel(clave, r, F, NOMBRES))[0]).toBe("Fecha Registro");
+  });
+
+  it("sin código de sucursal en el renglón ni sucursal elegida, la celda dice Todas", () => {
+    const d = definicionExcel(
+      "ventas-producto",
+      {
+        desde: F.desde,
+        hasta: F.hasta,
+        tope: null,
+        dias: [{ fecha: "2026-11-02", sucursalCodigo: null, volumen: "1 L", producto: "Agua", piezas: 1, montoCentavos: 100 }],
+        totalRango: [],
+        total: { piezas: 1, montoCentavos: 100 },
+      },
+      F,
+      NOMBRES,
+    );
+    expect(d.filas[0].celdas[1]).toBe("Todas");
+  });
+
+  it("una lista de presentaciones con nombres repetidos (un tamaño) sale una vez", () => {
+    const d = definicionExcel(
+      "ventas-general",
+      { desde: F.desde, hasta: F.hasta, tope: null, bloques: [] },
+      { ...F, presentaciones: ["p1", "p2", "p3"] },
+      { ...NOMBRES, p1: "500 ml", p2: "500 ml", p3: "1 L" },
+    );
+    expect(d.filtros).toContainEqual(["Presentaciones", "500 ml, 1 L"]);
   });
 });
