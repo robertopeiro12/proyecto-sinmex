@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { definicionExcel } from "./reportes-informacion-excel";
+import type { FiltrosReporte } from "./reportes-informacion";
+
+const F: FiltrosReporte = {
+  desde: "2026-11-01",
+  hasta: "2026-11-29",
+  corte: "2026-11-29",
+  sucursal: null,
+  vendedor: null,
+  persona: null,
+  clienteId: null,
+  presentaciones: null,
+  productos: null,
+  causas: null,
+  recibida: false,
+  tipoCliente: null,
+  vencidas: false,
+  vista: "resumido",
+};
+const NOMBRES = { TJ: "Tijuana", MX: "Mexicali" };
+const enc = (d: { columnas: { encabezado: string }[] }) => d.columnas.map((c) => c.encabezado);
+
+describe("Ventas en General", () => {
+  const datos = {
+    desde: F.desde,
+    hasta: F.hasta,
+    tope: null,
+    bloques: [
+      { sucursal: "TODAS", renglones: [{ fecha: "2026-11-02", volumen: "1 L", piezas: 15, montoCentavos: 150000 }], total: { piezas: 15, montoCentavos: 150000 } },
+      { sucursal: "Tijuana", renglones: [{ fecha: "2026-11-02", volumen: "1 L", piezas: 10, montoCentavos: 100000 }], total: { piezas: 10, montoCentavos: 100000 } },
+      { sucursal: "Mexicali", renglones: [{ fecha: "2026-11-02", volumen: "1 L", piezas: 5, montoCentavos: 50000 }], total: { piezas: 5, montoCentavos: 50000 } },
+    ],
+  };
+  it("con Todas baja solo las sucursales, con columna Sucursal y Total", () => {
+    const d = definicionExcel("ventas-general", datos, F, NOMBRES);
+    expect(enc(d)).toEqual(["Fecha", "Sucursal", "Presentación", "Piezas Vendidas", "Monto de la Venta"]);
+    expect(d.filas.map((x) => x.celdas)).toEqual([
+      ["2026-11-02", "Tijuana", "1 L", 10, 1000],
+      ["2026-11-02", "Mexicali", "1 L", 5, 500],
+      ["Total", null, null, 15, 1500],
+    ]);
+    expect(d.filas[2].tipo).toBe("total");
+    expect(d.titulo).toBe("Ventas en General");
+    expect(d.nombreArchivo).toBe("Ventas en General 2026-11-01 a 2026-11-29");
+    expect(d.columnas[0].tipo).toBe("fecha");
+    expect(d.columnas[4].tipo).toBe("pesos");
+    expect(d.filtros[0]).toEqual(["Rango", "2026-11-01 a 2026-11-29"]);
+  });
+});
+
+describe("Ventas por Cliente", () => {
+  it("una columna por tamaño", () => {
+    const d = definicionExcel(
+      "ventas-cliente",
+      {
+        desde: F.desde,
+        hasta: F.hasta,
+        tope: null,
+        tamanos: ["500 ml", "1 L"],
+        notas: [{ fecha: "2026-11-03", sucursalCodigo: "TJ", vendedor: "Administración", cliente: "Tienda", folio: "TJ261103OF01", piezasPorTamano: { "1 L": 4 }, montoCentavos: 4000 }],
+        total: { piezasPorTamano: { "1 L": 4 }, montoCentavos: 4000 },
+      },
+      F,
+      NOMBRES,
+    );
+    expect(enc(d)).toEqual(["Fecha", "Sucursal", "Vendedor", "Cliente", "Folio de Venta", "500 ml", "1 L", "Monto de la Venta"]);
+    expect(d.filas[0].celdas).toEqual(["2026-11-03", "Tijuana", "Administración", "Tienda", "TJ261103OF01", 0, 4, 40]);
+    expect(d.filas[1].celdas).toEqual(["Total", null, null, null, null, 0, 4, 40]);
+  });
+});
+
+describe("Cobranza", () => {
+  it("orden de columnas y porcentajes", () => {
+    const dia = { fecha: "2026-11-05", totalCentavos: 100000, contadoCentavos: 25000, creditoCentavos: 75000, vendedoresCentavos: 60000, administracionCentavos: 40000, efectivoCentavos: 50000, transferenciaCentavos: 50000 };
+    const { fecha: _f, ...total } = dia;
+    void _f;
+    const d = definicionExcel("cobranza", { desde: F.desde, hasta: F.hasta, sucursal: "Todas", dias: [dia], total }, F, NOMBRES);
+    expect(enc(d)).toEqual([
+      "Fecha", "Sucursal", "Cobranza Total", "Contado", "% Contado", "Crédito", "% Crédito", "Vendedores",
+      "% Vendedores", "Admón.", "% Admon", "Efectivo", "% Efectivo", "Transferencia", "% Transf",
+    ]);
+    expect(d.filas[0].celdas).toEqual(["2026-11-05", "Todas", 1000, 250, 25, 750, 75, 600, 60, 400, 40, 500, 50, 500, 50]);
+    expect(d.filas[1].celdas[0]).toBe("Total");
+    expect(d.filas[1].celdas[2]).toBe(1000);
+  });
+});
+
+describe("CxC Detallado", () => {
+  it("solo el detalle, con Sucursal", () => {
+    const resumen = { filas: [], total: { sucursal: "Total", totalCentavos: 9, sinVencerCentavos: 9, vencidoCentavos: 0 } };
+    const d = definicionExcel(
+      "cuentas-por-cobrar-detallado",
+      {
+        fecha: "2026-11-29",
+        resumen,
+        notas: [{ fecha: "2026-10-01", sucursalCodigo: "MX", folio: "MX1", cliente: "A", vendedor: "Juan", diasCredito: 15, saldoCentavos: 20000, diasVencidos: 44 }],
+        totalSaldoCentavos: 20000,
+        tope: null,
+      },
+      { ...F, vencidas: true },
+      NOMBRES,
+    );
+    expect(enc(d)).toEqual(["Fecha Venta", "Sucursal", "Folio", "Cliente", "Vendedor", "Días de Crédito", "Saldo x Cobrar", "Días Vencidos"]);
+    expect(d.filas[0].celdas).toEqual(["2026-10-01", "Mexicali", "MX1", "A", "Juan", 15, 200, 44]);
+    expect(d.filas[1].celdas.at(6)).toBe(200);
+    expect(d.nombreArchivo).toBe("Cuentas por Cobrar Detallado al 2026-11-29");
+    expect(d.filtros).toContainEqual(["Solo vencidas", "Sí"]);
+  });
+});
+
+describe("otros", () => {
+  it("Consumo resumido y detallado según la vista", () => {
+    const r = { desde: F.desde, hasta: F.hasta, total: 3, tope: null };
+    const res = definicionExcel("consumo", { ...r, renglones: [{ fecha: "2026-11-02", sucursalCodigo: "TJ", volumen: "1 L", cantidad: 3 }] }, F, NOMBRES);
+    expect(enc(res)).toEqual(["Fecha", "Sucursal", "Presentación", "Cantidad"]);
+    const det = definicionExcel("consumo", { ...r, renglones: [{ fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: "Ana", producto: "Jamaica", presentacion: "1 L", cantidad: 3 }] }, { ...F, vista: "detallado" }, NOMBRES);
+    expect(enc(det)).toEqual(["Fecha", "Sucursal", "Usuario", "Producto", "Presentación", "Cantidad"]);
+    expect(det.filas.at(-1)?.celdas.at(-1)).toBe(3);
+  });
+
+  it("Clientes: factura Sí/No y domicilio o mapa; sin Total", () => {
+    const d = definicionExcel(
+      "clientes",
+      { desde: F.desde, hasta: F.hasta, tope: null, renglones: [
+        { fecha: "2026-11-02", sucursalCodigo: "TJ", usuario: null, cliente: "A", encargado: null, telefono: "1", factura: true, diasCredito: null, domicilio: null, mapa: "https://maps/x", comentario: null },
+      ] },
+      F,
+      NOMBRES,
+    );
+    expect(d.filas).toHaveLength(1);
+    expect(d.filas[0].celdas).toEqual(["2026-11-02", "Tijuana", null, "A", null, "1", "Sí", null, "https://maps/x", null]);
+  });
+
+  it("filtro de sucursal elegida y nombre", () => {
+    const d = definicionExcel("prospectos", { desde: F.desde, hasta: F.hasta, tope: null, renglones: [] }, { ...F, sucursal: "TJ", persona: "v:abc" }, { ...NOMBRES, abc: "Ana" });
+    expect(d.filtros).toContainEqual(["Sucursal", "Tijuana"]);
+    expect(d.filtros).toContainEqual(["Usuario", "Ana"]);
+  });
+});
