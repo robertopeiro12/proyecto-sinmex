@@ -88,13 +88,12 @@ describe("PantallaInformacionProduccion", () => {
     const t = await tabla();
     expect(within(t).getAllByRole("columnheader").map((th) => th.textContent)).toEqual([
       "Producto",
-      "Producción",
-      "Compras",
-      "Total",
+      "Piezas",
     ]);
-    expect(celdas(fila(t, "Horchata"))).toEqual(["Horchata", "100", "20", "120"]);
-    expect(celdas(fila(t, "Total 500 ml"))).toEqual(["Total 500 ml", "150", "20", "170"]);
-    expect(celdas(fila(t, "Total"))).toEqual(["Total", "150", "27", "177"]);
+    // Tío, 2026-11-28 (P2 = B): solo el total, sin separar Producción y Compras.
+    expect(celdas(fila(t, "Horchata"))).toEqual(["Horchata", "120"]);
+    expect(celdas(fila(t, "Total 500 ml"))).toEqual(["Total 500 ml", "170"]);
+    expect(celdas(fila(t, "Total"))).toEqual(["Total", "177"]);
   });
 
   it("Por producto: un renglón por producto y Total", async () => {
@@ -106,8 +105,8 @@ describe("PantallaInformacionProduccion", () => {
     );
     await waitFor(() => expect(screen.queryByText("Total 500 ml")).toBeNull());
     const t = await tabla();
-    expect(celdas(fila(t, "Horchata"))).toEqual(["Horchata", "150", "20", "170"]);
-    expect(celdas(fila(t, "Total"))).toEqual(["Total", "200", "20", "220"]);
+    expect(celdas(fila(t, "Horchata"))).toEqual(["Horchata", "170"]);
+    expect(celdas(fila(t, "Total"))).toEqual(["Total", "220"]);
   });
 
   it("vacío", async () => {

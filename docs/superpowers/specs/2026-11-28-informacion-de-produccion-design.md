@@ -17,7 +17,8 @@ rango de días. No se captura nada aquí; solo se consulta.
 Se construye con las **recomendadas** del Word "Preguntas Información de Producción" (enviado al tío el 2026-11-28, sin
 respuesta todavía). **Si el tío elige otra opción, se cambia después** (son cambios chicos sobre esto):
 - **P1 → A.** Totales por presentación (o producto) del rango y, al picar, el detalle de las capturas.
-- **P2 → A.** Columnas **Producción · Compras · Total**.
+- **P2 → A.** Columnas **Producción · Compras · Total**. **El tío eligió B (2026-11-28): solo el total** → la tabla
+  muestra Producto · Piezas; el API conserva `produccion`/`compras`/`total` y el detalle sigue diciendo el origen.
 - **P3 → A.** Los **envíos recibidos de otra sucursal no cuentan** (no son producción ni compra; ya salen en los
   inventarios).
 
