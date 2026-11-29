@@ -78,6 +78,12 @@ circula para pnpm/yarn): con el layout de npm rompe el bundle. Ver los comentari
 
 Health check una vez levantado: `GET http://localhost:3000/health`.
 
+**Sucursales de prueba en los e2e: códigos que queden después de `TJ`.** Varias pruebas viejas toman "las dos primeras
+sucursales por código" (`orderBy('codigo').limit(2)`: MX y la que siga) y les crean vendedores o clientes. Una sucursal de
+prueba con código antes de `TJ` (p. ej. `RC`) cae ahí cuando la suite corre en paralelo, y su limpieza truena por llave
+foránea. Pasó el 2026-11-29 con los reportes (se movieron a `VA`–`VJ`). Una prueba que compare contra "todas" las
+sucursales debe tolerar filas de otras pruebas que corren a la vez.
+
 **No compiles (`npm run build`) el backend ni el portal con sus servidores de desarrollo prendidos:** el build borra `dist/` / `.next` y los tumba. Apágalos antes, o valida con lint, typecheck y pruebas.
 
 **A qué base de datos apunta cada cosa (importante, no es obvio):**
