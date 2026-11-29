@@ -28,7 +28,8 @@ export const navSections: NavSection[] = [
       { label: "Notificaciones", href: "/operacion/notificaciones", pronto: true },
       { label: "Ruta Diaria", href: "/operacion/ruta-diaria" },
       { label: "Ruta Semanal", href: "/operacion/ruta-semanal" },
-      { label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar" },
+      // Fuera del menú: son dos reportes de Información → Reportes (la página se queda).
+      { label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar", oculto: true },
     ],
   },
   {

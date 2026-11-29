@@ -20,7 +20,18 @@ import {
   type ClaveReporte,
   type FiltrosReporte,
   type Grupo,
+  type Cobranza,
+  type CuentasPorCobrar,
+  type CuentasPorCobrarDetallado,
   type OpcionesReporte,
+  type RenglonCliente,
+  type RenglonMerma,
+  type RenglonProduccionCompras,
+  type RenglonPromocion,
+  type RenglonProspecto,
+  type RenglonRetiro,
+  type ReporteLista,
+  type ReporteProducto,
   type VentasCliente,
   type VentasGeneral,
   type VentasProducto,
@@ -34,8 +45,20 @@ import {
   casillasVacias,
   MENSAJE_SIN_CASILLAS,
   sanear,
+  sinCliente,
+  sinFiltrosDeSucursal,
   type SeleccionReporte,
 } from "./barra-filtros-reporte";
+import { TablaClientes } from "./tabla-clientes";
+import { TablaCobranza } from "./tabla-cobranza";
+import { TablaConsumo } from "./tabla-consumo";
+import { TablaCuentasPorCobrar } from "./tabla-cuentas-por-cobrar";
+import { TablaCxcDetallado } from "./tabla-cxc-detallado";
+import { TablaMerma } from "./tabla-merma";
+import { TablaProduccionCompras } from "./tabla-produccion-compras";
+import { TablaPromociones } from "./tabla-promociones";
+import { TablaProspectos } from "./tabla-prospectos";
+import { TablaRetiroMerma } from "./tabla-retiro-merma";
 import { TablaVentasCliente } from "./tabla-ventas-cliente";
 import { TablaVentasGeneral } from "./tabla-ventas-general";
 import { TablaVentasProducto } from "./tabla-ventas-producto";
@@ -73,9 +96,14 @@ interface DeSucursal<T> {
 interface Resultado {
   reporte: ClaveReporte;
   datos: unknown;
-  /** `tope` de la respuesta: más renglones que los que caben en pantalla. */
+  /** `tope` de la respuesta: más renglones que los que caben en pantalla (Cobranza y CxC no lo traen). */
   tope: number | null;
+  /** Consumo: la forma de los renglones depende de la vista con que se pidió. */
+  vista: SeleccionReporte["vista"];
 }
+
+const AVISO_OPCIONES = "No se pudieron cargar las opciones de esta sucursal; los filtros quedaron en Todos.";
+const AVISO_CLIENTES = "No se pudo cargar la lista de clientes de esta sucursal; el cliente quedó en Todos.";
 
 function seleccionInicial(): SeleccionReporte {
   const hoy = hoyEnTijuana();
@@ -108,6 +136,7 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
   const [cargandoDatos, setCargandoDatos] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [avisoFiltro, setAvisoFiltro] = useState<string | null>(null);
+  const [avisoListas, setAvisoListas] = useState<{ opciones: boolean; clientes: boolean }>({ opciones: false, clientes: false });
   const [avisoExcel, setAvisoExcel] = useState<string | null>(null);
   const [exportando, setExportando] = useState(false);
   const ultima = useRef(0);
@@ -128,22 +157,33 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
       (datos) => {
         if (!vigente) return;
         setOpciones({ sucursal, datos });
+        setAvisoListas((a) => ({ ...a, opciones: false }));
         setEditando((s) => sanear(s, datos, null));
         setConsultada((s) => sanear(s, datos, null));
       },
       () => {
-        if (vigente) setOpciones({ sucursal, datos: null });
+        if (!vigente) return;
+        // Sin opciones no se sabe qué es de la nueva sucursal: todo a "Todos", en el mismo render.
+        setOpciones({ sucursal, datos: null });
+        setAvisoListas((a) => ({ ...a, opciones: true }));
+        setEditando(sinFiltrosDeSucursal);
+        setConsultada(sinFiltrosDeSucursal);
       },
     );
     listarClientes(sucursal, "todos").then(
       (lista) => {
         if (!vigente) return;
         setClientes({ sucursal, datos: lista });
+        setAvisoListas((a) => ({ ...a, clientes: false }));
         setEditando((s) => sanear(s, null, lista));
         setConsultada((s) => sanear(s, null, lista));
       },
       () => {
-        if (vigente) setClientes({ sucursal, datos: null });
+        if (!vigente) return;
+        setClientes({ sucursal, datos: null });
+        setAvisoListas((a) => ({ ...a, clientes: true }));
+        setEditando(sinCliente);
+        setConsultada(sinCliente);
       },
     );
     return () => {
@@ -158,14 +198,16 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
   const datosOpciones = opcionesListas ? opciones.datos : null;
 
   useEffect(() => {
-    if (!listo) return;
+    // Antes de esperar a las opciones: una respuesta de la sucursal anterior que llegue mientras
+    // tanto ya no es la última y no se pinta.
     const esta = ++ultima.current;
     setCargandoDatos(true);
+    if (!listo) return;
     const filtros = aFiltros(consultada, sucursal, datosOpciones);
-    leerReporte<{ tope: number | null }>(reporte, filtros)
+    leerReporte<{ tope?: number | null }>(reporte, filtros)
       .then((datos) => {
         if (esta !== ultima.current) return;
-        setResultado({ reporte, datos, tope: datos.tope });
+        setResultado({ reporte, datos, tope: datos.tope ?? null, vista: consultada.vista });
         setError(null);
       })
       .catch((err: unknown) => {
@@ -226,8 +268,9 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
     // Lo consultado (no lo escrito sin Mostrar), con la misma vista que la consulta.
     const filtros: FiltrosReporte = aFiltros(consultada, sucursal, datosOpciones);
     try {
-      const datos = await leerReporte<{ tope: number | null }>(reporte, filtros, true);
-      if (datos.tope !== null) {
+      const datos = await leerReporte<{ tope?: number | null }>(reporte, filtros, true);
+      // Cobranza y Cuentas por Cobrar no traen `tope` (un renglón por día o por sucursal).
+      if (datos.tope != null) {
         setAvisoExcel(textoTope(datos.tope));
         return;
       }
@@ -255,7 +298,10 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
     />
   );
 
-  const vigente = resultado && resultado.reporte === reporte ? resultado : null;
+  const vigente =
+    resultado && resultado.reporte === reporte && (reporte !== "consumo" || resultado.vista === consultada.vista)
+      ? resultado
+      : null;
 
   return (
     <Pantalla>
@@ -289,6 +335,8 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
         }
       />
 
+      {avisoListas.opciones && <Aviso tono="advertencia">{AVISO_OPCIONES}</Aviso>}
+      {avisoListas.clientes && <Aviso tono="advertencia">{AVISO_CLIENTES}</Aviso>}
       {avisoFiltro && <Aviso tono="advertencia">{avisoFiltro}</Aviso>}
       {avisoExcel && <Aviso tono="advertencia">{avisoExcel}</Aviso>}
       {error && <Aviso tono="error">{error}</Aviso>}
@@ -321,8 +369,31 @@ function TablaDe({
       return <TablaVentasProducto datos={resultado.datos as VentasProducto} todas={todas} />;
     case "ventas-cliente":
       return <TablaVentasCliente datos={resultado.datos as VentasCliente} todas={todas} />;
-    default:
-      // Las tablas de Cobranza, Producto y Clientes llegan en la Tarea 8 del plan.
-      return null;
+    case "cobranza":
+      return <TablaCobranza datos={resultado.datos as Cobranza} />;
+    case "cuentas-por-cobrar":
+      return <TablaCuentasPorCobrar datos={resultado.datos as CuentasPorCobrar} todas={todas} />;
+    case "cuentas-por-cobrar-detallado":
+      return <TablaCxcDetallado datos={resultado.datos as CuentasPorCobrarDetallado} todas={todas} />;
+    case "merma":
+      return <TablaMerma datos={resultado.datos as ReporteProducto<RenglonMerma>} todas={todas} />;
+    case "retiro-merma":
+      return <TablaRetiroMerma datos={resultado.datos as ReporteProducto<RenglonRetiro>} todas={todas} />;
+    case "promociones":
+      return <TablaPromociones datos={resultado.datos as ReporteProducto<RenglonPromocion>} todas={todas} />;
+    case "consumo":
+      return (
+        <TablaConsumo
+          datos={resultado.datos as Parameters<typeof TablaConsumo>[0]["datos"]}
+          vista={resultado.vista}
+          todas={todas}
+        />
+      );
+    case "produccion-compras":
+      return <TablaProduccionCompras datos={resultado.datos as ReporteProducto<RenglonProduccionCompras>} todas={todas} />;
+    case "prospectos":
+      return <TablaProspectos datos={resultado.datos as ReporteLista<RenglonProspecto>} todas={todas} />;
+    case "clientes":
+      return <TablaClientes datos={resultado.datos as ReporteLista<RenglonCliente>} todas={todas} />;
   }
 }

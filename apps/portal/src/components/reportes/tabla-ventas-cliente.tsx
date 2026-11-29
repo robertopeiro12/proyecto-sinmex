@@ -13,7 +13,7 @@ export function TablaVentasCliente({ datos, todas }: { datos: VentasCliente; tod
   const columnas = fijas + datos.tamanos.length + 1;
   return (
     <CajaTabla>
-      <Tabla aria-label="Ventas por Cliente" className="table-fixed" style={{ minWidth: `${40 + datos.tamanos.length * 5}rem` }}>
+      <Tabla aria-label="Ventas por Cliente" className="table-fixed" style={{ minWidth: `${(todas ? 45 : 40) + datos.tamanos.length * 5}rem` }}>
         <colgroup>
           <col className="w-24" />
           {todas && <col className="w-20" />}

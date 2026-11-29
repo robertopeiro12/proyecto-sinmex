@@ -68,4 +68,16 @@ describe("ListaCasillas", () => {
     pintar([]);
     expect(boton()).toHaveTextContent("0 de 3");
   });
+
+  it("sin opciones: dice Sin opciones (nunca Todas (0)) y el botón está apagado", () => {
+    for (const seleccion of [null, []] as (string[] | null)[]) {
+      const { unmount } = render(
+        <ListaCasillas etiqueta="Presentación" opciones={[]} seleccion={seleccion} onCambio={() => {}} />,
+      );
+      expect(boton()).toHaveTextContent("Sin opciones");
+      expect(boton()).not.toHaveTextContent("Todas");
+      expect(boton()).toBeDisabled();
+      unmount();
+    }
+  });
 });

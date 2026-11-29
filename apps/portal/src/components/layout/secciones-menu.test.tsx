@@ -45,6 +45,12 @@ describe("SeccionesMenu", () => {
       expect(screen.queryByRole("link", { name: nombre })).not.toBeInTheDocument();
   });
 
+  it("Cuentas por Cobrar ya no sale en Operación", () => {
+    render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);
+    expect(screen.getByRole("link", { name: "Ruta Semanal" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Cuentas por Cobrar" })).not.toBeInTheDocument();
+  });
+
   it("recuerda lo que el usuario abre y cierra", async () => {
     const usuario = userEvent.setup();
     const { unmount } = render(<SeccionesMenu pathname="/operacion/procesos" sucursal={null} />);

@@ -6,6 +6,9 @@ import { apiFetch } from "@/lib/api";
 import { exportarExcel } from "@/lib/excel/exportar";
 import { primerDiaDelMes } from "@/lib/fechas";
 import type {
+  Cobranza,
+  CuentasPorCobrar,
+  CuentasPorCobrarDetallado,
   OpcionesReporte,
   VentasCliente,
   VentasGeneral,
@@ -128,6 +131,58 @@ const CLIENTE: VentasCliente = {
   total: { piezasPorTamano: { "500 ml": 40 }, montoCentavos: 250000 },
 };
 
+const tj = { sucursal: "Tijuana", totalCentavos: 10000, sinVencerCentavos: 6000, vencidoCentavos: 4000 };
+const mx = { sucursal: "Mexicali", totalCentavos: 5000, sinVencerCentavos: 5000, vencidoCentavos: 0 };
+const CXC: CuentasPorCobrar = {
+  fecha: HOY,
+  filas: [tj, mx],
+  total: { sucursal: "Total", totalCentavos: 15000, sinVencerCentavos: 11000, vencidoCentavos: 4000 },
+};
+const DETALLADO: CuentasPorCobrarDetallado = {
+  fecha: HOY,
+  resumen: { filas: [tj], total: { ...tj, sucursal: "Total" } },
+  notas: [
+    {
+      fecha: "2026-10-01",
+      sucursalCodigo: "TJ",
+      folio: "TJ261001DR00",
+      cliente: "Tacos el Tío",
+      vendedor: "Ricardo",
+      diasCredito: 7,
+      saldoCentavos: 10000,
+      diasVencidos: 12,
+    },
+  ],
+  totalSaldoCentavos: 10000,
+  tope: null,
+};
+const COBRANZA: Cobranza = {
+  desde: INICIO,
+  hasta: HOY,
+  sucursal: "Tijuana",
+  dias: [
+    {
+      fecha: "2026-11-17",
+      totalCentavos: 1000,
+      contadoCentavos: 250,
+      creditoCentavos: 750,
+      vendedoresCentavos: 1000,
+      administracionCentavos: 0,
+      efectivoCentavos: 1000,
+      transferenciaCentavos: 0,
+    },
+  ],
+  total: {
+    totalCentavos: 1000,
+    contadoCentavos: 250,
+    creditoCentavos: 750,
+    vendedoresCentavos: 1000,
+    administracionCentavos: 0,
+    efectivoCentavos: 1000,
+    transferenciaCentavos: 0,
+  },
+};
+
 let respuestas: Record<string, unknown>;
 
 beforeEach(() => {
@@ -138,6 +193,9 @@ beforeEach(() => {
     "ventas-general": GENERAL,
     "ventas-producto": PRODUCTO,
     "ventas-cliente": CLIENTE,
+    cobranza: COBRANZA,
+    "cuentas-por-cobrar": CXC,
+    "cuentas-por-cobrar-detallado": DETALLADO,
   };
   vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
     const [camino, consulta] = ruta.split("?");
@@ -389,5 +447,212 @@ describe("PantallaReportes", () => {
     await userEvent.click(screen.getByRole("button", { name: "Exportar a Excel" }));
     expect(await screen.findByText("Son más de 50,000 renglones; acota las fechas.")).toBeInTheDocument();
     expect(exportarExcel).not.toHaveBeenCalled();
+  });
+
+  describe("Cobranza, Producto y Clientes (Tarea 8)", () => {
+    it("Cobranza: la tabla con las parejas y sus %", async () => {
+      render(<PantallaReportes sucursal="TJ" reporte="cobranza" />);
+      const tabla = await screen.findByRole("table", { name: "Cobranza" });
+      const fila = within(tabla).getByText("17-nov").closest("tr") as HTMLElement;
+      expect(within(fila).getByText("25%")).toBeInTheDocument();
+      expect(within(fila).getByText("75%")).toBeInTheDocument();
+    });
+
+    it("Cuentas por Cobrar: campo Al cierre del (sin rango); consulta con fecha; con Todas una fila por sucursal", async () => {
+      render(<PantallaReportes sucursal="todas" reporte="cuentas-por-cobrar" />);
+      const tabla = await screen.findByRole("table", { name: "Cuentas por Cobrar" });
+      expect(screen.getByLabelText("Al cierre del")).toHaveValue(HOY);
+      expect(screen.queryByLabelText("Desde")).toBeNull();
+      expect(screen.queryByLabelText("Hasta")).toBeNull();
+      expect(ultima("cuentas-por-cobrar")?.get("fecha")).toBe(HOY);
+      expect(ultima("cuentas-por-cobrar")?.has("desde")).toBe(false);
+      expect(within(tabla).getByText("Tijuana")).toBeInTheDocument();
+      expect(within(tabla).getByText("Mexicali")).toBeInTheDocument();
+      expect(within(tabla).getByText("Total")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Al cierre del"), { target: { value: "2026-11-01" } });
+      await userEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+      await waitFor(() => expect(ultima("cuentas-por-cobrar")?.get("fecha")).toBe("2026-11-01"));
+    });
+
+    it("Cuentas por Cobrar Detallado: resumen arriba, Solo vencidas y Cliente; días vencidos en rojo", async () => {
+      render(<PantallaReportes sucursal="TJ" reporte="cuentas-por-cobrar-detallado" />);
+      await screen.findByRole("table", { name: "Cuentas por Cobrar Detallado" });
+      const tablas = screen.getAllByRole("table");
+      expect(tablas[0]).toHaveAccessibleName("Cuentas por Cobrar");
+      expect(screen.getByText("12")).toHaveClass("text-destructive");
+      expect(screen.getByRole("combobox", { name: "Cliente" })).toBeInTheDocument();
+      expect(ultima("cuentas-por-cobrar-detallado")?.has("vencidas")).toBe(false);
+      await userEvent.click(screen.getByRole("checkbox", { name: "Solo vencidas" }));
+      await userEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+      await waitFor(() => expect(ultima("cuentas-por-cobrar-detallado")?.get("vencidas")).toBe("1"));
+    });
+
+    it("Merma: Cliente Almacén y la causa", async () => {
+      respuestas["merma"] = {
+        desde: INICIO,
+        hasta: HOY,
+        tope: null,
+        total: 10,
+        renglones: [
+          {
+            id: "m1",
+            origen: "registro",
+            fecha: "2026-11-06",
+            sucursalCodigo: "TJ",
+            cliente: "Almacén",
+            usuario: "Angel",
+            recibida: "Horchata 500 ml × 10",
+            cambiada: "N/A",
+            cantidad: 10,
+            causa: "Producto dañado",
+          },
+        ],
+      };
+      render(<PantallaReportes sucursal="TJ" reporte="merma" />);
+      const tabla = await screen.findByRole("table", { name: "Merma" });
+      expect(within(tabla).getByText("Almacén")).toBeInTheDocument();
+      expect(within(tabla).getByText("Producto dañado")).toBeInTheDocument();
+    });
+
+    it("Consumo: Resumido solo con Presentación; Detallado pide y pinta su tabla", async () => {
+      respuestas["consumo"] = {
+        desde: INICIO,
+        hasta: HOY,
+        tope: null,
+        total: 4,
+        renglones: [{ fecha: "2026-11-01", sucursalCodigo: "TJ", volumen: "500 ml", cantidad: 4 }],
+      };
+      render(<PantallaReportes sucursal="TJ" reporte="consumo" />);
+      const tabla = await screen.findByRole("table", { name: "Consumo Propio" });
+      expect(within(tabla).getAllByRole("columnheader").map((th) => th.textContent)).toEqual(["Fecha", "Presentación", "Cantidad"]);
+      expect(screen.queryByRole("button", { name: /Producto/ })).toBeNull();
+      expect(screen.queryByLabelText("Usuario")).toBeNull();
+
+      respuestas["consumo"] = {
+        desde: INICIO,
+        hasta: HOY,
+        tope: null,
+        total: 1,
+        renglones: [
+          { fecha: "2026-11-01", sucursalCodigo: "TJ", usuario: "Ricardo", producto: "Jamaica", presentacion: "500 ml", cantidad: 1 },
+        ],
+      };
+      await userEvent.click(screen.getByRole("radio", { name: "Detallado" }));
+      await waitFor(() => expect(ultima("consumo")?.get("vista")).toBe("detallado"));
+      expect(await screen.findByRole("cell", { name: "Ricardo" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Usuario")).toBeInTheDocument();
+      expect(
+        within(screen.getByRole("table", { name: "Consumo Propio" }))
+          .getAllByRole("columnheader")
+          .map((th) => th.textContent),
+      ).toEqual(["Fecha", "Usuario", "Producto", "Presentación", "Cantidad"]);
+    });
+
+    it("Clientes: Sí/No y enlace a Google Maps; con Todas columna Sucursal", async () => {
+      respuestas["clientes"] = {
+        desde: INICIO,
+        hasta: HOY,
+        tope: null,
+        renglones: [
+          {
+            fecha: "2026-11-05",
+            sucursalCodigo: "MX",
+            usuario: "Ana",
+            cliente: "Abarrotes MX",
+            encargado: null,
+            telefono: "1",
+            factura: false,
+            diasCredito: 7,
+            domicilio: null,
+            mapa: "https://www.google.com/maps?q=1,2",
+            comentario: null,
+          },
+        ],
+      };
+      render(<PantallaReportes sucursal="todas" reporte="clientes" />);
+      const tabla = await screen.findByRole("table", { name: "Clientes" });
+      expect(within(tabla).getAllByRole("columnheader").map((th) => th.textContent)).toContain("Sucursal");
+      expect(within(tabla).getByText("No")).toBeInTheDocument();
+      expect(within(tabla).getByRole("link", { name: "Ver en Google Maps" })).toHaveAttribute(
+        "href",
+        "https://www.google.com/maps?q=1,2",
+      );
+    });
+  });
+
+  describe("arreglos de la revisión de la Tarea 7", () => {
+    function diferida<T>() {
+      let resolver!: (v: T) => void;
+      let rechazar!: (e: unknown) => void;
+      const promesa = new Promise<T>((res, rej) => {
+        resolver = res;
+        rechazar = rej;
+      });
+      return { promesa, resolver, rechazar };
+    }
+
+    it("un resultado de la sucursal anterior que llega tarde no se pinta bajo la nueva", async () => {
+      const normal = vi.mocked(apiFetch).getMockImplementation()!;
+      const reporteTJ = diferida<VentasGeneral>();
+      const opcionesMX = diferida<OpcionesReporte>();
+      vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
+        if (ruta.startsWith("/reportes/informacion/ventas-general?") && ruta.includes("sucursal=TJ")) return reporteTJ.promesa;
+        if (ruta === "/reportes/informacion/opciones?sucursal=MX") return opcionesMX.promesa;
+        return normal(ruta);
+      });
+      const { rerender } = render(<PantallaReportes sucursal="TJ" reporte={null} />);
+      await waitFor(() => expect(ultima("ventas-general")?.get("sucursal")).toBe("TJ"));
+      rerender(<PantallaReportes sucursal="MX" reporte={null} />);
+      reporteTJ.resolver({ ...GENERAL, bloques: [{ ...GENERAL.bloques[1], sucursal: "Tijuana vieja" }] });
+      // Dejar correr la respuesta tardía.
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.queryByText("Tijuana vieja")).toBeNull();
+
+      opcionesMX.resolver(OPCIONES_MX);
+      const tabla = await screen.findByRole("table", { name: "Ventas en General" });
+      expect(within(tabla).getByText("Mexicali")).toBeInTheDocument();
+      expect(screen.queryByText("Tijuana vieja")).toBeNull();
+    });
+
+    it("si las opciones de la nueva sucursal no llegan, no viaja el vendedor de la anterior y se avisa", async () => {
+      const normal = vi.mocked(apiFetch).getMockImplementation()!;
+      vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
+        if (ruta === "/reportes/informacion/opciones?sucursal=MX") throw new Error("se cayó");
+        return normal(ruta);
+      });
+      const { rerender } = render(<PantallaReportes sucursal="TJ" reporte="ventas-cliente" />);
+      await waitFor(() => expect(ultima("ventas-cliente")).toBeDefined());
+      await userEvent.selectOptions(screen.getByLabelText("Vendedor"), "ven-ricardo");
+      await userEvent.click(screen.getByRole("button", { name: /Presentación/ }));
+      await userEvent.click(await screen.findByRole("checkbox", { name: "1 L" }));
+      await userEvent.keyboard("{Escape}");
+      await userEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+      await waitFor(() => expect(ultima("ventas-cliente")?.get("vendedor")).toBe("ven-ricardo"));
+
+      rerender(<PantallaReportes sucursal="MX" reporte="ventas-cliente" />);
+      await waitFor(() => expect(ultima("ventas-cliente")?.get("sucursal")).toBe("MX"));
+      expect(consultas("ventas-cliente").filter((x) => x.get("sucursal") === "MX" && (x.has("vendedor") || x.has("presentaciones")))).toEqual([]);
+      expect(await screen.findByText("No se pudieron cargar las opciones de esta sucursal; los filtros quedaron en Todos.")).toBeInTheDocument();
+      expect(screen.getByLabelText("Vendedor")).toHaveValue("");
+    });
+
+    it("si la lista de clientes de la nueva sucursal no llega, no viaja el cliente de la anterior", async () => {
+      const normal = vi.mocked(apiFetch).getMockImplementation()!;
+      vi.mocked(apiFetch).mockImplementation(async (ruta: string) => {
+        if (ruta.startsWith("/clientes") && ruta.includes("sucursal=MX")) throw new Error("se cayó");
+        return normal(ruta);
+      });
+      const { rerender } = render(<PantallaReportes sucursal="TJ" reporte="ventas-cliente" />);
+      await waitFor(() => expect(ultima("ventas-cliente")).toBeDefined());
+      await userEvent.click(screen.getByRole("combobox", { name: "Cliente" }));
+      await userEvent.click(await screen.findByRole("option", { name: /Tacos el Tío/ }));
+      await userEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+      await waitFor(() => expect(ultima("ventas-cliente")?.get("cliente")).toBe("cli-tj"));
+
+      rerender(<PantallaReportes sucursal="MX" reporte="ventas-cliente" />);
+      await waitFor(() => expect(ultima("ventas-cliente")?.get("sucursal")).toBe("MX"));
+      expect(consultas("ventas-cliente").filter((x) => x.get("sucursal") === "MX" && x.has("cliente"))).toEqual([]);
+    });
   });
 });

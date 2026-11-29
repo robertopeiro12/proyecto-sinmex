@@ -143,6 +143,23 @@ export function sanear(
   return igual ? s : salida;
 }
 
+/**
+ * Las opciones de la nueva sucursal no llegaron: no se puede saber qué vendedor, persona o casillas
+ * son de ella, así que todo eso vuelve a "Todos" (nunca se manda un filtro de la anterior).
+ * "Administración" no es de ninguna sucursal y se queda.
+ */
+export function sinFiltrosDeSucursal(s: SeleccionReporte): SeleccionReporte {
+  const vendedor = s.vendedor === "administracion" ? s.vendedor : null;
+  if (vendedor === s.vendedor && s.persona === null && s.tamanos === null && s.productos === null && s.causas === null)
+    return s;
+  return { ...s, vendedor, persona: null, tamanos: null, productos: null, causas: null };
+}
+
+/** La lista de clientes de la nueva sucursal no llegó: el cliente vuelve a "Todos". */
+export function sinCliente(s: SeleccionReporte): SeleccionReporte {
+  return s.cliente === null ? s : { ...s, cliente: null };
+}
+
 export function BarraFiltrosReporte({
   reporte,
   seleccion,

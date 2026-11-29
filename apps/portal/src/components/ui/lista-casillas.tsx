@@ -13,7 +13,8 @@ export interface OpcionCasilla {
 /**
  * Filtro de varias opciones (Reportes, spec G3): un botón "Todas (N)" / "3 de 12" que abre una
  * lista con "Todas" y una casilla por opción (Popover de base-ui). `seleccion` null = todas
- * palomeadas (el filtro no viaja); `[]` = ninguna, y la pantalla no debe consultar con eso.
+ * palomeadas (el filtro no viaja); `[]` = ninguna, y la pantalla no debe consultar con eso. Sin
+ * opciones dice "Sin opciones" y el botón se apaga.
  */
 export function ListaCasillas({
   etiqueta,
@@ -34,7 +35,9 @@ export function ListaCasillas({
   const elegidas = new Set(seleccion ?? opciones.map((o) => o.valor));
   const cuantas = opciones.filter((o) => elegidas.has(o.valor)).length;
   const todas = seleccion === null || cuantas === opciones.length;
-  const texto = todas ? `Todas (${opciones.length})` : `${cuantas} de ${opciones.length}`;
+  // Sin opciones (la sucursal no tiene, o aún no llegan) no hay nada que elegir.
+  const sinOpciones = opciones.length === 0;
+  const texto = sinOpciones ? "Sin opciones" : todas ? `Todas (${opciones.length})` : `${cuantas} de ${opciones.length}`;
 
   function alternar(valor: string) {
     const nueva = new Set(elegidas);
@@ -53,10 +56,10 @@ export function ListaCasillas({
         <Popover.Trigger
           id={idBoton}
           aria-labelledby={`${idEtiqueta} ${idBoton}`}
-          disabled={deshabilitado}
+          disabled={deshabilitado || sinOpciones}
           className={cn(
             "flex h-9 min-w-32 items-center justify-between gap-2 rounded-[7px] border border-input bg-background px-2.5 text-sm outline-none transition-colors focus-visible:border-sucursal focus-visible:ring-2 focus-visible:ring-sucursal/25 disabled:cursor-not-allowed disabled:bg-muted",
-            !todas && cuantas === 0 && "border-destructive",
+            !sinOpciones && !todas && cuantas === 0 && "border-destructive",
           )}
         >
           <span>{texto}</span>

@@ -1256,6 +1256,31 @@ usuario con sesion pasa.
     `BotonExcel` y `apps/portal/src/lib/excel/` (`exportarExcel(definición)`, carga `exceljs` solo al exportar) y las
     `definicionExcel*` de cada `lib/`. `uuid` de `exceljs` va forzado a `^11.1.1` con `overrides` en el `package.json`
     raíz (aviso de seguridad heredado).
+  - **Reportes fijos (2026-11-29, Módulo de Información del tío).** *Información → Reportes* (`/informacion/reportes`,
+    `components/reportes/pantalla-reportes.tsx`): **13 reportes en 4 pestañas** (Ventas · Cobranza · Producto · Clientes)
+    con selector; el elegido va en `?reporte=` (desconocido = Ventas en General). Spec:
+    `docs/superpowers/specs/2026-11-28-reportes-fijos-design.md` (G1–G8). Solo lectura, sin migración.
+    - **Endpoints** `GET /reportes/informacion/<reporte>` + `/opciones` (`estadisticas/reportes-informacion.controller.ts`,
+      `reportes.service.ts`, `reportes*.repository.ts`, reglas puras en `reglas-reportes*.ts`), permiso **`reportes.ver`**,
+      alcance con `resolverAlcance` (atado a otra = 403). Fechas con `validarRango` (≤ 366 días, nada futuro); las dos de
+      Cuentas por Cobrar llevan `fecha` ("Al cierre del", hoy por omisión) en vez de rango. Listas de casillas
+      (presentación por tamaño, producto, causa) como ids separados por coma; ausente = todas; **sin palomitas no se
+      consulta** ("Elige al menos una opción."). Tope: 5,000 renglones en pantalla, 50,000 con `excel=1`.
+    - **Fuentes**: ventas = líneas vivas de ventas vivas (las tres de ventas, una lectura, cuadran); Cobranza = la misma de
+      Tesorería/Flujo diario; Merma = app + Procesos + Registro; Retiro = `retiro_merma` autorizado; Promociones = regaladas
+      + Procesos; Consumo = app + Registro + Procesos; Producción/Compras = Registro `entrada` (sin envíos); Prospectos y
+      Clientes de `cliente` / `sync_operacion`. Todo vivo.
+    - **Precisiones** (spec): C1 prospecto del portal = Usuario "—" y `created_at` (la base no guarda quién) · C2 Contado
+      incluye el abono al vender; cheque = Transferencia; Excel de Cobranza un renglón por día · C3 filtro Usuario = la
+      persona de la columna Usuario · C4 monto = Σ cantidad × precio de líneas vivas · C5 tamaño = `claveTamano` /
+      `compararTamano` · C6 Merma un renglón por registro (recibido y cambiado como texto) · C7 Cuentas por Cobrar vieja
+      con `cuentas_cobrar.ver`, reportes con `reportes.ver`.
+    - **Pantalla**: la sucursal es la del menú (sin `key={sucursal}`: cambiarla vuelve a consultar con las mismas fechas y
+      quita vendedor, persona, cliente o casillas que la nueva no tiene; si sus opciones no llegan, todo vuelve a Todos).
+      Con Todas, columna Sucursal. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
+      (`lib/reportes-informacion-excel.ts`); tipos duplicados en `lib/reportes-informacion.ts`: si cambias uno, cambia el otro.
+    - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Kilometraje y Clientes nuevos
+      (`/informacion/reportes/kilometraje`, `/clientes-nuevos`) siguen sin enlace hasta la pieza 2.
   - **Flujo diario y Dashboard (2026-11-09; reemplazan a la pantalla del Reporte de Ventas de T-49).** Spec:
     `docs/superpowers/specs/2026-11-09-dashboard-flujo-diario-design.md`. Backend en `modules/estadisticas/`
     (`flujo-diario.*`, `dashboard.*`, `detalle.repository.ts`; reglas puras en `reglas-flujo-diario.ts` y
