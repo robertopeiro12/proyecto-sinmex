@@ -67,6 +67,45 @@ export class ReportesInformacionController {
     return this.reportes.cuentasPorCobrarDetallado(usuarioId, q);
   }
 
+  @Get('merma')
+  @RequierePermiso('reportes.ver')
+  merma(@UsuarioActual() usuarioId: string, @Query() q: ConsultaReportesDto) {
+    return this.reportes.merma(usuarioId, q);
+  }
+
+  @Get('retiro-merma')
+  @RequierePermiso('reportes.ver')
+  retiroMerma(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.retiroMerma(usuarioId, q);
+  }
+
+  @Get('promociones')
+  @RequierePermiso('reportes.ver')
+  promociones(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.promociones(usuarioId, q);
+  }
+
+  @Get('consumo')
+  @RequierePermiso('reportes.ver')
+  consumo(@UsuarioActual() usuarioId: string, @Query() q: ConsultaReportesDto) {
+    return this.reportes.consumo(usuarioId, q);
+  }
+
+  @Get('produccion-compras')
+  @RequierePermiso('reportes.ver')
+  produccionCompras(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.produccionCompras(usuarioId, q);
+  }
+
   @Get('opciones')
   @RequierePermiso('reportes.ver')
   opciones(

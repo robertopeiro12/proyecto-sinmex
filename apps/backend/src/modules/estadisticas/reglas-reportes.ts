@@ -6,7 +6,7 @@ import {
 } from '../produccion/reglas-corte';
 
 /** "1 L" y "1 Lt" son el mismo tamaño: se agrupa por mililitros si se leen. */
-function llaveTamano(volumen: string): string {
+export function llaveTamano(volumen: string): string {
   const ml = mililitros(volumen);
   return ml !== null ? `ml:${ml}` : claveTamano(volumen);
 }

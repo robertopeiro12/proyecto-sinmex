@@ -34,6 +34,17 @@ import {
   type RenglonProducto,
   type Total,
 } from './reglas-reportes';
+import { ReportesOperacionRepository } from './reportes-operacion.repository';
+import {
+  consumoResumido,
+  mermaPorRegistro,
+  type RenglonConsumoDetallado,
+  type RenglonConsumoResumido,
+  type RenglonMerma,
+  type RenglonProduccionCompras,
+  type RenglonPromocion,
+  type RenglonRetiro,
+} from './reglas-reportes-operacion';
 import {
   ReportesRepository,
   type OpcionesReportes,
@@ -42,7 +53,10 @@ import {
 /** Lo que reutilizan las Tareas 3–5: valida, resuelve el alcance e interpreta filtros. */
 @Injectable()
 export class ReportesService {
-  constructor(private readonly repo: ReportesRepository) {}
+  constructor(
+    private readonly repo: ReportesRepository,
+    private readonly operacion: ReportesOperacionRepository,
+  ) {}
 
   /** `null` = todas las sucursales del usuario General. */
   private async codigoDelAlcance(
@@ -284,6 +298,75 @@ export class ReportesService {
       totalSaldoCentavos: notas.reduce((s, n) => s + n.saldoCentavos, 0),
       tope,
     };
+  }
+
+  /** Tope, total y respuesta común de los reportes de producto. */
+  private respuesta<T extends { cantidad: number }>(
+    c: ConsultaReporte,
+    filas: T[],
+  ) {
+    const { renglones, tope } = aplicarTope(filas, c.excel);
+    return {
+      desde: c.desde,
+      hasta: c.hasta,
+      renglones,
+      total: filas.reduce((s, f) => s + f.cantidad, 0),
+      tope,
+    };
+  }
+
+  async merma(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    const lineas = await this.operacion.merma(c, dto.recibida === '1');
+    return this.respuesta<RenglonMerma>(c, mermaPorRegistro(lineas));
+  }
+
+  async retiroMerma(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    return this.respuesta<RenglonRetiro>(c, await this.operacion.retiros(c));
+  }
+
+  async promociones(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    const tipo =
+      dto.tipoCliente === 'cliente' || dto.tipoCliente === 'prospecto'
+        ? dto.tipoCliente
+        : null;
+    return this.respuesta<RenglonPromocion>(
+      c,
+      await this.operacion.promociones(c, tipo),
+    );
+  }
+
+  async consumo(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    const detallado = dto.vista === 'detallado';
+    const lineas = await this.operacion.consumo(c, detallado);
+    if (detallado) {
+      return this.respuesta<RenglonConsumoDetallado>(
+        c,
+        lineas.map(({ volumen: _v, ...resto }) => (void _v, resto)),
+      );
+    }
+    return this.respuesta<RenglonConsumoResumido>(
+      c,
+      consumoResumido(
+        lineas.map((l) => ({
+          fecha: l.fecha,
+          sucursalCodigo: l.sucursalCodigo,
+          volumen: l.volumen,
+          piezas: l.cantidad,
+        })),
+      ),
+    );
+  }
+
+  async produccionCompras(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    return this.respuesta<RenglonProduccionCompras>(
+      c,
+      await this.operacion.produccionCompras(c),
+    );
   }
 
   async opciones(

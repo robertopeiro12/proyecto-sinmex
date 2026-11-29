@@ -12,6 +12,7 @@ import { ReportesController } from './reporte-kilometraje.controller';
 import { ReporteKilometrajeRepository } from './reporte-kilometraje.repository';
 import { ReporteKilometrajeService } from './reporte-kilometraje.service';
 import { ReportesInformacionController } from './reportes-informacion.controller';
+import { ReportesOperacionRepository } from './reportes-operacion.repository';
 import { ReportesRepository } from './reportes.repository';
 import { ReportesService } from './reportes.service';
 import { ReporteVentasRepository } from './reporte-ventas.repository';
@@ -34,6 +35,7 @@ import { ReporteVentasService } from './reporte-ventas.service';
     ReporteVentasService,
     ReportesService,
     ReportesRepository,
+    ReportesOperacionRepository,
     ReporteVentasRepository,
     ReporteClientesNuevosService,
     ReporteClientesNuevosRepository,
