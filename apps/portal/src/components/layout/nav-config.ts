@@ -28,7 +28,6 @@ export const navSections: NavSection[] = [
       { label: "Notificaciones", href: "/operacion/notificaciones", pronto: true },
       { label: "Ruta Diaria", href: "/operacion/ruta-diaria" },
       { label: "Ruta Semanal", href: "/operacion/ruta-semanal" },
-      // Nuevas.
       { label: "Cuentas por Cobrar", href: "/operacion/cuentas-por-cobrar" },
     ],
   },
@@ -39,7 +38,6 @@ export const navSections: NavSection[] = [
       { label: "Clientes", href: "/catalogo/clientes" },
       { label: "Vendedores", href: "/catalogo/vendedores" },
       { label: "Vehículos", href: "/catalogo/vehiculos" },
-      // Nuevas.
       { label: "Sucursales", href: "/catalogo/sucursales" },
       { label: "Motivos de visita", href: "/catalogo/motivos-de-visita" },
       { label: "Motivos de merma", href: "/catalogo/motivos-de-merma" },
@@ -62,7 +60,6 @@ export const navSections: NavSection[] = [
       { label: "Inventario de PT con Recargas", href: "/produccion/inventario-pt-recargas" },
       { label: "Inventario de PT con Ventas", href: "/produccion/inventario-pt-ventas" },
       { label: "Información de Producción", href: "/produccion/informacion-produccion" },
-      { label: "Almacenes", href: "/produccion/almacenes", pronto: true },
     ],
   },
   {
@@ -71,8 +68,6 @@ export const navSections: NavSection[] = [
       // Como el viejo: (SIG, eliminado) · Reportes · Análisis Cliente.
       { label: "Reportes", href: "/informacion/reportes" },
       { label: "Análisis Cliente", href: "/informacion/analisis-cliente", pronto: true },
-      // Nuevas.
-      { label: "Nómina", href: "/informacion/nomina", pronto: true },
     ],
   },
   {

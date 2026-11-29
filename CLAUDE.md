@@ -899,7 +899,7 @@ usuario con sesion pasa.
   Entradas/Compras · Envíos · Merma · Consumo · Descuentos): el almacén captura por día lo que entra, sale o se pierde, con la
   rejilla de productos por tamaño (TAB pasa a la siguiente casilla). **Reemplaza a Producción del día (T-25)**: su pantalla y
   los endpoints `/produccion` se retiraron y `/produccion/produccion-del-dia` redirige a la pestaña Entradas. **Aún no alimenta
-  inventario** (T-24) ni almacenes (T-63). Issue #162 (T-81); spec
+  inventario** (T-24). Issue #162 (T-81); spec
   `docs/superpowers/specs/2026-11-24-registro-de-operacion-parte-1-design.md`. La **parte 2** (Retiro de merma y Recargas) está abajo.
   - **Tablas.** `operacion_almacen` (`tipo` en un solo check: `entrada|envio|merma|consumo|descuento`, para agregar
     `retiro_merma` sin tocar más) + `operacion_almacen_linea` (piezas 1..100000, máx. 200 por operación, una por presentación).
@@ -1185,7 +1185,7 @@ usuario con sesion pasa.
     o *Por producto*. Picar el producto abre el historial (ventana, 7 días por omisión) y picar Descuentos ≠ 0 abre "A quién".
     "Ajustar inventario" es una pantalla completa precargada con lo que calcula el sistema (TAB baja por columna; "Quitar" con
     `useConfirmar`); con "Todas" está deshabilitado. La marca "Ajustado" solo va por presentación. Revisada a 1366 px sin scroll
-    horizontal. **Aún no alimenta almacenes** (T-63) ni cambios físicos (T-33, hoy 0).
+    horizontal. *Producción → Almacenes* (T-63) salió del menú el 2026-11-29: lo cubren los inventarios de PT y el Registro de Operación.
   - **Nube:** `20261130120000_inventario_pt_ajuste.sql` (tabla nueva, índices, trigger y 2 permisos) se sube a `sinmex dev`
     después del merge, con el protocolo de push. Pre-flight: **nada que contar**. **Backend y portal juntos** (el portal nuevo
     llama a `/inventario-pt`).
