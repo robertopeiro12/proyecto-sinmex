@@ -90,3 +90,10 @@ export class ConsultaCorteDto {
   @IsIn(['1'])
   excel?: string;
 }
+
+/** Listas para llenar los filtros del portal. */
+export class OpcionesReportesDto {
+  @IsOptional()
+  @IsString()
+  sucursal?: string;
+}
