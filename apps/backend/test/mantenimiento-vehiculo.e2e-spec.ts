@@ -14,6 +14,7 @@ import {
 import { PasswordService } from './../src/modules/auth/password.service';
 import {
   CONTRATO_ACTUAL,
+  type RespuestaPull,
   type RespuestaPush,
 } from './../src/modules/sincronizacion/contrato';
 
@@ -258,5 +259,118 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
       const op = comentario({ comentario: 'x'.repeat(500) });
       expect((await push([op])).resultados[0].estado).toBe('aplicada');
     });
+  });
+  describe('pull', () => {
+    let vehiculoPullId: string;
+    let usuarioId: string;
+
+    const pull = async (desde?: string) => {
+      const q = desde ? `&desde=${encodeURIComponent(desde)}` : '';
+      const res = await request(app.getHttpServer())
+        .get(`/sync/pull?contrato=${CONTRATO_ACTUAL}${q}`)
+        .set('Authorization', `Bearer ${bearer}`)
+        .expect(200);
+      return res.body as RespuestaPull;
+    };
+
+    const sembrar = (
+      vehiculo: string,
+      dia: number,
+      extra: Record<string, unknown> = {},
+    ) =>
+      db
+        .insertInto('mantenimiento_vehiculo')
+        .values({
+          sucursal_id: sucursalId,
+          vehiculo_id: vehiculo,
+          vendedor_id: vendedorId,
+          fecha: `2018-06-${String(dia).padStart(2, '0')}`,
+          comentario: `dia ${dia}`,
+          origen: 'app',
+          registrado_en: new Date(
+            `2018-06-${String(dia).padStart(2, '0')}T18:00:00.000Z`,
+          ),
+          ...extra,
+        })
+        .execute();
+
+    beforeAll(async () => {
+      vehiculoPullId = await vehiculo('Pull');
+      const perfil = await db
+        .selectFrom('perfil')
+        .select('id')
+        .executeTakeFirstOrThrow();
+      usuarioId = (
+        await db
+          .insertInto('usuario')
+          .values({
+            login: `${PREFIJO}-oficina`,
+            nombre: 'Oficina de prueba',
+            password_hash: 'x',
+            perfil_id: perfil.id,
+            sucursal_id: null,
+          })
+          .returning('id')
+          .executeTakeFirstOrThrow()
+      ).id;
+      for (let dia = 1; dia <= 12; dia++) await sembrar(vehiculoPullId, dia);
+      // Borrado: el mas nuevo, no debe salir.
+      await sembrar(vehiculoPullId, 20, { deleted_at: new Date() });
+      // Del portal: sale con el nombre del usuario.
+      await sembrar(vehiculoPullId, 15, {
+        vendedor_id: null,
+        capturo_usuario_id: usuarioId,
+        origen: 'portal',
+      });
+      // De un vehiculo de otra sucursal: no debe salir.
+      await sembrar(vehiculoAjenoId, 13, { sucursal_id: otraSucursalId });
+    });
+
+    afterAll(async () => {
+      await db
+        .deleteFrom('mantenimiento_vehiculo')
+        .where('capturo_usuario_id', '=', usuarioId)
+        .execute();
+      await db.deleteFrom('usuario').where('id', '=', usuarioId).execute();
+    });
+
+    it.each([
+      ['completo', undefined],
+      ['incremental', '2030-01-01T00:00:00.000Z'],
+    ])(
+      'trae los 10 mas recientes del vehiculo, sin borrados ni de otra sucursal (%s)',
+      async (_, desde) => {
+        const r = await pull(desde);
+        const delVehiculo = r.mantenimientos_vehiculo.filter(
+          (m) => m.vehiculo_id === vehiculoPullId,
+        );
+        expect(delVehiculo.map((m) => m.comentario)).toEqual([
+          'dia 15',
+          'dia 12',
+          'dia 11',
+          'dia 10',
+          'dia 9',
+          'dia 8',
+          'dia 7',
+          'dia 6',
+          'dia 5',
+          'dia 4',
+        ]);
+        expect(delVehiculo[0]).toMatchObject({
+          fecha: '2018-06-15',
+          autor: 'Oficina de prueba',
+        });
+        expect(delVehiculo[1]).toMatchObject({
+          fecha: '2018-06-12',
+          autor: 'Vendedor de mantenimiento',
+          registrado_en: '2018-06-12T18:00:00.000Z',
+        });
+        expect(
+          r.mantenimientos_vehiculo.some(
+            (m) => m.vehiculo_id === vehiculoAjenoId,
+          ),
+        ).toBe(false);
+      },
+    );
   });
 });

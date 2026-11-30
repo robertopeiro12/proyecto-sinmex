@@ -1322,4 +1322,27 @@ export interface RespuestaPull {
    * una tablet vieja la ignora y sigue vendiendo como hoy.
    */
   cargas: CargaPull[];
+  /**
+   * Mantenimiento Vehiculos: los 10 comentarios mas recientes (vivos) de cada
+   * vehiculo vivo y activo de la sucursal del vendedor, de cualquier autor (app
+   * o portal). **Completa en cada pull**: ignora `desde` y la tablet reemplaza su
+   * copia. Aditiva: una tablet vieja la ignora.
+   */
+  mantenimientos_vehiculo: MantenimientoVehiculoPull[];
+}
+
+/**
+ * Un comentario de Mantenimiento Vehiculos tal como baja a la tablet. Sin
+ * `activo`: la coleccion viaja completa y lo que no viene ya no aplica.
+ */
+export interface MantenimientoVehiculoPull {
+  id: string;
+  vehiculo_id: string;
+  /** 'AAAA-MM-DD'. */
+  fecha: string;
+  comentario: string;
+  /** Nombre del vendedor (app) o del usuario (portal) que lo escribio. */
+  autor: string;
+  /** ISO-8601. */
+  registrado_en: string;
 }

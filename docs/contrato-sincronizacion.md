@@ -226,7 +226,8 @@ nadie relacionaría con nada.
                   "vehiculo_id": "…", "activo": 1 }],
   "notas_asignadas": [{ "id": "…", "venta_nota_id": "…", "fecha": "2026-10-12", "condicion_venta": "ninguna", "activo": 1 }],
   "promociones": [ /* filas: ver la seccion promociones, abajo */ ],
-  "cargas": [ /* filas: ver la seccion cargas, abajo */ ]
+  "cargas": [ /* filas: ver la seccion cargas, abajo */ ],
+  "mantenimientos_vehiculo": [ /* filas: ver la seccion mantenimientos_vehiculo, abajo */ ]
 }
 ```
 
@@ -515,6 +516,21 @@ hoy; la tablet nueva la trata como opcional.
   "lineas": [{ "presentacion_id": "…", "piezas": 24, "aceptada": true },
              { "presentacion_id": "…", "piezas": 12, "aceptada": false }] }
 ```
+
+### `mantenimientos_vehiculo`: comentarios recientes de las unidades (Mantenimiento Vehículos)
+
+Los **10 comentarios más recientes** (vivos) de cada vehículo **vivo y activo** de la sucursal del vendedor, de
+cualquier autor (vendedor desde la app o usuario desde el portal). Orden `fecha desc, registrado_en desc`.
+
+```jsonc
+{ "id": "uuid", "vehiculo_id": "uuid", "fecha": "2026-11-30",
+  "comentario": "Le suenan las balatas", "autor": "Juan Pérez",
+  "registrado_en": "2026-11-30T18:40:00.000Z" }
+```
+
+- **Completa en cada pull**: ignora `desde` y no lleva `activo`. La tablet **reemplaza** su copia cuando la
+  colección viene; si no viene (servidor anterior), no toca nada.
+- Aditiva: `CONTRATO_ACTUAL` sigue en 1. Obligatoria en el servidor, opcional en la copia de la tablet.
 
 ### `control_inventario` del vendedor (T-27)
 
@@ -932,7 +948,7 @@ permiso o no haber señal, y eso no le impide registrar al prospecto.
 - **El servidor no revisa "exige foto" ni "exige nombre"**: lo exige la tablet al guardar.
 - Se guarda en `visita` con `id = clave` y `fecha = fecha_operacion`; el buzón apunta a esa fila
   (`entidad_tabla = 'visita'`). Puede haber varias visitas al día por cliente, y se puede visitar a un prospecto.
-- **Orden del push**: `jornadas → prospectos → ventas → cobranzas → notas-no-cobradas → visitas → gastos → movimientos → cortes → rutas`. La visita a un prospecto
+- **Orden del push**: `jornadas → prospectos → ventas → cobranzas → notas-no-cobradas → visitas → gastos → mantenimientos → movimientos → cortes → rutas`. La visita a un prospecto
   capturado sin red necesita que su alta ya haya entrado en un lote anterior (el alcance se comprueba una vez por
   lote, como la venta de bienvenida de T-75).
 
@@ -999,6 +1015,32 @@ El vendedor, sin red, deja un comentario de por qué no cobró una nota que la o
 - **Orden del push**: `jornadas → prospectos → ventas → cobranzas → notas-no-cobradas → visitas → gastos → movimientos → cortes → rutas`.
 - Las operaciones `gasto` que llegaron antes de T-30/T-31 (ninguna tablet las mandaba) se quedan en el buzón sin
   proyectar y sin relleno.
+
+### `datos` de un comentario de mantenimiento de vehículo (Mantenimiento Vehículos)
+
+```jsonc
+{
+  "clave": "uuid de la fila local",     // ES el id en mantenimiento_vehiculo: debe ser uuid
+  "tipo": "mantenimiento-vehiculo",
+  "fecha_operacion": "2026-11-30",      // el día al que cuenta
+  "ocurrido_en": "2026-11-30T18:40:00.000Z", // se guarda como registrado_en
+  // sin "cliente_id" y sin "folio"
+  "datos": {
+    "vehiculo_id": "uuid",              // el vehículo de la jornada
+    "comentario": "Le suenan las balatas" // se recorta; 1..500 caracteres
+  }
+}
+```
+
+- Meramente informativo: sin monto ni estados. Sucursal y vendedor salen del token.
+- La forma se valida antes de la transacción (`prepararMantenimientoVehiculo`): clave no uuid, folio o `cliente_id`
+  en el sobre, `vehiculo_id` no uuid o comentario vacío / de más de 500 es `datos-invalidos`.
+- Dentro de la transacción (`MantenimientosVehiculoService.registrar`, `modules/rutas/`): un vehículo de otra
+  sucursal o dado de baja es `vehiculo-inexistente` (**uno desactivado sí entra**, como la jornada); un id que ya
+  ocupa otro registro es `mantenimiento-id-ocupado`, motivo neutro. La misma clave reenviada es `duplicada`.
+- Se guarda en `mantenimiento_vehiculo` con `id = clave`, `fecha = fecha_operacion`, `origen = 'app'`. El buzón
+  apunta a esa fila (`entidad_tabla = 'mantenimiento_vehiculo'`).
+- **Orden del push**: `… → gastos → mantenimientos → movimientos → …`.
 
 ### `datos` de un movimiento de inventario (T-27 pieza 2)
 
@@ -1204,6 +1246,7 @@ texto en español** si reintenta o si avisa al vendedor.
 | `nota-no-cobrada-id-ocupado` | El id (la clave) del comentario de nota no cobrada ya lo ocupa otro registro. Motivo neutro; avisar a la oficina |
 | `campo-egreso-inexistente` | El `campo_egreso_id` de un gasto no existe. Uno dado de baja **sí** se acepta y "se usa en la app" no se revisa. Se reintenta (T-30/T-31) |
 | `gasto-id-ocupado` | El id (la clave) del gasto ya lo ocupa otro registro. Motivo neutro; avisar a la oficina (T-30/T-31) |
+| `mantenimiento-id-ocupado` | El id (la clave) del comentario de mantenimiento ya lo ocupa otro registro. Motivo neutro |
 | `movimiento-id-ocupado` | El id (la clave) del movimiento de inventario ya lo ocupa otro registro. Motivo neutro; avisar a la oficina (T-27 pieza 2) |
 | `motivo-merma-inexistente` | El `motivo_merma_id` de un movimiento no existe. Uno dado de baja **sí** se acepta y las banderas `aplica_*` no se revisan. Se reintenta (rediseño pieza 4) |
 | `corte-duplicado` | Ya hay un corte vivo de ese vendedor ese día, subido con **otra** clave (la misma clave es `duplicada`). Se queda en `error`; avisar a la oficina (rediseño pieza 6) |
@@ -1289,7 +1332,7 @@ propia transacción**:
      tiene un corte vivo ese día, `corte-duplicado`; si no, `datos-invalidos` neutro. La entidad es la fila de
      `corte_vendedor`.
 3. `commit` → `aplicada`. Si el dominio rechaza (`presentacion-inactiva`,
-   `precio-no-asignado`, `nota-no-encontrada`, `vehiculo-inexistente`, `jornada-duplicada`, `cliente-inexistente`, `ruta-duplicada`, `motivo-visita-inexistente`, `visita-id-ocupado`, `campo-egreso-inexistente`, `gasto-id-ocupado`, `movimiento-id-ocupado`, `motivo-merma-inexistente`, `nota-no-cobrada-id-ocupado`, `corte-duplicado`),
+   `precio-no-asignado`, `nota-no-encontrada`, `vehiculo-inexistente`, `jornada-duplicada`, `cliente-inexistente`, `ruta-duplicada`, `motivo-visita-inexistente`, `visita-id-ocupado`, `campo-egreso-inexistente`, `gasto-id-ocupado`, `mantenimiento-id-ocupado`, `movimiento-id-ocupado`, `motivo-merma-inexistente`, `nota-no-cobrada-id-ocupado`, `corte-duplicado`),
    `rollback`: no queda **ni** la fila de negocio **ni** la del buzón.
 
 Los tipos reservados sin módulo (`merma`, `ruta`) se guardan en el buzón y

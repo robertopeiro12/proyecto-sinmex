@@ -156,6 +156,7 @@ export class SincronizacionService {
       notasAsignadas,
       promociones,
       cargas,
+      mantenimientos,
     ] = await Promise.all([
       this.repo.sucursales(vendedor.sucursal_id, desde),
       this.repo.vendedores(vendedor.id, desde),
@@ -181,6 +182,8 @@ export class SincronizacionService {
       this.repo.promociones(vendedor.sucursal_id, desde),
       // T-27: las cargas del vendedor. Por VENDEDOR, como la ruta.
       this.cargas.paraPull(vendedor.id, desde),
+      // Mantenimiento Vehiculos: por SUCURSAL y siempre completa (ignora `desde`).
+      this.repo.mantenimientosRecientes(vendedor.sucursal_id),
     ]);
 
     // Los precios van completos o no van: ver `RespuestaPull.catalogos.precios`.
@@ -230,6 +233,7 @@ export class SincronizacionService {
       notas_asignadas: notasAsignadas,
       promociones,
       cargas,
+      mantenimientos_vehiculo: mantenimientos,
     };
   }
 
