@@ -50,6 +50,7 @@ export class AnalisisClienteService {
       cliente: {
         id: cliente.id,
         nombre: cliente.nombre,
+        sucursalCodigo: cliente.sucursalCodigo,
         diasCredito: cliente.diasCredito,
       },
       desde: dto.desde,

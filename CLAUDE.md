@@ -1374,7 +1374,7 @@ usuario con sesion pasa.
     - **Eficiencia** = días que compró ÷ visitas; visitas = días en ruta diaria viva **más** los días que compró sin estar en ruta (el tío: la venta
       del portal cuenta la visita y la venta). Solo piezas regaladas no es compra. Promedios ÷ **días que compró**.
     - Merma = solo la **recibida de ese cliente**; % Merma y promedio de piezas por **tamaño** (`llaveTamano`). Importe promoción = piezas × precio del cliente
-      **en la fecha del regalo** (propio o de lista); sin precio no suma y se avisa. Deuda a la fecha final = `notasConSaldoAl` de Cuentas por Cobrar.
+      **en la fecha del regalo** (el de la línea de la nota si también se vendió; si no, propio o de lista); sin precio no suma y se avisa. Deuda a la fecha final = `notasConSaldoAl` de Cuentas por Cobrar.
   - **Flujo diario y Dashboard (2026-11-09; reemplazan a la pantalla del Reporte de Ventas de T-49).** Spec:
     `docs/superpowers/specs/2026-11-09-dashboard-flujo-diario-design.md`. Backend en `modules/estadisticas/`
     (`flujo-diario.*`, `dashboard.*`, `detalle.repository.ts`; reglas puras en `reglas-flujo-diario.ts` y

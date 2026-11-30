@@ -111,7 +111,7 @@ describe('deudaAlCorte', () => {
 
 describe('armarAnalisis', () => {
   const base = {
-    cliente: { id: 'c', nombre: 'Tacos', diasCredito: 7 },
+    cliente: { id: 'c', nombre: 'Tacos', sucursalCodigo: 'TJ', diasCredito: 7 },
     desde: '2026-11-01',
     hasta: '2026-11-30',
     diasEnRuta: [],

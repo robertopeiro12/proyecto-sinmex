@@ -29,8 +29,8 @@ Ventas piezas · Importe vendido · Merma piezas · % Merma · Promoción piezas
 **D5. De dónde sale** (todo vivo, por fecha, `desde`..`hasta`):
 - Ventas: líneas vivas de ventas vivas del cliente, cualquier status; **sin** las regaladas (respuesta 2-A de Reportes).
 - Merma: solo la **recibida del cliente** (app `merma_cliente` recibido + Procesos merma de cliente recibido).
-- Promoción: regaladas en ventas + Procesos promoción. Importe = piezas × **precio del cliente en la fecha del regalo** (precio propio o de su
-  lista); sin precio ese día no suma y se avisa "N piezas sin precio".
+- Promoción: regaladas en ventas + Procesos promoción. Importe = piezas × **precio del cliente en la fecha del regalo** (el de la nota si
+  esa línea también se vendió; si no, precio propio o de su lista); sin precio ese día no suma y se avisa "N piezas sin precio".
 - **Visitas** = días distintos que estuvo en ruta diaria (viva, de cualquier vendedor) **más** los días que compró sin estar en ruta
   (venta del portal: cuenta la visita y la venta). **Compras** = días distintos con piezas vendidas. % = compras ÷ visitas; nunca pasa de
   100%. Sin visitas, "—".

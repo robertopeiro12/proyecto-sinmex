@@ -32,7 +32,7 @@ export interface DeudaAnalisis {
 }
 
 export interface AnalisisCliente {
-  cliente: { id: string; nombre: string; diasCredito: number | null };
+  cliente: { id: string; nombre: string; sucursalCodigo: string; diasCredito: number | null };
   desde: string;
   hasta: string;
   total: Cantidades;

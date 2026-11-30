@@ -17,7 +17,7 @@ const leer = vi.mocked(lib.leerAnalisisCliente);
 const HOY = hoyEnTijuana();
 
 const DATOS: lib.AnalisisCliente = {
-  cliente: { id: "c1", nombre: "Tacos Chava", diasCredito: 7 },
+  cliente: { id: "c1", nombre: "Tacos Chava", sucursalCodigo: "TJ", diasCredito: 7 },
   desde: "2026-11-01",
   hasta: "2026-11-30",
   total: { piezas: 270, importeCentavos: 550000, merma: 6, promocion: 12, importePromocionCentavos: 12000 },
@@ -78,7 +78,7 @@ beforeEach(() => {
   leer.mockResolvedValue(DATOS);
 });
 
-async function elegir(u: ReturnType<typeof userEvent.setup>, texto: string, nombre: string) {
+async function elegir(u: ReturnType<typeof userEvent.setup>, texto: string, nombre: string | RegExp) {
   await u.type(await screen.findByPlaceholderText("Escribe el nombre del cliente"), texto);
   await u.click(await screen.findByText(nombre));
 }
@@ -120,13 +120,14 @@ describe("Análisis de Cliente", () => {
     expect(within(deuda).getByText("$770.00").closest("dd")).toHaveClass("text-destructive");
     const filas = within(screen.getByRole("table", { name: "Por presentación" })).getAllByRole("row");
     expect(filas.slice(1).map(celdas)).toEqual([
-      ["355 ml", "240", "$2,400.00", "6", "2.5%", "12", "$120.00", "60.0"],
+      ["240", "$2,400.00", "6", "2.5%", "12", "$120.00", "60.0"],
       ["Horchata", "160", "$1,600.00", "6", "", "12", "$120.00", ""],
-      ["Jamaica", "80", "$800.00", "—", "", "—", "—", ""],
-      ["1 L", "0", "$0.00", "1", "—", "0", "$0.00", "0.0"],
-      ["Horchata", "—", "—", "1", "", "—", "—", ""],
+      ["Jamaica", "80", "$800.00", "0", "", "0", "$0.00", ""],
+      ["0", "$0.00", "1", "", "0", "$0.00", "0.0"],
+      ["Horchata", "0", "$0.00", "1", "", "0", "$0.00", ""],
       ["Total general", "270", "$5,500.00", "6", "", "12", "$120.00", ""],
     ]);
+    expect(screen.getAllByRole("rowheader").map((x) => x.textContent)).toEqual(["355 ml", "1 L"]);
     expect(screen.queryByRole("button", { name: /Excel/ })).not.toBeInTheDocument();
   });
 
@@ -177,9 +178,13 @@ describe("Análisis de Cliente", () => {
     expect(await screen.findByText("No existe ese cliente.")).toBeInTheDocument();
   });
 
-  it("General con Todas pide los clientes de todas", () => {
+  it("General con Todas pide los clientes de todas y dice la sucursal del cliente", async () => {
+    const u = userEvent.setup();
     mockAuth(["analisis_cliente.ver"], null);
     render(<PantallaAnalisisCliente sucursal="todas" />);
     expect(clientesLib.listarClientes).toHaveBeenCalledWith("todas", "cliente");
+    await elegir(u, "Tac", /^Tacos Chava/);
+    await u.click(screen.getByRole("button", { name: "Mostrar" }));
+    expect(await screen.findByText(/^TJ · Crédito 7 días/)).toBeInTheDocument();
   });
 });

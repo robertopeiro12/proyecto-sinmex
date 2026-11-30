@@ -365,7 +365,7 @@ describe('Analisis de Cliente (e2e)', () => {
     await venta(c, '2025-06-02', [{ p: litro, piezas: 99 }]);
     const a = await analisis(c);
     expect(a).toMatchObject({
-      cliente: { id: c, diasCredito: 7 },
+      cliente: { id: c, sucursalCodigo: 'XC', diasCredito: 7 },
       visitas: 5,
       compras: 4,
       eficiencia: 80,
@@ -474,6 +474,16 @@ describe('Analisis de Cliente (e2e)', () => {
           piezas: 1,
         })
         .execute();
+    // Vendida y regalada en la misma linea: vale el precio de la nota.
+    const otro = await cliente();
+    await venta(otro, '2025-05-05', [
+      { p: litro, piezas: 1, precio: 9, promo: 2 },
+      { p: sinPrecio, piezas: 1, precio: 3, promo: 1 },
+    ]);
+    expect(await analisis(otro)).toMatchObject({
+      promocionSinPrecio: 0,
+      total: { promocion: 3, importePromocionCentavos: 1800 + 300 },
+    });
     const a = await analisis(c);
     expect(a.compras).toBe(0);
     expect(a.eficiencia).toBeNull();

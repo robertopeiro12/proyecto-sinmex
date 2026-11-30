@@ -40,9 +40,9 @@ export class AnalisisClienteRepository {
   }
 
   /**
-   * Ventas, merma recibida y promoción por presentación. Las regaladas (en
-   * ventas y en Procesos) valen el precio del cliente en la fecha del regalo:
-   * el propio o el de su lista, la misma regla de
+   * Ventas, merma recibida y promoción por presentación. Las regaladas valen el
+   * precio del cliente en la fecha del regalo: el de la propia línea de la nota
+   * si también se vendió; si no (solo regalo, Procesos), el propio o el de su lista, la misma regla de
    * `PreciosRepository.presentacionesConPrecio` (sin precio de lista no hay
    * precio), pero también para presentaciones ya dadas de baja: es historia.
    */
@@ -61,14 +61,16 @@ export class AnalisisClienteRepository {
       with mov as (
         select d.presentacion_id, vn.fecha, d.cantidad as piezas,
                round(d.cantidad * d.precio * 100) as importe,
-               0 as merma, d.cantidad_promocion as promocion
+               0 as merma, d.cantidad_promocion as promocion,
+               -- El precio congelado de la nota; una linea solo regalada no lo tiene.
+               case when d.cantidad > 0 then d.precio end as precio_nota
           from venta_nota_detalle d
           join venta_nota vn on vn.id = d.venta_nota_id
          where vn.cliente_id = ${r.clienteId}
            and vn.deleted_at is null and d.deleted_at is null
            and vn.fecha between ${r.desde}::date and ${r.hasta}::date
         union all
-        select l.presentacion_id, mi.fecha, 0, 0, l.piezas, 0
+        select l.presentacion_id, mi.fecha, 0, 0, l.piezas, 0, null
           from movimiento_inventario mi
           join movimiento_inventario_linea l on l.movimiento_id = mi.id
          where mi.cliente_id = ${r.clienteId}
@@ -78,7 +80,7 @@ export class AnalisisClienteRepository {
         union all
         select l.presentacion_id, po.fecha, 0, 0,
                case when po.tipo = 'merma' then l.piezas else 0 end,
-               case when po.tipo = 'promocion' then l.piezas else 0 end
+               case when po.tipo = 'promocion' then l.piezas else 0 end, null
           from proceso_oficina po
           join proceso_oficina_linea l on l.proceso_id = po.id
          where po.cliente_id = ${r.clienteId}
@@ -89,8 +91,9 @@ export class AnalisisClienteRepository {
       ),
       conprecio as (
         select m.*,
-               case when m.promocion > 0 and lista.precio is not null
-                    then coalesce(propio.precio, lista.precio) end as precio
+               coalesce(m.precio_nota,
+                        case when lista.precio is not null
+                             then coalesce(propio.precio, lista.precio) end) as precio
           from mov m
           join cliente c on c.id = ${r.clienteId}
           left join lateral (
@@ -100,14 +103,14 @@ export class AnalisisClienteRepository {
                and p.sucursal_id = c.sucursal_id
                and p.deleted_at is null and p.vigente_desde <= m.fecha
              order by p.vigente_desde desc limit 1
-          ) lista on m.promocion > 0
+          ) lista on m.promocion > 0 and m.precio_nota is null
           left join lateral (
             select cp.precio from cliente_precio cp
              where cp.presentacion_id = m.presentacion_id
                and cp.cliente_id = c.id
                and cp.deleted_at is null and cp.vigente_desde <= m.fecha
              order by cp.vigente_desde desc limit 1
-          ) propio on m.promocion > 0
+          ) propio on m.promocion > 0 and m.precio_nota is null
       )
       select pr.producto_id, p.nombre as producto, pr.volumen,
              sum(m.piezas)::text as piezas, sum(m.importe)::text as importe,

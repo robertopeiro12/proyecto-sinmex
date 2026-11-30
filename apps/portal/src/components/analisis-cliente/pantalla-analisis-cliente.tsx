@@ -120,7 +120,7 @@ export function PantallaAnalisisCliente({ sucursal }: { sucursal: string | null 
       {error && <Aviso tono="error">{error}</Aviso>}
       {datos ? (
         <div className={cn("flex flex-col gap-7", cargando && "opacity-60")}>
-          <Analisis datos={datos} />
+          <Analisis datos={datos} conSucursal={codigo === "todas"} />
         </div>
       ) : cargando ? (
         <EstadoPantalla tipo="cargando" />
@@ -135,13 +135,14 @@ export function PantallaAnalisisCliente({ sucursal }: { sucursal: string | null 
   );
 }
 
-function Analisis({ datos }: { datos: AnalisisCliente }) {
+function Analisis({ datos, conSucursal }: { datos: AnalisisCliente; conSucursal: boolean }) {
   const { cliente, deuda } = datos;
   return (
     <>
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-xl font-bold">{cliente.nombre}</h2>
         <p className="text-sm text-muted-foreground">
+          {conSucursal && `${cliente.sucursalCodigo} · `}
           {cliente.diasCredito ? `Crédito ${cliente.diasCredito} días` : "Contado"}
           {` · del ${formatearFecha(datos.desde)} al ${formatearFecha(datos.hasta)}`}
         </p>
@@ -244,9 +245,11 @@ function TablaPresentaciones({ datos }: { datos: AnalisisCliente }) {
           datos.tamanos.map((t) => (
             <tbody key={t.volumen}>
               <tr className="bg-menu/50 font-semibold">
-                <Td>{t.volumen}</Td>
-                <Celdas c={t} merma={t.porcentajeMerma === null ? "—" : `${unDecimal(t.porcentajeMerma)}%`} />
-                <Td alinear="derecha">{t.promedioPiezas === null ? "—" : unDecimal(t.promedioPiezas)}</Td>
+                <th scope="rowgroup" className="border-b px-3 py-2 text-left font-semibold">
+                  {t.volumen}
+                </th>
+                <Celdas c={t} merma={t.porcentajeMerma === null ? "" : `${unDecimal(t.porcentajeMerma)}%`} />
+                <Td alinear="derecha">{t.promedioPiezas === null ? "" : unDecimal(t.promedioPiezas)}</Td>
               </tr>
               {t.productos.map((p) => (
                 <tr key={p.productoId}>
@@ -274,16 +277,16 @@ function TablaPresentaciones({ datos }: { datos: AnalisisCliente }) {
   );
 }
 
-/** Las seis celdas comunes. `tenue`: en los productos, un cero es una raya gris para que resalte lo que sí hubo. */
+/** Las seis celdas comunes. `tenue`: en los productos, un cero va en gris para que resalte lo que sí hubo. */
 function Celdas({ c, merma, tenue = false }: { c: Cantidades; merma: string; tenue?: boolean }) {
-  const raya = <span className="text-muted-foreground">—</span>;
   const piezas = (n: number) => (
-    <Td alinear="derecha" className="whitespace-nowrap">
-      {tenue && n === 0 ? raya : numero(n)}
+    <Td alinear="derecha" className={cn("whitespace-nowrap", tenue && n === 0 && "text-muted-foreground")}>
+      {numero(n)}
     </Td>
   );
-  const monto = (centavos: number) =>
-    tenue && centavos === 0 ? <Td alinear="derecha">{raya}</Td> : <TdMonto centavos={centavos} />;
+  const monto = (centavos: number) => (
+    <TdMonto centavos={centavos} className={cn(tenue && centavos === 0 && "text-muted-foreground")} />
+  );
   return (
     <>
       {piezas(c.piezas)}
