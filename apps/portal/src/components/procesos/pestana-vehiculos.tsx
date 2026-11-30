@@ -8,8 +8,7 @@ import { useConfirmar } from "@/components/ui/confirmar";
 import { EstadoPantalla } from "@/components/ui/estado-pantalla";
 import { CajaTabla, Fila, FilaVacia, Tabla, Td, Th } from "@/components/ui/tabla";
 import { mensajeDe } from "@/lib/api";
-import { diaAnterior } from "@/lib/fechas";
-import { diaEscrito, formatearDiaCorto } from "@/lib/formato";
+import { formatearDiaCorto } from "@/lib/formato";
 import {
   eliminarRegistroVehiculo,
   guardarKilometraje,
@@ -35,6 +34,7 @@ import type { Vendedor } from "@/lib/vendedores";
 import { hoyEnTijuana } from "@/lib/ventas";
 import { cn } from "@/lib/utils";
 import { ACCION, fraseDia } from "./lista-procesos";
+import { CajaCaptura, FilaDia } from "./piezas-captura";
 
 type Registro = RegistroKilometraje | RegistroMantenimiento;
 const esKm = (r: Registro): r is RegistroKilometraje => "kmInicial" in r;
@@ -138,6 +138,7 @@ export function PestanaVehiculos({
         key={editando ? `editar-${editando.id}` : `nueva-${captura}`}
         tipo={tipo}
         guardarTexto={info.guardar}
+        singular={info.singular}
         sucursal={sucursal}
         hoy={hoy}
         fecha={fecha}
@@ -251,6 +252,7 @@ export function PestanaVehiculos({
 function CapturaVehiculo({
   tipo,
   guardarTexto,
+  singular,
   sucursal,
   hoy,
   fecha,
@@ -266,6 +268,7 @@ function CapturaVehiculo({
 }: {
   tipo: TipoVehiculo;
   guardarTexto: string;
+  singular: string;
   sucursal: string;
   hoy: string;
   fecha: string;
@@ -392,135 +395,123 @@ function CapturaVehiculo({
   );
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex items-center gap-2">
-          <label htmlFor={id("dia")} className={ETIQUETA}>
-            Día
-          </label>
-          <Entrada id={id("dia")} type="date" required max={hoy} value={fecha} onChange={(e) => cambiarFecha(e.target.value)} className="w-40" />
-          <div role="group" aria-label="Atajos de día" className="flex items-center gap-0.5">
-            <Button type="button" variant="ghost" size="sm" onClick={() => cambiarFecha(hoy)}>
-              Hoy
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => cambiarFecha(diaAnterior(hoy))}>
-              Ayer
-            </Button>
-          </div>
-          <span className={ETIQUETA}>{diaEscrito(fecha, hoy)}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={id("vehiculo")} className={ETIQUETA}>
-            Vehículo
-          </label>
-          <Lista id={id("vehiculo")} value={vehiculo} onChange={(e) => setVehiculo(e.target.value)} disabled={guardando} className="w-48">
-            <option value="">Elige uno…</option>
-            {opcionesVehiculo.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.nombre}
-              </option>
-            ))}
-          </Lista>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={id("quien")} className={ETIQUETA}>
-            Quién
-          </label>
-          <Lista id={id("quien")} value={quien} onChange={(e) => setQuien(e.target.value)} disabled={guardando} className="w-40">
-            <option value="">Elige uno…</option>
-            {opcionesVendedor.length > 0 && (
-              <optgroup label="Vendedores">
-                {opcionesVendedor.map((v) => (
-                  <option key={v.id} value={`v:${v.id}`}>
-                    {v.nombre}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {opcionesNombre.length > 0 && (
-              <optgroup label="Otros">
-                {opcionesNombre.map((n) => (
-                  <option key={n} value={`n:${n}`}>
-                    {n}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <option value={OTRO}>Otro nombre…</option>
-          </Lista>
-          {quien === OTRO && (
-            <Entrada
-              aria-label="Nombre"
-              placeholder="Escribe el nombre"
-              maxLength={MAX_NOMBRE_QUIEN}
-              autoFocus
-              value={otroNombre}
-              onChange={(e) => setOtroNombre(e.target.value)}
-              disabled={guardando}
-              className="w-44"
-            />
-          )}
-        </div>
-      </div>
-
-      {editando && <Aviso tono="informacion">{`Corrigiendo el registro de las ${editando.hora} (${editando.vehiculo.nombre}).`}</Aviso>}
-      {malEscrito && <Aviso tono="error">El kilometraje es un número, con un decimal a lo más.</Aviso>}
-      {finalMenor && <Aviso tono="error">El km final no puede ser menor que el km inicial.</Aviso>}
-      {menorQueUltimo && <Aviso tono="error">El km inicial no puede ser menor que el último kilometraje del vehículo.</Aviso>}
-      {error && <Aviso tono="error">{error}</Aviso>}
-
-      {km ? (
+    <>
+      <FilaDia id={id("dia")} fecha={fecha} hoy={hoy} onFecha={cambiarFecha} disabled={guardando} />
+      <CajaCaptura titulo={`${editando ? "Corregir" : "Registrar"} ${singular}`}>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <div className="flex items-center gap-2">
-            <label htmlFor={id("inicial")} className={ETIQUETA}>
-              Km inicial
+            <label htmlFor={id("vehiculo")} className={ETIQUETA}>
+              Vehículo
             </label>
-            <Entrada
-              id={id("inicial")}
-              inputMode="decimal"
-              autoComplete="off"
-              value={inicial}
-              onChange={(e) => setInicial(e.target.value)}
-              disabled={guardando}
-              aria-invalid={menorQueUltimo || undefined}
-              className="h-10 w-32 text-right"
-            />
+            <Lista id={id("vehiculo")} value={vehiculo} onChange={(e) => setVehiculo(e.target.value)} disabled={guardando} className="w-48">
+              <option value="">Elige uno…</option>
+              {opcionesVehiculo.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.nombre}
+                </option>
+              ))}
+            </Lista>
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor={id("final")} className={ETIQUETA}>
-              Km final
+            <label htmlFor={id("quien")} className={ETIQUETA}>
+              Quién
             </label>
-            <Entrada
-              id={id("final")}
-              inputMode="decimal"
-              autoComplete="off"
-              value={final}
-              onChange={(e) => setFinal(e.target.value)}
-              disabled={guardando}
-              aria-invalid={finalMenor || undefined}
-              className="h-10 w-32 text-right"
-            />
+            <Lista id={id("quien")} value={quien} onChange={(e) => setQuien(e.target.value)} disabled={guardando} className="w-40">
+              <option value="">Elige uno…</option>
+              {opcionesVendedor.length > 0 && (
+                <optgroup label="Vendedores">
+                  {opcionesVendedor.map((v) => (
+                    <option key={v.id} value={`v:${v.id}`}>
+                      {v.nombre}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {opcionesNombre.length > 0 && (
+                <optgroup label="Otros">
+                  {opcionesNombre.map((n) => (
+                    <option key={n} value={`n:${n}`}>
+                      {n}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <option value={OTRO}>Otro nombre…</option>
+            </Lista>
+            {quien === OTRO && (
+              <Entrada
+                aria-label="Nombre"
+                placeholder="Escribe el nombre"
+                maxLength={MAX_NOMBRE_QUIEN}
+                autoFocus
+                value={otroNombre}
+                onChange={(e) => setOtroNombre(e.target.value)}
+                disabled={guardando}
+                className="w-44"
+              />
+            )}
           </div>
-          {kmInicial !== null && kmFinal !== null && !finalMenor && (
-            <p role="status" className="text-sm font-semibold whitespace-nowrap">{`Recorridos: ${kmTexto(recorridos(kmInicial, kmFinal))}`}</p>
-          )}
-          {textoUltimo && <p className={cn(ETIQUETA, "min-w-0")}>{textoUltimo}</p>}
-          <div className="ml-auto flex items-center gap-4">{botones}</div>
         </div>
-      ) : (
-        <div className="flex items-center gap-4">
-          <Entrada
-            aria-label="Comentario"
-            placeholder="Comentario"
-            maxLength={MAX_COMENTARIO_MANTENIMIENTO}
-            value={comentario}
-            onChange={(e) => setComentario(e.target.value)}
-            disabled={guardando}
-            className="h-10 min-w-0 flex-1"
-          />
-          {botones}
-        </div>
-      )}
-    </div>
+
+        {editando && <Aviso tono="informacion">{`Corrigiendo el registro de las ${editando.hora} (${editando.vehiculo.nombre}).`}</Aviso>}
+        {malEscrito && <Aviso tono="error">El kilometraje es un número, con un decimal a lo más.</Aviso>}
+        {finalMenor && <Aviso tono="error">El km final no puede ser menor que el km inicial.</Aviso>}
+        {menorQueUltimo && <Aviso tono="error">El km inicial no puede ser menor que el último kilometraje del vehículo.</Aviso>}
+        {error && <Aviso tono="error">{error}</Aviso>}
+
+        {km ? (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="flex items-center gap-2">
+              <label htmlFor={id("inicial")} className={ETIQUETA}>
+                Km inicial
+              </label>
+              <Entrada
+                id={id("inicial")}
+                inputMode="decimal"
+                autoComplete="off"
+                value={inicial}
+                onChange={(e) => setInicial(e.target.value)}
+                disabled={guardando}
+                aria-invalid={menorQueUltimo || undefined}
+                className="h-10 w-32 text-right"
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor={id("final")} className={ETIQUETA}>
+                Km final
+              </label>
+              <Entrada
+                id={id("final")}
+                inputMode="decimal"
+                autoComplete="off"
+                value={final}
+                onChange={(e) => setFinal(e.target.value)}
+                disabled={guardando}
+                aria-invalid={finalMenor || undefined}
+                className="h-10 w-32 text-right"
+              />
+            </div>
+            {kmInicial !== null && kmFinal !== null && !finalMenor && (
+              <p role="status" className="text-sm font-semibold whitespace-nowrap">{`Recorridos: ${kmTexto(recorridos(kmInicial, kmFinal))}`}</p>
+            )}
+            {textoUltimo && <p className={cn(ETIQUETA, "min-w-0")}>{textoUltimo}</p>}
+            <div className="ml-auto flex items-center gap-4">{botones}</div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-4">
+            <Entrada
+              aria-label="Comentario"
+              placeholder="Comentario"
+              maxLength={MAX_COMENTARIO_MANTENIMIENTO}
+              value={comentario}
+              onChange={(e) => setComentario(e.target.value)}
+              disabled={guardando}
+              className="h-10 min-w-0 flex-1"
+            />
+            {botones}
+          </div>
+        )}
+      </CajaCaptura>
+    </>
   );
 }

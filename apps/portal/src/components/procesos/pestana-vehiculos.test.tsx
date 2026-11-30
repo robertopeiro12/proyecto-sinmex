@@ -25,10 +25,6 @@ vi.mock("@/lib/procesos-vehiculos", async (importOriginal) => {
 });
 vi.mock("@/lib/clientes", () => ({ listarClientes: vi.fn(), obtenerCliente: vi.fn() }));
 vi.mock("@/lib/vendedores", () => ({ listarVendedores: vi.fn() }));
-vi.mock("@/lib/procesos", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/lib/procesos")>();
-  return { ...real, resumenCliente: vi.fn().mockRejectedValue(new Error("no hace falta")) };
-});
 vi.mock("@/lib/vehiculos", () => ({ listarVehiculos: vi.fn() }));
 
 const HOY = hoyEnTijuana();
@@ -201,18 +197,9 @@ describe("Procesos › Kilometraje", () => {
     expect(lib.eliminarRegistroVehiculo).toHaveBeenCalledWith("kilometraje", "k1");
   });
 
-  it("cambiar de cliente no toca lo escrito (no es de un cliente)", async () => {
-    vi.mocked(clientesLib.listarClientes).mockResolvedValue([
-      { id: "c1", nombre: "Tacos", telefono: "1", tipo: "cliente", tipoNegocio: null, sucursalCodigo: "TJ" },
-    ] as unknown as clientesLib.ClienteResumen[]);
-    const user = await abrir("kilometraje");
-    await user.type(screen.getByLabelText("Km inicial"), "5");
-    await user.type(screen.getByPlaceholderText("Escribe el nombre del cliente"), "Tac");
-    await user.click(await screen.findByText("Tacos"));
-    expect(screen.queryByText("¿Descartar lo que escribiste?")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Km inicial")).toHaveValue("5");
-    await user.click(screen.getByRole("tab", { name: "Mantenimiento de Vehículos" }));
-    expect(await screen.findByText("¿Descartar lo que escribiste?")).toBeInTheDocument();
+  it("sin buscador de cliente: el vehículo no es de un cliente", async () => {
+    await abrir("kilometraje");
+    expect(screen.queryByPlaceholderText("Escribe el nombre del cliente")).not.toBeInTheDocument();
   });
 
   it("el nombre elegido sigue a la vista aunque la lista recargada ya no lo traiga", async () => {

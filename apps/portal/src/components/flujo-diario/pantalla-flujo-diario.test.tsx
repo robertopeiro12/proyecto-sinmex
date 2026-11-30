@@ -412,7 +412,7 @@ describe("PantallaFlujoDiario", () => {
   it("Por día es de toda la sucursal: sin selector de vendedor y su consulta ignora al vendedor elegido", async () => {
     mockAuth([PERMISO]);
     listarVendedores.mockResolvedValue([
-      { id: "ricardo", nombre: "Ricardo", login: "ricardo", sucursalId: "1", sucursalCodigo: "TJ", folioSegmento: "RI", activo: true },
+      { id: "ricardo", nombre: "Ricardo", login: "ricardo", sucursalId: "1", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "RI", activo: true },
     ]);
     obtenerDetalleDia.mockResolvedValue({
       fecha: "2026-11-09", sucursalCodigo: "TJ", porPresentacion: [], porProducto: [], porVendedor: [], porCliente: [],

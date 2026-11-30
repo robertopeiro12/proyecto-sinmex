@@ -15,7 +15,8 @@ capturarlo en Procesos, anotar comentarios de mantenimiento por vehículo y ver 
 - `kilometraje_oficina`: sucursal, fecha, vehículo, vendedor **o** `nombre` (uno y solo uno, check), `km_inicial` y `km_final`
   `numeric(10,1)` (≥ 0, final ≥ inicial), quién capturó y corrigió, baja lógica. Varios registros del mismo vehículo y día se permiten.
 - `mantenimiento_vehiculo`: sucursal, fecha, vehículo, vendedor **o** `nombre`, `comentario` 1..300, quién capturó (nulo solo si hay
-  vendedor: queda lista para la app), quién corrigió, baja lógica.
+  vendedor: queda lista para la app), quién corrigió, baja lógica. Es **una sola tabla para la app y el portal**: la rama de
+  Mario se construye encima y no agrega migración (`created_at` = hora de la captura en la tablet).
 - `nombre`: 1..80, recortado.
 
 **D2. Captura en Procesos.** Pestañas **Kilometraje** y **Mantenimiento de Vehículos** al final, cada una con su permiso (en el

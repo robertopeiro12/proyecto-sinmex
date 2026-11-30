@@ -224,6 +224,11 @@ usuario con sesion pasa.
 - **El segmento de vendedor (5º) lo asigna el SERVIDOR** y baja en el `pull`. La tablet no lo
   deriva de `nombre`: solo baja su propia ficha, así que no puede saber si comparte iniciales
   con un compañero. La colisión de iniciales se **rechaza** (no se cede), evaluada por sucursal — ver `ADR-0007` (enmienda 2026-09-12) y `modules/nomina-comisiones/vendedores.service.ts`.
+- **Nombre y apellido del vendedor (T-67, 2026-11-30).** `vendedor.nombres` / `apellidos`; el segmento es inicial del primer nombre +
+  inicial del primer apellido (`segmentoDeVendedor`; "Mario Eduardo" / "Burgos Castro" = `MB`). **`vendedor.nombre` sigue siendo el
+  nombre completo** y lo arma el servicio (check `ck_vendedor_nombres`): pantallas, reportes, pull y tablet no cambian. Los de antes
+  quedan con las dos en null (no se adivina) y su segmento, pinado, no cambia; editarlos no obliga a separarlos. Sin letras = 400.
+  **Nube**: `20261205120000_vendedor_nombres_apellidos.sql` (nada que contar). **Backend y portal juntos** (el alta ya no acepta `nombre`).
 - **Excepción: la venta del portal (T-17).** La oficina registra ventas desde el portal, y su folio
   lo emite el **servidor** con el segmento reservado **`OF`** (`TJ261006OF01`). Se emite dentro de la
   transacción de la venta (`folio_oficina_contador`, `ventas-cobranza/folios-oficina.repository.ts`).
@@ -1170,6 +1175,18 @@ usuario con sesion pasa.
   - La pantalla de T-50 se borró; su dirección redirige. `GET /reportes/kilometraje` (T-50) se quedó sin pantalla.
   - **Nube**: `20261204120000_procesos_vehiculos.sql` se sube a `sinmex dev` después del merge, con el protocolo de push (tablas nuevas y
     dos permisos: nada que contar). **Backend y portal juntos.** La app (Mario): menú, subir el mantenimiento y bajar el último km.
+- **Procesos: solo lo que se usa en cada pestaña (Roberto, 2026-11-30).** Regla: **mientras menos información irrelevante, mejor, sin
+  perder nada relevante.** Manda sobre lo que digan los bloques viejos:
+  - **El buscador de cliente solo sale donde aplica** (Ventas, Notas, Merma de cliente, Cambios, Promoción); en Merma de almacén,
+    Consumos, Descuentos, Kilometraje y Mantenimiento se esconde. El cliente elegido se conserva al volver.
+  - **Merma**: "De cliente | De almacén"; la lista del día enseña solo lo del lado elegido (almacén: sin columnas Cliente ni
+    Entregado). "Recogió" ahora dice **"Quién"** (de quién es la camioneta donde cuenta; "Capturó" es quien lo tecleó).
+  - **El día va en su propio renglón** (`FilaDia`) y la captura dentro de una caja con título, "Registrar merma" / "Corregir merma"
+    (`CajaCaptura`, los dos en `procesos/piezas-captura.tsx`), en todas las pestañas con captura, Ventas incluida.
+  - **Una sola letra** en el portal: Public Sans; Bricolage solo en títulos. Sin letra mono (folios, placas y claves incluidos).
+  - **El # de nota salió del portal** (el tío): no se captura, no es columna ni se busca (Notas busca solo por folio). Las columnas y
+    el API siguen; una venta que ya lo trae lo conserva al editarla y solo lo muestra en su detalle. La app ya lo mandaba vacío.
+  - Catálogo → Clientes se llama **Clientes/Prospectos**.
 - **Procesos (PR B): Ventas y Notas.** Procesos absorbe *Registrar venta*, *Ventas*, *Facturas* y *Cobranza*, que **salieron
   del menú** (las reglas de T-17/T-19/T-21/T-34 no cambian: mismos endpoints). Sin migración. Spec:
   `docs/superpowers/specs/2026-11-25-procesos-ventas-notas-design.md` (boceto `img/2026-11-25-procesos-boceto-notas.png` con la

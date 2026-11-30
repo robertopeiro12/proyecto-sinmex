@@ -134,7 +134,7 @@ export function BandejaPeticiones({
                     <Td>{p.solicito}</Td>
                     <Td>{`${p.cobro.cliente} · ${p.sucursalCodigo}`}</Td>
                     <Td>{describirPago(p.cobro)}</Td>
-                    <Td className="font-mono">{p.cobro.folios.join(", ") || "—"}</Td>
+                    <Td>{p.cobro.folios.join(", ") || "—"}</Td>
                     <Td>{p.motivo}</Td>
                     {pendientes ? (
                       <Td alinear="derecha">

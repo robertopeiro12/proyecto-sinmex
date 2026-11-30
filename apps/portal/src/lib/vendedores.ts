@@ -2,7 +2,11 @@ import { apiFetch } from "./api";
 
 export interface Vendedor {
   id: string;
+  /** Nombre completo: lo que se muestra en todos lados. */
   nombre: string;
+  /** T-67; null = vendedor de antes, sin separar. */
+  nombres: string | null;
+  apellidos: string | null;
   login: string;
   sucursalId: string;
   sucursalCodigo: string;
@@ -23,7 +27,8 @@ export function listarVendedores(
 }
 
 export function crearVendedor(datos: {
-  nombre: string;
+  nombres: string;
+  apellidos: string;
   login: string;
   contrasena: string;
   /** Solo lo manda un usuario General: al resto se le ignora. */
@@ -37,7 +42,7 @@ export function crearVendedor(datos: {
 
 export function editarVendedor(
   id: string,
-  cambios: { nombre?: string; contrasena?: string; activo?: boolean },
+  cambios: { nombres?: string; apellidos?: string; contrasena?: string; activo?: boolean },
 ): Promise<Vendedor> {
   return apiFetch<Vendedor>(`/vendedores/${id}`, {
     method: "PATCH",

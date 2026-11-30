@@ -16,16 +16,18 @@ export interface TipoVehiculoInfo {
   etiqueta: string;
   /** Título de la lista: "Kilometrajes de hoy". */
   plural: string;
+  singular: string;
   guardar: string;
   permiso: string;
 }
 
 export const TIPOS_VEHICULO: TipoVehiculoInfo[] = [
-  { tipo: "kilometraje", etiqueta: "Kilometraje", plural: "Kilometrajes", guardar: "Guardar kilometraje", permiso: "proceso.kilometraje" },
+  { tipo: "kilometraje", etiqueta: "Kilometraje", plural: "Kilometrajes", singular: "kilometraje", guardar: "Guardar kilometraje", permiso: "proceso.kilometraje" },
   {
     tipo: "mantenimiento",
     etiqueta: "Mantenimiento de Vehículos",
     plural: "Mantenimientos",
+    singular: "mantenimiento",
     guardar: "Guardar mantenimiento",
     permiso: "proceso.mantenimiento",
   },

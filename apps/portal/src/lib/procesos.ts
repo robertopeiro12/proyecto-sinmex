@@ -19,6 +19,8 @@ export interface TipoProcesoInfo {
   etiqueta: string;
   /** Para el título de la lista: "Mermas de hoy de este cliente". */
   plural: string;
+  /** Para el título de la captura: "Registrar merma". */
+  singular: string;
   /** Texto del botón de guardar uno nuevo. */
   guardar: string;
   /** Permiso que exige el servidor para listar, crear, corregir y dar de baja ese tipo. */
@@ -26,11 +28,11 @@ export interface TipoProcesoInfo {
 }
 
 export const TIPOS_PROCESO: TipoProcesoInfo[] = [
-  { tipo: "merma", etiqueta: "Merma", plural: "Mermas", guardar: "Guardar merma", permiso: "proceso.merma" },
-  { tipo: "cambio", etiqueta: "Cambios", plural: "Cambios", guardar: "Guardar cambio", permiso: "proceso.cambio" },
-  { tipo: "consumo", etiqueta: "Consumos", plural: "Consumos", guardar: "Guardar consumo", permiso: "proceso.consumo" },
-  { tipo: "promocion", etiqueta: "Promoción", plural: "Promociones", guardar: "Guardar promoción", permiso: "proceso.promocion" },
-  { tipo: "descuento", etiqueta: "Descuentos", plural: "Descuentos", guardar: "Guardar descuento", permiso: "proceso.descuento" },
+  { tipo: "merma", etiqueta: "Merma", plural: "Mermas", singular: "merma", guardar: "Guardar merma", permiso: "proceso.merma" },
+  { tipo: "cambio", etiqueta: "Cambios", plural: "Cambios", singular: "cambio", guardar: "Guardar cambio", permiso: "proceso.cambio" },
+  { tipo: "consumo", etiqueta: "Consumos", plural: "Consumos", singular: "consumo", guardar: "Guardar consumo", permiso: "proceso.consumo" },
+  { tipo: "promocion", etiqueta: "Promoción", plural: "Promociones", singular: "promoción", guardar: "Guardar promoción", permiso: "proceso.promocion" },
+  { tipo: "descuento", etiqueta: "Descuentos", plural: "Descuentos", singular: "descuento", guardar: "Guardar descuento", permiso: "proceso.descuento" },
 ];
 
 export function infoDeProceso(tipo: TipoProceso): TipoProcesoInfo {

@@ -6,6 +6,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Campo, Entrada } from "@/components/ui/campo";
 import { EncabezadoPantalla, Pantalla } from "@/components/ui/encabezado-pantalla";
 import { useAuth } from "@/components/auth/auth-provider";
+import { CajaCaptura, FilaDia } from "@/components/procesos/piezas-captura";
 import { useEnvioFormulario } from "@/components/catalogo/use-envio-formulario";
 import { ErrorApi } from "@/lib/api";
 import { listarClientes, obtenerCliente, type ClienteResumen } from "@/lib/clientes";
@@ -149,7 +150,7 @@ export function PantallaRegistrarVenta({
   }, [cliente, fecha]);
 
   // Aviso de posible duplicado: las ventas vivas de ese cliente en esa fecha.
-  // Desde 2026-10-06 el # de nota ya no es unico, asi que nada impide capturar
+  // Nada impide capturar
   // dos veces la misma venta (la tablet la subio y la oficina la vuelve a
   // capturar porque "fallo el sistema"). Solo avisa; si la busqueda falla, se
   // sigue sin aviso: no debe estorbar a la captura.
@@ -159,7 +160,7 @@ export function PantallaRegistrarVenta({
       return;
     }
     let vigente = true;
-    buscarVentas({ desde: fecha, hasta: fecha, sucursal: null, clienteId: cliente.id, numNota: "" })
+    buscarVentas({ desde: fecha, hasta: fecha, sucursal: null, clienteId: cliente.id })
       .then((r) => {
         if (vigente) setVentasDelDia(r.ventas);
       })
@@ -177,7 +178,6 @@ export function PantallaRegistrarVenta({
 
   const sucio =
     Object.values(captura).some((c) => c.cantidad.trim() !== "" || c.promocion.trim() !== "") ||
-    condiciones.numNota.trim() !== "" ||
     condiciones.comentarios.trim() !== "";
   useEffect(() => {
     onSucio?.(sucio);
@@ -256,7 +256,7 @@ export function PantallaRegistrarVenta({
         <Aviso tono="exito">
           <p className="font-semibold">Venta registrada</p>
           <p>
-            Folio <span className="font-mono">{resultado.folio}</span> ·{" "}
+            Folio <span>{resultado.folio}</span> ·{" "}
             {formatearPesos(resultado.montoCentavos)} · {ETIQUETA_STATUS[resultado.status]}
           </p>
           <p>Si hay nota de papel, anota el folio en ella.</p>
@@ -275,16 +275,18 @@ export function PantallaRegistrarVenta({
       {errorCarga && <Aviso tono="error">{errorCarga}</Aviso>}
 
       <div className="flex flex-wrap gap-4">
-        <Campo id="fecha" etiqueta="Fecha">
-          <Entrada
-            type="date"
-            required
-            max={hoyEnTijuana()}
-            disabled={enviando}
-            value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
-          />
-        </Campo>
+        {!incrustada && (
+          <Campo id="fecha" etiqueta="Fecha">
+            <Entrada
+              type="date"
+              required
+              max={hoyEnTijuana()}
+              disabled={enviando}
+              value={fecha}
+              onChange={(e) => setFecha(e.target.value)}
+            />
+          </Campo>
+        )}
 
         {!incrustada && (
           <BuscadorCliente
@@ -314,7 +316,7 @@ export function PantallaRegistrarVenta({
           <ul className="mt-1 list-disc pl-5">
             {ventasDelDia.map((v) => (
               <li key={v.id}>
-                <span className="font-mono">{v.folio}</span> · {v.repartidor ?? "Administración"} ·{" "}
+                <span>{v.folio}</span> · {v.repartidor ?? "Administración"} ·{" "}
                 {formatearPesos(v.montoCentavos)} · {ETIQUETA_ORIGEN[v.origen]}
               </li>
             ))}
@@ -357,14 +359,14 @@ export function PantallaRegistrarVenta({
 
   if (incrustada) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         {resultado && (
           <Aviso tono="exito">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="font-semibold">Venta registrada</p>
                 <p>
-                  Folio <span className="font-mono">{resultado.folio}</span> ·{" "}
+                  Folio <span>{resultado.folio}</span> ·{" "}
                   {formatearPesos(resultado.montoCentavos)} · {ETIQUETA_STATUS[resultado.status]}. Si hay nota de
                   papel, anota el folio en ella.
                 </p>
@@ -377,7 +379,8 @@ export function PantallaRegistrarVenta({
             </div>
           </Aviso>
         )}
-        {formulario}
+        <FilaDia id="fecha" fecha={fecha} hoy={hoyEnTijuana()} onFecha={setFecha} disabled={enviando} />
+        <CajaCaptura titulo="Registrar venta">{formulario}</CajaCaptura>
       </div>
     );
   }

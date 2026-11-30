@@ -227,7 +227,6 @@ function TarjetaFactura({
               </Th>
               <Th>Fecha</Th>
               <Th>Folio</Th>
-              <Th># de nota</Th>
               <Th alinear="derecha">Monto</Th>
             </tr>
           </thead>
@@ -252,8 +251,7 @@ function TarjetaFactura({
                 <Td>
                   <Fecha valor={v.fecha} />
                 </Td>
-                <Td className="font-mono">{v.folio}</Td>
-                <Td>{v.numNota ?? "—"}</Td>
+                <Td>{v.folio}</Td>
                 <TdMonto centavos={v.montoCentavos} />
               </tr>
             ))}

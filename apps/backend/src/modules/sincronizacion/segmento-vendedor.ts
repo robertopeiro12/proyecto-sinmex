@@ -15,9 +15,8 @@ import { SEGMENTO_OFICINA } from './folio';
  * > MX260912JP01 nunca chocan aunque compartan segmento de vendedor.
  * >
  * > La regla vive en `VendedoresService.crear()`
- * > (`modules/nomina-comisiones/vendedores.service.ts`): usa SOLO el primer
- * > candidato de `candidatosDeSegmento()` (abajo), sin caminar la lista de
- * > alternativas. `asignarSegmento()` (que SI camina la lista y cede) ya no
+ * > (`modules/nomina-comisiones/vendedores.service.ts`): usa `segmentoDeVendedor()`
+ * > (T-67, abajo), sin alternativas. `asignarSegmento()` (que SI camina la lista y cede) ya no
  * > lo llama ningun alta en produccion -- se conserva por si hace falta un
  * > modo de asignacion automatica explicito (p. ej. una herramienta de
  * > migracion masiva), pero nada en T-62 la invoca.
@@ -70,6 +69,23 @@ export function palabrasDelNombre(nombre: string): string[] {
   return plano.split(' ').filter((p) => p !== '');
 }
 
+/**
+ * El segmento de un vendedor nuevo (T-67, cliente 2026-09-18): inicial del primer
+ * nombre + inicial del primer apellido. "Mario Eduardo" / "Burgos Castro" = `MB`.
+ * `null` si a alguno no le quedan letras A-Z.
+ */
+export function segmentoDeVendedor(
+  nombres: string,
+  apellidos: string,
+): string | null {
+  const n = palabrasDelNombre(nombres)[0];
+  const a = palabrasDelNombre(apellidos)[0];
+  return n !== undefined && a !== undefined ? n[0] + a[0] : null;
+}
+
+export const MOTIVO_NOMBRE_SIN_LETRAS =
+  'El nombre y el apellido deben llevar al menos una letra.';
+
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /**
@@ -82,6 +98,9 @@ const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
  *    "Ana P**o**nce".
  * 3. Despues, A..Z con la misma inicial.
  * 4. Ultimo recurso, `AA..ZZ`.
+ *
+ * Desde T-67 ningun alta la usa (ver `segmentoDeVendedor`): parte de una sola
+ * cadena y no sabe donde empieza el apellido.
  *
  * Un nombre de una sola palabra (sin apellido registrado) usa sus dos primeras
  * letras. Es uno de los huecos que el cliente tiene que cerrar.

@@ -200,15 +200,15 @@ describe("PestanaNotas", () => {
       expect(buscarVentas).toHaveBeenCalledWith({ sucursal: "TJ", clienteId: "c1", filtro: "con_saldo" }),
     );
     expect(screen.getByRole("radio", { name: "Con saldo" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByPlaceholderText("Folio o # de nota")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Folio")).toBeInTheDocument();
     const encabezados = within(screen.getByRole("table", { name: "Notas" }))
       .getAllByRole("columnheader")
       .map((th) => th.textContent);
-    expect(encabezados).toEqual(["Marcar todas", "Folio", "Fecha", "# nota", "Vendedor", "Total", "Saldo", "Status", "Factura", "Ver"]);
+    expect(encabezados).toEqual(["Marcar todas", "Folio", "Fecha", "Vendedor", "Total", "Saldo", "Status", "Factura", "Ver"]);
     await waitFor(() => expect(filas()).toHaveLength(3));
     const [f1, f2, f3] = filas();
-    expect(f1).toHaveTextContent(/TJ261118OF02.*18\/11\/2026.*1488.*Administración.*\$750\.00.*\$750\.00.*Pendiente.*F-10233.*Ver/);
-    expect(f2).toHaveTextContent(/TJ261120RI05.*20\/11\/2026.*—.*Ricardo.*\$700\.00.*\$450\.00.*Abonado.*N\/A/);
+    expect(f1).toHaveTextContent(/TJ261118OF02.*18\/11\/2026.*Administración.*\$750\.00.*\$750\.00.*Pendiente.*F-10233.*Ver/);
+    expect(f2).toHaveTextContent(/TJ261120RI05.*20\/11\/2026.*Ricardo.*\$700\.00.*\$450\.00.*Abonado.*N\/A/);
     expect(f3).toHaveTextContent(/TJ261124RI03.*Pendiente.*Pendiente/);
     // El saldo en ámbar.
     expect(within(f2).getByText("$450.00")).toHaveClass("text-warning");
@@ -255,9 +255,9 @@ describe("PestanaNotas", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("el buscador: un folio busca el folio exacto y un número busca el # de nota en cualquier fecha", async () => {
+  it("el buscador busca el folio exacto, sin importar mayúsculas ni espacios", async () => {
     const { u } = renderizar({ cliente: null });
-    const caja = screen.getByPlaceholderText("Folio o # de nota");
+    const caja = screen.getByPlaceholderText("Folio");
     await u.type(caja, " tj261124ri03{Enter}");
     await waitFor(() =>
       expect(buscarVentas).toHaveBeenLastCalledWith({ sucursal: "TJ", filtro: "todas", folio: "TJ261124RI03" }),
@@ -265,15 +265,7 @@ describe("PestanaNotas", () => {
     expect(screen.queryByText("Elige un cliente arriba.")).toBeNull();
     await u.clear(caja);
     await u.type(caja, "1520{Enter}");
-    await waitFor(() =>
-      expect(buscarVentas).toHaveBeenLastCalledWith({
-        sucursal: "TJ",
-        filtro: "todas",
-        numNota: "1520",
-        desde: "2020-01-01",
-        hasta: HOY,
-      }),
-    );
+    await waitFor(() => expect(buscarVentas).toHaveBeenLastCalledWith({ sucursal: "TJ", filtro: "todas", folio: "1520" }));
     // Vaciar la caja y Enter vuelve al filtro.
     await u.clear(caja);
     await u.type(caja, "{Enter}");
@@ -444,7 +436,7 @@ describe("PestanaNotas", () => {
     for (const folio of ["TJ261118OF02", "TJ261120RI05", "TJ261124RI03"])
       expect(screen.getByRole("button", { name: `Ver ${folio}` })).toBeDisabled();
     for (const f of ["Con saldo", "Por facturar", "Todas"]) expect(screen.getByRole("radio", { name: f })).toBeDisabled();
-    expect(screen.getByPlaceholderText("Folio o # de nota")).toBeDisabled();
+    expect(screen.getByPlaceholderText("Folio")).toBeDisabled();
     expect(within(barra).getByRole("button", { name: "Anotar factura" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Buscar factura" })).toBeDisabled();
     // Al cancelar vuelve todo.
@@ -462,7 +454,7 @@ describe("PestanaNotas", () => {
   it("con saldo y más de 200 notas no habla de fechas (no aplican): pide buscar por folio o # de nota", async () => {
     buscarVentas.mockResolvedValue({ ventas: [V1, V2, V3], hayMas: true });
     renderizar();
-    expect(await screen.findByText("Hay más de 200 notas con saldo; busca por folio o # de nota.")).toBeInTheDocument();
+    expect(await screen.findByText("Hay más de 200 notas con saldo; busca por folio.")).toBeInTheDocument();
     expect(screen.queryByText(/acota las fechas/)).toBeNull();
   });
 

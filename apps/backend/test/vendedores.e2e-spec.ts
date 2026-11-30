@@ -14,6 +14,8 @@ import { PasswordService } from './../src/modules/auth/password.service';
 interface VendedorRespuesta {
   id: string;
   nombre: string;
+  nombres: string | null;
+  apellidos: string | null;
   login: string;
   sucursalId: string;
   sucursalCodigo: string;
@@ -245,7 +247,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Abraham Solis`,
+          nombres: 'Abraham',
+          apellidos: 'Solis',
           login: `e2e-alta-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -258,6 +261,40 @@ describe('Vendedores (e2e)', () => {
       expect(vendedor).not.toHaveProperty('password_hash');
     });
 
+    // T-67: lo que pidio el cliente el 2026-09-18.
+    it('un nombre compuesto toma la inicial del primer apellido', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/vendedores')
+        .set('Cookie', cookieTijuana)
+        .send({
+          nombres: ' Quirino   Eduardo ',
+          apellidos: 'Yanez Castro',
+          login: `e2e-compuesto-${SUFIJO}`,
+          contrasena: 'x',
+        })
+        .expect(201);
+      expect(res.body).toMatchObject({
+        nombre: 'Quirino Eduardo Yanez Castro',
+        nombres: 'Quirino Eduardo',
+        apellidos: 'Yanez Castro',
+        folioSegmento: 'QY',
+      });
+    });
+
+    it('sin apellido o sin letras, 400', async () => {
+      for (const apellidos of [undefined, ' ', '123'])
+        await request(app.getHttpServer())
+          .post('/vendedores')
+          .set('Cookie', cookieTijuana)
+          .send({
+            nombres: 'Quirino',
+            apellidos,
+            login: `e2e-sinape-${SUFIJO}`,
+            contrasena: 'x',
+          })
+          .expect(400);
+    });
+
     // D3: el cliente propone, el servidor dispone. Mandar otra sucursal no es
     // un intento de escalada (el formulario ni siquiera pinta el campo), se
     // ignora en silencio.
@@ -266,7 +303,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Colado`,
+          nombres: 'Colado',
+          apellidos: 'Olmos',
           login: `e2e-colado-${SUFIJO}`,
           contrasena: 'x',
           sucursalId: idMexicali,
@@ -281,7 +319,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieGeneral)
         .send({
-          nombre: `${PREFIJO} General Electo`,
+          nombres: 'General',
+          apellidos: 'Electo',
           login: `e2e-gen-elige-${SUFIJO}`,
           contrasena: 'x',
           sucursalId: idMexicali,
@@ -296,7 +335,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieGeneral)
         .send({
-          nombre: `${PREFIJO} Sin sucursal`,
+          nombres: 'Sin',
+          apellidos: 'sucursal',
           login: `e2e-sinsuc-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -309,7 +349,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Password Corta`,
+          nombres: 'Password',
+          apellidos: 'Corta',
           login: `e2e-corta-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -321,7 +362,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Password Vacia`,
+          nombres: 'Password',
+          apellidos: 'Vacia',
           login: `e2e-vacia-${SUFIJO}`,
           contrasena: '',
         })
@@ -333,14 +375,15 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
-        .send({ nombre: `${PREFIJO} Login Uno`, login, contrasena: 'x' })
+        .send({ nombres: 'Login', apellidos: 'Uno', login, contrasena: 'x' })
         .expect(201);
 
       await request(app.getHttpServer())
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Login Dos`,
+          nombres: 'Login',
+          apellidos: 'Dos',
           login: login.toUpperCase(),
           contrasena: 'x',
         })
@@ -360,7 +403,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Berta Pineda`,
+          nombres: 'Berta',
+          apellidos: 'Pineda',
           login: `e2e-choca-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -381,7 +425,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieGeneral)
         .send({
-          nombre: `${PREFIJO} Juan Perez MX`,
+          nombres: 'Juan',
+          apellidos: 'Perez MX',
           login: `e2e-mxjp-${SUFIJO}`,
           contrasena: 'x',
           sucursalId: idMexicali,
@@ -411,7 +456,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Carlos Reyes`,
+          nombres: 'Carlos',
+          apellidos: 'Reyes',
           login: `e2e-choca2-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -425,7 +471,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
         .send({
-          nombre: `${PREFIJO} Oscar Flores`,
+          nombres: 'Oscar',
+          apellidos: 'Flores',
           login: `e2e-oficina-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -441,7 +488,8 @@ describe('Vendedores (e2e)', () => {
         .post('/vendedores')
         .set('Cookie', cookieSinPermiso)
         .send({
-          nombre: `${PREFIJO} Prohibido`,
+          nombres: 'Prohibido',
+          apellidos: 'Zeta',
           login: `e2e-prohibido-${SUFIJO}`,
           contrasena: 'x',
         })
@@ -452,7 +500,12 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .post('/vendedores')
         .set('Cookie', cookieTijuana)
-        .send({ nombre: '   ', login: `e2e-nombre-${SUFIJO}`, contrasena: 'x' })
+        .send({
+          nombres: '   ',
+          apellidos: 'Perez',
+          login: `e2e-nombre-${SUFIJO}`,
+          contrasena: 'x',
+        })
         .expect(400);
     });
   });
@@ -469,7 +522,7 @@ describe('Vendedores (e2e)', () => {
       const res = await request(app.getHttpServer())
         .patch(`/vendedores/${id}`)
         .set('Cookie', cookieTijuana)
-        .send({ nombre: 'Nombre Nuevo' })
+        .send({ nombres: 'Nombre', apellidos: 'Nuevo' })
         .expect(200);
 
       const vendedor = res.body as VendedorRespuesta;
@@ -477,6 +530,30 @@ describe('Vendedores (e2e)', () => {
       // El segmento NO se recalcula al editar (advertencia del spec): sigue
       // siendo el de "Nombre Viejo", no el que le tocaria a "Nombre Nuevo".
       expect(vendedor.folioSegmento).toBe('NV');
+    });
+
+    it('nombre y apellido se editan juntos; un vendedor de antes se puede separar', async () => {
+      const id = await sembrarVendedor(
+        `e2e-separar-${SUFIJO}`,
+        'Viejo Sin Separar',
+        idTijuana,
+      );
+      const patch = (cuerpo: object) =>
+        request(app.getHttpServer())
+          .patch(`/vendedores/${id}`)
+          .set('Cookie', cookieTijuana)
+          .send(cuerpo);
+      await patch({ nombres: 'Solo' }).expect(400);
+      await patch({ activo: true }).expect(200);
+      const res = await patch({
+        nombres: 'Viejo Sin',
+        apellidos: 'Separar',
+      }).expect(200);
+      expect(res.body).toMatchObject({
+        nombre: 'Viejo Sin Separar',
+        nombres: 'Viejo Sin',
+        apellidos: 'Separar',
+      });
     });
 
     it('cambia la contraseña', async () => {
@@ -542,7 +619,7 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/vendedores/${id}`)
         .set('Cookie', cookieTijuana)
-        .send({ nombre: `${PREFIJO} Secuestrado` })
+        .send({ nombres: 'Secuestrado', apellidos: 'Zeta' })
         .expect(403);
     });
 
@@ -556,7 +633,7 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/vendedores/${id}`)
         .set('Cookie', cookieGeneral)
-        .send({ nombre: `${PREFIJO} General Edito` })
+        .send({ nombres: 'General', apellidos: 'Edito' })
         .expect(200);
     });
 
@@ -578,7 +655,7 @@ describe('Vendedores (e2e)', () => {
       const res = await request(app.getHttpServer())
         .patch('/vendedores/00000000-0000-0000-0000-000000000000')
         .set('Cookie', cookieGeneral)
-        .send({ nombre: 'Fantasma' })
+        .send({ nombres: 'Fantasma', apellidos: 'Zeta' })
         .expect(404);
 
       // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
@@ -589,7 +666,7 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .patch('/vendedores/no-soy-un-uuid')
         .set('Cookie', cookieGeneral)
-        .send({ nombre: `${PREFIJO} Basura` })
+        .send({ nombres: 'Basura', apellidos: 'Zeta' })
         .expect(400);
     });
 
@@ -603,7 +680,7 @@ describe('Vendedores (e2e)', () => {
       await request(app.getHttpServer())
         .patch(`/vendedores/${id}`)
         .set('Cookie', cookieSinPermiso)
-        .send({ nombre: `${PREFIJO} Hackeado` })
+        .send({ nombres: 'Hackeado', apellidos: 'Zeta' })
         .expect(403);
     });
 

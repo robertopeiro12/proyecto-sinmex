@@ -162,7 +162,6 @@ function Tabla({ sucursal }: { sucursal: string | null }) {
               {
                 encabezado: "Sucursal",
                 celda: (u) => u.sucursalCodigo ?? "General",
-                className: "font-mono",
               },
             ]}
             acciones={(u) => (

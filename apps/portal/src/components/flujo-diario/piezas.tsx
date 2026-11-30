@@ -113,7 +113,7 @@ export function BotonFolio({ folio, abierta, onClick }: { folio: string; abierta
         e.stopPropagation(); // el renglón también abre: que no se cuente dos veces
         onClick();
       }}
-      className="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 font-mono text-[12.5px] whitespace-nowrap outline-none transition-colors hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-sucursal"
+      className="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[12.5px] whitespace-nowrap outline-none transition-colors hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-sucursal"
     >
       <ChevronRight aria-hidden className={`size-3.5 text-muted-foreground transition-transform ${abierta ? "rotate-90" : ""}`} />
       {folio}

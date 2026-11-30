@@ -210,7 +210,7 @@ function PestanaCobranzaDia({ detalle }: { detalle: DatosDetalleDia }) {
                     <Cobrador nombre={p.cobrador} />
                   </Td>
                   <Td>{p.cliente}</Td>
-                  <Td className="font-mono text-[12.5px] whitespace-nowrap">{p.folio}</Td>
+                  <Td className="text-[12.5px] whitespace-nowrap">{p.folio}</Td>
                   <TdImporte pago={p} />
                   <TdLiquidada pago={p} />
                 </tr>

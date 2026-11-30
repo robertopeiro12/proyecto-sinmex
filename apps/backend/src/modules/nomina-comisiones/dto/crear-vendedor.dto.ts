@@ -8,7 +8,7 @@ import {
 } from 'class-validator';
 
 const recortar = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value;
 
 // El indice de unicidad de la migracion (Task 1) es sobre lower(login), pero
 // AuthVendedorService.validarCredenciales compara el login tal cual quedo
@@ -21,8 +21,14 @@ export class CrearVendedorDto {
   @Transform(recortar)
   @IsString()
   @MinLength(1, { message: 'El nombre es obligatorio.' })
-  @MaxLength(120, { message: 'El nombre no puede pasar de 120 caracteres.' })
-  nombre!: string;
+  @MaxLength(60, { message: 'El nombre no puede pasar de 60 caracteres.' })
+  nombres!: string;
+
+  @Transform(recortar)
+  @IsString()
+  @MinLength(1, { message: 'El apellido es obligatorio.' })
+  @MaxLength(60, { message: 'El apellido no puede pasar de 60 caracteres.' })
+  apellidos!: string;
 
   @Transform(normalizarLogin)
   @IsString()

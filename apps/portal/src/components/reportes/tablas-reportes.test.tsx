@@ -31,6 +31,7 @@ import { TablaProduccionCompras } from "./tabla-produccion-compras";
 import { TablaPromociones } from "./tabla-promociones";
 import { TablaProspectos } from "./tabla-prospectos";
 import { TablaRetiroMerma } from "./tabla-retiro-merma";
+import { TablaVentasGeneral } from "./tabla-ventas-general";
 import { TablaVentasCliente } from "./tabla-ventas-cliente";
 
 const encabezados = (tabla: HTMLElement) => within(tabla).getAllByRole("columnheader").map((th) => th.textContent);
@@ -583,5 +584,32 @@ describe("Vehículos", () => {
     );
     expect(encabezados(screen.getByRole("table"))).toEqual(["Fecha Registro", "Usuario", "Vehículo", "Comentario General"]);
     expect(celdas(filaDe("Balatas"))).toEqual(["09-nov", "Ana", "Isuzu", "Balatas"]);
+  });
+});
+
+describe("Ventas en General", () => {
+  const bloque = (sucursal: string) => ({
+    sucursal,
+    renglones: [{ fecha: "2026-11-09", volumen: "500 ml", piezas: 5, montoCentavos: 5000 }],
+    total: { piezas: 5, montoCentavos: 5000 },
+  });
+  const datos = (...sucursales: string[]) => ({ desde: "2026-11-01", hasta: "2026-11-29", tope: null, bloques: sucursales.map(bloque) });
+  it("con una sucursal, sin franja y con el Total como en las demás", () => {
+    render(<TablaVentasGeneral datos={datos("Tijuana")} codigos={{ Tijuana: "TJ" }} />);
+    expect(screen.queryByText("Tijuana")).not.toBeInTheDocument();
+    expect(celdas(filaDe("Total"))).toEqual(["Total", "5", "$50.00"]);
+  });
+  it("con Todas, una franja por bloque", () => {
+    render(<TablaVentasGeneral datos={datos("TODAS", "Mexicali", "Tijuana")} codigos={{}} />);
+    expect(screen.getAllByRole("rowheader").map((x) => x.textContent)).toEqual(["TODAS", "Mexicali", "Tijuana"]);
+  });
+  it("con Todas y sin ventas lo dice", () => {
+    render(
+      <TablaVentasGeneral
+        datos={{ ...datos(), bloques: [{ sucursal: "TODAS", renglones: [], total: { piezas: 0, montoCentavos: 0 } }] }}
+        codigos={{}}
+      />,
+    );
+    expect(screen.getByText("No hubo ventas en esas fechas.")).toBeInTheDocument();
   });
 });

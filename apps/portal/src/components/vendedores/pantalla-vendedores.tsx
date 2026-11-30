@@ -20,16 +20,14 @@ export function PantallaVendedores({ sucursal }: { sucursal: string | null }) {
       deps={[sucursal]}
       columnas={[
         { encabezado: "Nombre", celda: (v) => v.nombre },
-        { encabezado: "Login", celda: (v) => v.login, className: "font-mono" },
+        { encabezado: "Login", celda: (v) => v.login, },
         {
           encabezado: "Sucursal",
           celda: (v) => v.sucursalCodigo,
-          className: "font-mono",
         },
         {
           encabezado: "Segmento",
           celda: (v) => v.folioSegmento ?? "—",
-          className: "font-mono",
         },
         {
           encabezado: "Estado",

@@ -51,8 +51,8 @@ beforeEach(() => {
   mockAuth(["inventario.ver"]);
   vi.mocked(lib.leerInventarioVendedor).mockResolvedValue(vacio());
   vi.mocked(vendedoresLib.listarVendedores).mockResolvedValue([
-    { id: "v1", nombre: "Luis", login: "l", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "LU", activo: true },
-    { id: "v2", nombre: "Beto", login: "b", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "BE", activo: false },
+    { id: "v1", nombre: "Luis", login: "l", sucursalId: "s", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "LU", activo: true },
+    { id: "v2", nombre: "Beto", login: "b", sucursalId: "s", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "BE", activo: false },
   ]);
 });
 
