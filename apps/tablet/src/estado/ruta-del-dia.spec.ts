@@ -211,14 +211,14 @@ describe('menu hamburguesa (spec §5, maqueta 3)', () => {
   test('entradas del menú en el orden del spec', () => {
     expect(entradasMenu(abierto).map((e) => e.titulo)).toEqual([
       'Ruta', 'Inventario', 'Ventas / Cobranza', 'Merma / Cambios',
-      'Gastos', 'Corte', 'Prospectos', 'Seleccionar impresora', 'Cerrar sesión',
+      'Gastos', 'Mantenimiento Vehículos', 'Corte', 'Prospectos', 'Seleccionar impresora', 'Cerrar sesión',
     ]);
   });
 
   test('destinos; Cerrar sesión no tiene (lo maneja la pantalla)', () => {
     expect(entradasMenu(abierto).map((e) => e.destino)).toEqual([
       '/(jornada)', '/(jornada)/inventario', '/(jornada)/registros',
-      '/(jornada)/merma', '/(jornada)/gastos', '/(jornada)/corte', '/(jornada)/prospectos',
+      '/(jornada)/merma', '/(jornada)/gastos', '/(jornada)/mantenimiento', '/(jornada)/corte', '/(jornada)/prospectos',
       '/(jornada)/impresora', null,
     ]);
     expect(entradasMenu(abierto).every((e) => !e.deshabilitada && e.nota === null)).toBe(true);
@@ -244,6 +244,20 @@ describe('menu hamburguesa (spec §5, maqueta 3)', () => {
     expect(e.filter((x) => x.deshabilitada).map((x) => x.clave)).toEqual(['gastos']);
   });
 
+  test('Mantenimiento Vehículos: abierta con el día cerrado, apagada sin jornada', () => {
+    const cerrado = entradasMenu({ porVisitar: 0, candado: null, diaCerrado: true, sinJornada: false });
+    expect(cerrado.find((x) => x.clave === 'mantenimiento')).toMatchObject({
+      deshabilitada: false,
+      nota: null,
+      icono: 'llave',
+    });
+    const sin = entradasMenu({ porVisitar: 0, candado: null, diaCerrado: false, sinJornada: true });
+    expect(sin.find((x) => x.clave === 'mantenimiento')).toMatchObject({
+      deshabilitada: true,
+      nota: NOTA_SIN_JORNADA,
+    });
+  });
+
   test('con el día cerrado, Merma / Cambios sigue abierta como consulta (sin nota)', () => {
     const merma = entradasMenu({ porVisitar: 0, candado: null, diaCerrado: true, sinJornada: false }).find(
       (x) => x.clave === 'merma',
@@ -267,7 +281,7 @@ describe('menu hamburguesa (spec §5, maqueta 3)', () => {
     expect(e.filter((x) => !x.deshabilitada).map((x) => x.clave)).toEqual(['ruta', 'salir']);
     expect(e.filter((x) => !x.deshabilitada).every((x) => x.nota === null)).toBe(true);
     const apagadas = e.filter((x) => x.deshabilitada);
-    expect(apagadas).toHaveLength(7);
+    expect(apagadas).toHaveLength(8);
     // La nota de Corte ("faltan N") cede a la de empezar la ruta.
     expect(apagadas.every((x) => x.nota === NOTA_SIN_JORNADA)).toBe(true);
     expect(NOTA_SIN_JORNADA).toBe('Empieza tu ruta');

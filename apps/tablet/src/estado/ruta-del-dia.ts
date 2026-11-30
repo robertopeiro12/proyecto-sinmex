@@ -191,6 +191,7 @@ export type ClaveMenu =
   | 'registros'
   | 'merma'
   | 'gastos'
+  | 'mantenimiento'
   | 'corte'
   | 'prospectos'
   | 'impresora'
@@ -256,6 +257,8 @@ export function entradasMenu({
     entrada('registros', 'Ventas / Cobranza', 'registros', '/(jornada)/registros'),
     entrada('merma', 'Merma / Cambios', 'merma', '/(jornada)/merma'),
     entrada('gastos', 'Gastos', 'gasto', '/(jornada)/gastos', { deshabilitada: diaCerrado }),
+    // Se puede comentar con el dia cerrado: no es dinero ni toca el corte.
+    entrada('mantenimiento', 'Mantenimiento Vehículos', 'llave', '/(jornada)/mantenimiento'),
     entrada('corte', 'Corte', 'corte', '/(jornada)/corte', {
       deshabilitada: corteConCandado,
       nota: corteConCandado ? (porVisitar === 1 ? 'falta 1 cliente' : `faltan ${porVisitar} clientes`) : null,
