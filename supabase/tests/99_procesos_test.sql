@@ -112,7 +112,7 @@ select ok((select updated_at > now() - interval '1 minute' from proceso_oficina 
 select has_index('proceso_oficina', 'idx_proceso_oficina_sucursal_tipo_fecha', 'indice por sucursal, tipo y fecha');
 select has_index('proceso_oficina', 'idx_proceso_oficina_vendedor_fecha', 'indice por vendedor y fecha');
 select is((select count(*)::int from pg_constraint where conrelid = 'proceso_oficina'::regclass and contype = 'f'),
-  5, 'proceso_oficina: llaves a sucursal, cliente, vendedor y dos usuarios');
+  6, 'proceso_oficina: llaves a sucursal, cliente, vendedor, causa y dos usuarios');
 select is((select count(*)::int from pg_constraint where conrelid = 'proceso_oficina_linea'::regclass and contype = 'f'),
   2, 'proceso_oficina_linea: llaves a proceso y presentacion');
 select col_not_null('proceso_oficina', 'capturo_usuario_id', 'capturo_usuario_id es obligatorio');
