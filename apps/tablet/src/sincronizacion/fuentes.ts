@@ -3,6 +3,7 @@ import { fuenteCobranzas } from './fuente-cobranzas';
 import { fuenteCortes } from './fuente-cortes';
 import { fuenteGastos } from './fuente-gastos';
 import { fuenteJornadas } from './fuente-jornadas';
+import { fuenteMantenimientos } from './fuente-mantenimientos';
 import { fuenteNotasNoCobradas } from './fuente-notas-no-cobradas';
 import { fuenteMovimientos } from './fuente-movimientos';
 import { fuenteProspectos } from './fuente-prospectos';
@@ -49,6 +50,8 @@ export function fuentesDelPush(datos: FuentesConPendientes): FuenteOperaciones[]
     fuenteNotasNoCobradas(datos.notasAsignadas),
     fuenteVisitas(datos.visitas),
     fuenteGastos(datos.gastos),
+    // Mantenimiento Vehiculos: sin cliente ni inventario; junto al gasto.
+    fuenteMantenimientos(datos.mantenimientos),
     fuenteMovimientos(datos.movimientos),
     fuenteCortes(datos.cortes),
     fuenteRutas(datos.rutas),

@@ -557,6 +557,8 @@ export function aSnapshot(respuesta: RespuestaPull): SnapshotCatalogos {
     cargas: respuesta.cargas,
     // Notas asignadas: un servidor anterior no manda estas colecciones; `undefined` no escribe nada.
     rutasDia: respuesta.rutas_dia,
+    // Mantenimiento Vehiculos: un servidor anterior no la manda (`undefined` no toca la copia).
+    mantenimientos: respuesta.mantenimientos_vehiculo,
     notasAsignadas: respuesta.notas_asignadas,
   };
 }

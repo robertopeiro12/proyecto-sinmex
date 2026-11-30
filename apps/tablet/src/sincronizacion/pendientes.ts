@@ -7,6 +7,7 @@ import type { RepositorioProspectos } from '@/datos/repositorios/prospectos';
 import type { RepositorioRutas } from '@/datos/repositorios/rutas';
 import type { RepositorioVentas } from '@/datos/repositorios/ventas';
 import type { RepositorioGastos } from '@/datos/repositorios/gastos';
+import type { RepositorioMantenimientos } from '@/datos/repositorios/mantenimientos';
 import type { RepositorioVisitas } from '@/datos/repositorios/visitas';
 
 /**
@@ -30,6 +31,8 @@ export interface FuentesConPendientes {
   visitas: RepositorioVisitas;
   /** T-30/T-31: los gastos de la ruta. */
   gastos: RepositorioGastos;
+  /** Mantenimiento Vehiculos: los comentarios sobre la unidad. */
+  mantenimientos: RepositorioMantenimientos;
   /** T-27 pieza 2: merma del cliente, merma del trayecto y consumo propio. */
   movimientos: RepositorioMovimientos;
   /** Rediseño pieza 6: el corte enviado al cerrar el dia. */
@@ -58,6 +61,7 @@ export function contarPendientesDeSubir(datos: FuentesConPendientes): number {
     datos.notasAsignadas.pendientesDeSincronizar().length +
     datos.visitas.pendientesDeSincronizar().length +
     datos.gastos.pendientesDeSincronizar().length +
+    datos.mantenimientos.pendientesDeSincronizar().length +
     datos.movimientos.pendientesDeSincronizar().length +
     datos.cortes.pendientesDeSincronizar().length +
     datos.rutas.pendientesDeSincronizar().length

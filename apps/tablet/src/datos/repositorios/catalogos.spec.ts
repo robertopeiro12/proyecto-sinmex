@@ -688,3 +688,39 @@ describe('vehiculoAsignadoHoy (rediseño, pieza 1)', () => {
     expect(catalogos.vehiculoAsignadoHoy()).toBeNull();
   });
 });
+
+describe('mantenimientos_vehiculo en el snapshot', () => {
+  const fila = {
+    id: 'm1',
+    vehiculo_id: 'veh-1',
+    fecha: '2026-08-06',
+    comentario: 'balatas',
+    autor: 'Berta Ruiz',
+    registrado_en: '2026-08-06T18:00:00.000Z',
+  };
+  const contar = (bd: ReturnType<typeof depsDePrueba>['bd']) =>
+    bd.getFirstSync<{ n: number }>('select count(*) as n from mantenimiento_vehiculo_bajado')?.n;
+
+  it('la coleccion reemplaza la copia; vacia, la vacia', () => {
+    const { deps, catalogos } = conCatalogos();
+    catalogos.guardarSnapshot({ mantenimientos: [fila] });
+    expect(contar(deps.bd)).toBe(1);
+    catalogos.guardarSnapshot({ mantenimientos: [] });
+    expect(contar(deps.bd)).toBe(0);
+  });
+
+  it('sin la coleccion (servidor anterior) no toca la copia', () => {
+    const { deps, catalogos } = conCatalogos();
+    catalogos.guardarSnapshot({ mantenimientos: [fila] });
+    catalogos.guardarSnapshot({});
+    expect(contar(deps.bd)).toBe(1);
+  });
+
+  it('la misma coleccion otra vez no avisa de un cambio', () => {
+    const { catalogos } = conCatalogos();
+    catalogos.guardarSnapshot({ mantenimientos: [fila] });
+    const antes = catalogos.version();
+    catalogos.guardarSnapshot({ mantenimientos: [fila] });
+    expect(catalogos.version()).toBe(antes);
+  });
+});
