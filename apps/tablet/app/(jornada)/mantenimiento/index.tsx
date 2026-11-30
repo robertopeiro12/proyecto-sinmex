@@ -115,7 +115,7 @@ export default function Mantenimiento() {
         />
 
         <Text style={estilos.seccion}>Comentarios de la unidad</Text>
-        <Tarjeta etiqueta="Comentarios de la unidad">
+        <Tarjeta>
           {recientes.length === 0 ? (
             <Text style={estilos.textoSuave}>Todavía no hay comentarios de esta unidad.</Text>
           ) : (

@@ -72,6 +72,7 @@ export default function LayoutJornada() {
       />
       <Stack.Screen name="prospectos" options={{ title: 'Prospectos', headerShown: false }} />
       <Stack.Screen name="gastos/index" options={{ title: 'Gastos', headerShown: false }} />
+      <Stack.Screen name="mantenimiento/index" options={{ title: 'Mantenimiento Vehículos', headerShown: false }} />
       <Stack.Screen name="merma/index" options={{ title: 'Merma / Cambios', headerShown: false }} />
       <Stack.Screen name="merma/registrar" options={{ title: 'Merma del vehículo' }} />
       <Stack.Screen name="inventario/index" options={{ title: 'Inventario', headerShown: false }} />
