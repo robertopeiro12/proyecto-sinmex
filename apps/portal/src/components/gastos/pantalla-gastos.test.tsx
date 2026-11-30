@@ -78,7 +78,7 @@ describe("PantallaGastos", () => {
     vi.clearAllMocks();
     obtener.mockResolvedValue(LISTA);
     vi.mocked(vendedoresLib.listarVendedores).mockResolvedValue([
-      { id: "v1", nombre: "Juan Pérez", login: "juan", sucursalId: "s1", sucursalCodigo: "TJ", folioSegmento: "JP", activo: true },
+      { id: "v1", nombre: "Juan Pérez", login: "juan", sucursalId: "s1", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "JP", activo: true },
     ]);
     vi.mocked(camposLib.listarCamposEgreso).mockResolvedValue([
       { id: "c1", nombre: "Gasolina", tipo: "operacion", seUsaEnApp: true },

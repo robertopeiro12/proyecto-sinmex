@@ -224,6 +224,11 @@ usuario con sesion pasa.
 - **El segmento de vendedor (5º) lo asigna el SERVIDOR** y baja en el `pull`. La tablet no lo
   deriva de `nombre`: solo baja su propia ficha, así que no puede saber si comparte iniciales
   con un compañero. La colisión de iniciales se **rechaza** (no se cede), evaluada por sucursal — ver `ADR-0007` (enmienda 2026-09-12) y `modules/nomina-comisiones/vendedores.service.ts`.
+- **Nombre y apellido del vendedor (T-67, 2026-11-30).** `vendedor.nombres` / `apellidos`; el segmento es inicial del primer nombre +
+  inicial del primer apellido (`segmentoDeVendedor`; "Mario Eduardo" / "Burgos Castro" = `MB`). **`vendedor.nombre` sigue siendo el
+  nombre completo** y lo arma el servicio (check `ck_vendedor_nombres`): pantallas, reportes, pull y tablet no cambian. Los de antes
+  quedan con las dos en null (no se adivina) y su segmento, pinado, no cambia; editarlos no obliga a separarlos. Sin letras = 400.
+  **Nube**: `20261205120000_vendedor_nombres_apellidos.sql` (nada que contar). **Backend y portal juntos** (el alta ya no acepta `nombre`).
 - **Excepción: la venta del portal (T-17).** La oficina registra ventas desde el portal, y su folio
   lo emite el **servidor** con el segmento reservado **`OF`** (`TJ261006OF01`). Se emite dentro de la
   transacción de la venta (`folio_oficina_contador`, `ventas-cobranza/folios-oficina.repository.ts`).

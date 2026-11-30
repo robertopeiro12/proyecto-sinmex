@@ -28,7 +28,10 @@ export function FormularioVendedor({ vendedor, alGuardar, alCancelar }: Props) {
   // inmutable despues, asi que en edicion nunca se pinta el desplegable.
   const eligeSucursal = esAlta && usuario !== null && usuario.sucursal === null;
 
-  const [nombre, setNombre] = useState(vendedor?.nombre ?? "");
+  // Uno de antes trae todo en `nombre`: se deja ahí y el apellido, vacío, para separarlo.
+  const [nombres, setNombres] = useState(vendedor ? (vendedor.nombres ?? vendedor.nombre) : "");
+  const [apellidos, setApellidos] = useState(vendedor?.apellidos ?? "");
+  const sinSeparar = vendedor !== null && vendedor.apellidos === null;
   const [login, setLogin] = useState(vendedor?.login ?? "");
   const [contrasena, setContrasena] = useState("");
   const [activo, setActivo] = useState(vendedor?.activo ?? true);
@@ -60,14 +63,16 @@ export function FormularioVendedor({ vendedor, alGuardar, alCancelar }: Props) {
       () =>
         vendedor
           ? editarVendedor(vendedor.id, {
-              nombre,
+              // Uno de antes sin apellido escrito conserva su nombre como está.
+              ...(sinSeparar && apellidos.trim() === "" ? {} : { nombres, apellidos }),
               activo,
               // D2 del spec: vacio u omitido = "no cambiar". JSON.stringify
               // quita las claves en `undefined`, asi que el backend nunca la ve.
               contrasena: contrasena.trim() === "" ? undefined : contrasena,
             })
           : crearVendedor({
-              nombre,
+              nombres,
+              apellidos,
               login,
               contrasena,
               ...(eligeSucursal ? { sucursalId } : {}),
@@ -79,15 +84,30 @@ export function FormularioVendedor({ vendedor, alGuardar, alCancelar }: Props) {
   return (
     <form onSubmit={alEnviar} className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-4">
-        <Campo id="nombre" etiqueta="Nombre completo" className="flex-1">
+        <Campo id="nombres" etiqueta="Nombre(s)" className="flex-1">
           <Entrada
-            id="nombre"
+            id="nombres"
             required
-            maxLength={120}
+            maxLength={60}
             disabled={enviando}
-            placeholder="Nombre y apellido, para el folio"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            value={nombres}
+            onChange={(e) => setNombres(e.target.value)}
+          />
+        </Campo>
+
+        <Campo
+          id="apellidos"
+          etiqueta="Apellido(s)"
+          className="flex-1"
+          ayuda={esAlta ? "El folio usa la inicial del primer nombre y la del primer apellido." : undefined}
+        >
+          <Entrada
+            id="apellidos"
+            required={!sinSeparar || nombres.trim() !== vendedor.nombre}
+            maxLength={60}
+            disabled={enviando}
+            value={apellidos}
+            onChange={(e) => setApellidos(e.target.value)}
           />
         </Campo>
 

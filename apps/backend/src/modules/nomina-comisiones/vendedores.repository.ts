@@ -4,7 +4,11 @@ import { buscarSucursalUsuario as buscarSucursalUsuarioCompartido } from '../suc
 
 export interface Vendedor {
   id: string;
+  /** Nombre completo: lo que se muestra en todos lados. */
   nombre: string;
+  /** T-67; null = vendedor de antes, sin separar. */
+  nombres: string | null;
+  apellidos: string | null;
   login: string;
   sucursalId: string;
   sucursalCodigo: string;
@@ -16,6 +20,8 @@ export interface Vendedor {
 function aVendedor(fila: {
   id: string;
   nombre: string;
+  nombres: string | null;
+  apellidos: string | null;
   login: string;
   sucursal_id: string;
   codigo: string;
@@ -25,6 +31,8 @@ function aVendedor(fila: {
   return {
     id: fila.id,
     nombre: fila.nombre,
+    nombres: fila.nombres,
+    apellidos: fila.apellidos,
     login: fila.login,
     sucursalId: fila.sucursal_id,
     sucursalCodigo: fila.codigo,
@@ -36,6 +44,8 @@ function aVendedor(fila: {
 const COLUMNAS = [
   'vendedor.id',
   'vendedor.nombre',
+  'vendedor.nombres',
+  'vendedor.apellidos',
   'vendedor.login',
   'vendedor.sucursal_id',
   'sucursal.codigo',
@@ -82,7 +92,8 @@ export class VendedoresRepository {
    * despues porque `returning` no puede traer columnas de la tabla del join.
    */
   async crear(datos: {
-    nombre: string;
+    nombres: string;
+    apellidos: string;
     login: string;
     passwordHash: string;
     sucursalId: string;
@@ -91,7 +102,9 @@ export class VendedoresRepository {
     const fila = await this.db
       .insertInto('vendedor')
       .values({
-        nombre: datos.nombre,
+        nombre: `${datos.nombres} ${datos.apellidos}`,
+        nombres: datos.nombres,
+        apellidos: datos.apellidos,
         login: datos.login,
         password_hash: datos.passwordHash,
         sucursal_id: datos.sucursalId,
@@ -100,6 +113,8 @@ export class VendedoresRepository {
       .returning([
         'id',
         'nombre',
+        'nombres',
+        'apellidos',
         'login',
         'sucursal_id',
         'folio_segmento',
@@ -134,7 +149,13 @@ export class VendedoresRepository {
    */
   async actualizar(
     id: string,
-    cambios: { nombre?: string; password_hash?: string; activo?: boolean },
+    cambios: {
+      nombre?: string;
+      nombres?: string;
+      apellidos?: string;
+      password_hash?: string;
+      activo?: boolean;
+    },
   ): Promise<Vendedor> {
     const fila = await this.db
       .updateTable('vendedor')
@@ -143,6 +164,8 @@ export class VendedoresRepository {
       .returning([
         'id',
         'nombre',
+        'nombres',
+        'apellidos',
         'login',
         'sucursal_id',
         'folio_segmento',

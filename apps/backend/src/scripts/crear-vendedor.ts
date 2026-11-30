@@ -22,8 +22,9 @@ import { Pool } from 'pg';
 import { PasswordService } from '../modules/auth/password.service';
 import { SEGMENTO_OFICINA } from '../modules/sincronizacion/folio';
 import {
+  MOTIVO_NOMBRE_SIN_LETRAS,
   MOTIVO_SEGMENTO_RESERVADO,
-  candidatosDeSegmento,
+  segmentoDeVendedor,
 } from '../modules/sincronizacion/segmento-vendedor';
 import type { DB } from '../database/schema';
 
@@ -157,13 +158,15 @@ async function main(): Promise<void> {
       return;
     }
 
-    const nombre = (await rl.question('Nombre completo: ')).trim();
+    const limpiar = (t: string) => t.replace(/\s+/g, ' ').trim();
+    const nombres = limpiar(await rl.question('Nombre(s): '));
+    const apellidos = limpiar(await rl.question('Apellido(s): '));
     const codigoSucursal = (await rl.question('Sucursal: '))
       .trim()
       .toUpperCase();
 
-    if (!nombre) {
-      throw new Error('El nombre es obligatorio.');
+    if (!nombres || !apellidos) {
+      throw new Error('El nombre y el apellido son obligatorios.');
     }
 
     const sucursal = sucursales.find((s) => s.codigo === codigoSucursal);
@@ -181,9 +184,11 @@ async function main(): Promise<void> {
     // iniciales ya estan tomadas por otro vendedor de la MISMA
     // sucursal, el alta se RECHAZA -- ya no se cede a la siguiente
     // combinacion como hacia la version anterior de este script. Mismo
-    // criterio, sin consulta previa: se intenta el insert con el primer
-    // candidato y se distingue el error por su `constraint`.
-    const segmento = candidatosDeSegmento(nombre)[0];
+    // criterio, sin consulta previa: se intenta el insert y se distingue el error por su `constraint`.
+    const segmento = segmentoDeVendedor(nombres, apellidos);
+    if (segmento === null) {
+      throw new Error(MOTIVO_NOMBRE_SIN_LETRAS);
+    }
     // T-17: misma regla que el portal; OF es de los folios de oficina.
     if (segmento === SEGMENTO_OFICINA) {
       throw new Error(MOTIVO_SEGMENTO_RESERVADO);
@@ -194,7 +199,9 @@ async function main(): Promise<void> {
         .insertInto('vendedor')
         .values({
           login,
-          nombre,
+          nombre: `${nombres} ${apellidos}`,
+          nombres,
+          apellidos,
           password_hash: passwordHash,
           sucursal_id: sucursal.id,
           folio_segmento: segmento,

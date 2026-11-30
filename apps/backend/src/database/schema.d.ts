@@ -716,12 +716,14 @@ export interface Vehiculo {
 
 export interface Vendedor {
   activo: Generated<boolean>;
+  apellidos: string | null;
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
   folio_segmento: string | null;
   id: Generated<string>;
   login: string;
   nombre: string;
+  nombres: string | null;
   password_hash: string;
   sucursal_id: string;
   updated_at: Generated<Timestamp>;

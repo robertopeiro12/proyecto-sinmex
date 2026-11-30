@@ -44,6 +44,8 @@ function mockAuth(
 const VENDEDOR: Vendedor = {
   id: "1",
   nombre: "Abraham Solis",
+  nombres: "Abraham",
+  apellidos: "Solis",
   login: "asolis",
   sucursalId: "suc-1",
   sucursalCodigo: "TJ",
@@ -114,7 +116,8 @@ describe("PantallaVendedores", () => {
 
     expect(within(ventana).getByLabelText("Sucursal")).toBeInTheDocument();
 
-    await usuario.type(within(ventana).getByLabelText("Nombre completo"), "Abraham Solis");
+    await usuario.type(within(ventana).getByLabelText("Nombre(s)"), "Abraham");
+    await usuario.type(within(ventana).getByLabelText("Apellido(s)"), "Solis");
     await usuario.type(within(ventana).getByLabelText("Login (app)"), "asolis");
     await usuario.type(within(ventana).getByLabelText("Contraseña"), "x");
     await usuario.selectOptions(within(ventana).getByLabelText("Sucursal"), "suc-1");
@@ -123,7 +126,8 @@ describe("PantallaVendedores", () => {
 
     await waitFor(() => expect(crearVendedor).toHaveBeenCalled());
     const payload = crearVendedor.mock.calls[0][0];
-    expect(payload.nombre).toBe("Abraham Solis");
+    expect(payload.nombres).toBe("Abraham");
+    expect(payload.apellidos).toBe("Solis");
     expect(payload.login).toBe("asolis");
     expect(payload.sucursalId).toBe("suc-1");
 
@@ -171,15 +175,32 @@ describe("PantallaVendedores", () => {
     expect(within(ventana).queryByLabelText("Sucursal")).not.toBeInTheDocument();
     expect(within(ventana).getByText(/Sucursal: TJ/)).toBeInTheDocument();
 
-    const campoNombre = within(ventana).getByLabelText("Nombre completo");
-    await usuario.clear(campoNombre);
-    await usuario.type(campoNombre, "Abraham Solis Jr");
+    const campoApellidos = within(ventana).getByLabelText("Apellido(s)");
+    await usuario.clear(campoApellidos);
+    await usuario.type(campoApellidos, "Solis Jr");
     await usuario.click(within(ventana).getByRole("button", { name: "Guardar" }));
 
     await waitFor(() => expect(editarVendedor).toHaveBeenCalledWith("1", expect.anything()));
     const payload = editarVendedor.mock.calls[0][1];
     expect(payload.contrasena).toBeUndefined();
+    expect(payload).toMatchObject({ nombres: "Abraham", apellidos: "Solis Jr" });
     expect(await screen.findByText("Abraham Solis Jr")).toBeInTheDocument();
+  });
+
+  it("un vendedor de antes (sin separar) se puede guardar sin tocar su nombre", async () => {
+    const usuario = userEvent.setup();
+    mockAuth(() => true);
+    listarVendedores.mockResolvedValue([{ ...VENDEDOR, nombres: null, apellidos: null }]);
+    editarVendedor.mockResolvedValue(VENDEDOR);
+    render(<PantallaVendedores sucursal={null} />);
+    await screen.findByText("Abraham Solis");
+    await usuario.click(screen.getByRole("button", { name: "Editar" }));
+    const ventana = screen.getByRole("dialog", { name: "Editar Abraham Solis" });
+    expect(within(ventana).getByLabelText("Nombre(s)")).toHaveValue("Abraham Solis");
+    expect(within(ventana).getByLabelText("Apellido(s)")).not.toBeRequired();
+    await usuario.click(within(ventana).getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(editarVendedor).toHaveBeenCalled());
+    expect(editarVendedor.mock.calls[0][1]).not.toHaveProperty("nombres");
   });
 
   it("muestra el mensaje exacto del servidor cuando el alta choca por colision de segmento", async () => {
@@ -199,7 +220,8 @@ describe("PantallaVendedores", () => {
     await usuario.click(screen.getByRole("button", { name: "Nuevo vendedor" }));
     const ventana = screen.getByRole("dialog", { name: "Nuevo vendedor" });
 
-    await usuario.type(within(ventana).getByLabelText("Nombre completo"), "Ana Ponce");
+    await usuario.type(within(ventana).getByLabelText("Nombre(s)"), "Ana");
+    await usuario.type(within(ventana).getByLabelText("Apellido(s)"), "Ponce");
     await usuario.type(within(ventana).getByLabelText("Login (app)"), "aponce");
     await usuario.type(within(ventana).getByLabelText("Contraseña"), "x");
     await usuario.selectOptions(within(ventana).getByLabelText("Sucursal"), "suc-1");

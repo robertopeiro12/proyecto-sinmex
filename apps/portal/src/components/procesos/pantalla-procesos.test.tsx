@@ -164,9 +164,9 @@ describe("PantallaProcesos", () => {
     });
     vi.mocked(cobranzasLib.vistaPreviaCobro).mockResolvedValue({ aplicaciones: [], saldoFavorCentavos: 0 });
     vi.mocked(vendedoresLib.listarVendedores).mockResolvedValue([
-      { id: "v1", nombre: "Ricardo", login: "ricardo", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "RI", activo: true },
-      { id: "v2", nombre: "Pedro", login: "pedro", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "PE", activo: true },
-      { id: "v3", nombre: "Baja", login: "baja", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "BA", activo: false },
+      { id: "v1", nombre: "Ricardo", login: "ricardo", sucursalId: "s", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "RI", activo: true },
+      { id: "v2", nombre: "Pedro", login: "pedro", sucursalId: "s", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "PE", activo: true },
+      { id: "v3", nombre: "Baja", login: "baja", sucursalId: "s", sucursalCodigo: "TJ", nombres: null, apellidos: null, folioSegmento: "BA", activo: false },
     ]);
     vi.mocked(motivosLib.listarMotivosMerma).mockResolvedValue([
       { id: "m1", nombre: "Caducado por fecha", aplicaAlmacen: true, aplicaCliente: true, aplicaVehiculo: true, activo: true },
