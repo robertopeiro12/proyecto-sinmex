@@ -734,6 +734,27 @@ usuario con sesion pasa.
   - **Nube**: la migración `20261020120000_gastos_ruta.sql` se sube a `sinmex dev` después del merge, con el protocolo
     de push (pre-flight: tablas nuevas, inserts de permisos y semilla; no hay nada que contar). Esta rama lleva el
     fix de PR #139 (migración de T-72 renombrada a `20261019130000`).
+- **Mantenimiento Vehículos (app, 2026-11-30).** El vendedor anota, sin red, un **comentario general** sobre el vehículo de
+  su jornada ("Le suenan las balatas", "$50 parche de llanta"): meramente informativo, **sin monto ni estados** (Mario,
+  apegado al Módulo de Información del cliente). Spec: `docs/superpowers/specs/2026-11-30-mantenimiento-vehiculos-app-design.md`.
+  - **Tabla `mantenimiento_vehiculo`** (migración `20261204150000_mantenimiento_vehiculo.sql`): `comentario` 1..500 recortado
+    (check), `origen` `app|portal` con `ck_mantenimiento_vehiculo_actor` (app ⇒ `vendedor_id`, portal ⇒ `capturo_usuario_id`),
+    sin referencia a `jornada`. **Es la tabla que usará Procesos › Mantenimiento Vehículos del portal (PR B de Roberto)**:
+    no crear otra.
+  - **Push `mantenimiento-vehiculo`** (aditivo, `CONTRATO_ACTUAL` sigue en 1): `datos = { vehiculo_id, comentario }`, clave = id,
+    `fecha = fecha_operacion`, `registrado_en = ocurrido_en`. Forma en `rutas/datos-mantenimiento-vehiculo.ts` y
+    `sincronizacion/despacho-mantenimiento-vehiculo.ts`; proyección en `rutas/mantenimientos-vehiculo.service.ts`. Rechazos:
+    `vehiculo-inexistente` (de otra sucursal o dado de baja; **desactivado sí entra**), `mantenimiento-id-ocupado` (nuevo,
+    neutro), `datos-invalidos`. Orden del push: `… → gastos → mantenimientos → movimientos → …`.
+  - **Pull `mantenimientos_vehiculo`**: los 10 más recientes vivos de cada vehículo vivo y activo de la sucursal, con `autor`
+    (vendedor o usuario). **Completa en cada pull** (ignora `desde`); la tablet reemplaza su copia (`undefined` = no tocar).
+  - **Tablet**: migración local **025** (`mantenimiento_vehiculo` con `sync_estado` y `mantenimiento_vehiculo_bajado`), repo
+    `repositorios/mantenimientos.ts` (`registrar` exige jornada de hoy pero **no** abierta: se comenta con el día cerrado;
+    `recientesDeVehiculo` junta propios y bajados sin repetir id), fuente `fuente-mantenimientos.ts`, lógica pura en
+    `src/estado/mantenimiento.ts`, pantalla `app/(jornada)/mantenimiento/index.tsx` y entrada **"Mantenimiento Vehículos"**
+    del menú (icono SVG `llave`) después de Gastos. Muestra solo el **nombre** del vehículo (la tablet no baja placas).
+  - **Nube**: la migración se sube a `sinmex dev` después del merge, con el protocolo de push (pre-flight: tabla nueva, nada
+    que contar). **Backend antes que la APK**: un servidor viejo responde `tipo-desconocido` y la tablet reintenta.
 - **Firma del cliente en la nota (T-73).** El cliente firma con el dedo en la tablet **toda** venta (contado y crédito,
   sin poder omitirla) antes de grabarla; la firma complementa la nota de papel. Spec:
   `docs/superpowers/specs/2026-10-21-t-73-firma-del-cliente-design.md`.
