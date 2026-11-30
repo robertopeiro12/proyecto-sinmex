@@ -25,7 +25,8 @@ describe('VendedoresService.crear: el segmento OF es de la oficina (T-17)', () =
 
     const error: unknown = await servicio
       .crear('usuario-1', {
-        nombre: 'Oscar Flores',
+        nombres: 'Oscar',
+        apellidos: 'Flores',
         login: 'oflores',
         contrasena: 'secreta',
       })
@@ -41,11 +42,12 @@ describe('VendedoresService.crear: el segmento OF es de la oficina (T-17)', () =
     expect(repo.crear).not.toHaveBeenCalled();
   });
 
-  it('cualquier otro nombre sigue usando su primer candidato', async () => {
+  it('el segmento es inicial del primer nombre + inicial del primer apellido', async () => {
     const { servicio, repo } = montar();
 
     await servicio.crear('usuario-1', {
-      nombre: 'Ana Perez',
+      nombres: 'Ana Maria',
+      apellidos: 'Perez Lopez',
       login: 'aperez',
       contrasena: 'secreta',
     });

@@ -15,8 +15,9 @@ import {
 import { PasswordService } from '../auth/password.service';
 import { SEGMENTO_OFICINA } from '../sincronizacion/folio';
 import {
+  MOTIVO_NOMBRE_SIN_LETRAS,
   MOTIVO_SEGMENTO_RESERVADO,
-  candidatosDeSegmento,
+  segmentoDeVendedor,
 } from '../sincronizacion/segmento-vendedor';
 import type { CrearVendedorDto } from './dto/crear-vendedor.dto';
 import type { EditarVendedorDto } from './dto/editar-vendedor.dto';
@@ -55,10 +56,9 @@ export class VendedoresService {
   }
 
   /**
-   * D6 del spec (enmienda de ADR-0007) -- SIN consulta previa: se calcula el
-   * PRIMER candidato de `candidatosDeSegmento()` (inicial + inicial de
-   * apellido, la regla del ADR) y se intenta el insert directo. No se camina
-   * la lista de alternativas: si ya esta tomado en esta sucursal, se
+   * D6 del spec (enmienda de ADR-0007) -- SIN consulta previa: se calcula
+   * `segmentoDeVendedor()` (inicial del primer nombre + inicial del primer
+   * apellido, T-67) y se intenta el insert directo. Sin alternativas: si ya esta tomado en esta sucursal, se
    * RECHAZA el alta -- es el cambio de estrategia que T-14 (cede en
    * silencio) ya no sigue.
    */
@@ -75,7 +75,10 @@ export class VendedoresService {
       );
     }
 
-    const segmento = candidatosDeSegmento(dto.nombre)[0];
+    const segmento = segmentoDeVendedor(dto.nombres, dto.apellidos);
+    if (segmento === null) {
+      throw new BadRequestException(MOTIVO_NOMBRE_SIN_LETRAS);
+    }
     // T-17: `OF` es el segmento de los folios de oficina. Se rechaza antes de
     // hashear: la base tambien lo impide (`ck_vendedor_folio_segmento_no_oficina`),
     // pero su error seria un 500 sin explicacion.
@@ -86,7 +89,8 @@ export class VendedoresService {
 
     try {
       return await this.repo.crear({
-        nombre: dto.nombre,
+        nombres: dto.nombres,
+        apellidos: dto.apellidos,
         login: dto.login,
         passwordHash,
         sucursalId,
@@ -122,7 +126,8 @@ export class VendedoresService {
     dto: EditarVendedorDto,
   ): Promise<Vendedor> {
     if (
-      dto.nombre === undefined &&
+      dto.nombres === undefined &&
+      dto.apellidos === undefined &&
       dto.contrasena === undefined &&
       dto.activo === undefined
     ) {
@@ -141,11 +146,21 @@ export class VendedoresService {
 
     const cambios: {
       nombre?: string;
+      nombres?: string;
+      apellidos?: string;
       password_hash?: string;
       activo?: boolean;
     } = {};
-    if (dto.nombre !== undefined) {
-      cambios.nombre = dto.nombre;
+    if (dto.nombres !== undefined || dto.apellidos !== undefined) {
+      // Los dos juntos: el nombre completo se arma de ambos.
+      if (dto.nombres === undefined || dto.apellidos === undefined) {
+        throw new BadRequestException(
+          'Manda el nombre y el apellido del vendedor.',
+        );
+      }
+      cambios.nombres = dto.nombres;
+      cambios.apellidos = dto.apellidos;
+      cambios.nombre = `${dto.nombres} ${dto.apellidos}`;
     }
     if (dto.contrasena !== undefined) {
       cambios.password_hash = await this.password.hashear(dto.contrasena);

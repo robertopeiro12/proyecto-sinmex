@@ -2,6 +2,7 @@ import {
   asignarSegmento,
   candidatosDeSegmento,
   palabrasDelNombre,
+  segmentoDeVendedor,
 } from './segmento-vendedor';
 
 /**
@@ -118,5 +119,18 @@ describe('el segmento OF es de la oficina (T-17)', () => {
 
   it('asignarSegmento nunca lo entrega, aunque este libre', () => {
     expect(asignarSegmento('Oscar Flores', new Set())).toBe('OL');
+  });
+});
+
+describe('segmentoDeVendedor (T-67)', () => {
+  it.each([
+    ['Mario Eduardo', 'Burgos Castro', 'MB'],
+    ['Ángela', 'Ñáñez', 'AN'],
+    ['Oscar', 'Flores', 'OF'],
+    ['Ma. José', "O'Brien", 'MO'],
+  ])('%s / %s = %s', (n, a, s) => expect(segmentoDeVendedor(n, a)).toBe(s));
+  it('sin letras, null', () => {
+    expect(segmentoDeVendedor('123', 'Perez')).toBeNull();
+    expect(segmentoDeVendedor('Ana', '...')).toBeNull();
   });
 });

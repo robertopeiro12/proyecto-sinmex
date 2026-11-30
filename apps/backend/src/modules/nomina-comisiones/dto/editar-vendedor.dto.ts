@@ -8,10 +8,10 @@ import {
 } from 'class-validator';
 
 const recortar = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : value;
 
 /**
- * Los tres campos son opcionales: el servicio rechaza con 400 el cuerpo que
+ * Todos los campos son opcionales (nombres y apellidos, juntos): el servicio rechaza con 400 el cuerpo que
  * no traiga ninguno.
  *
  * SIN `sucursalId` (D3): la sucursal de un vendedor no se cambia -- su
@@ -24,8 +24,15 @@ export class EditarVendedorDto {
   @Transform(recortar)
   @IsString()
   @MinLength(1, { message: 'El nombre es obligatorio.' })
-  @MaxLength(120, { message: 'El nombre no puede pasar de 120 caracteres.' })
-  nombre?: string;
+  @MaxLength(60, { message: 'El nombre no puede pasar de 60 caracteres.' })
+  nombres?: string;
+
+  @IsOptional()
+  @Transform(recortar)
+  @IsString()
+  @MinLength(1, { message: 'El apellido es obligatorio.' })
+  @MaxLength(60, { message: 'El apellido no puede pasar de 60 caracteres.' })
+  apellidos?: string;
 
   // D5: sin minimo de longitud. Vacio u omitido = no cambiar -- el portal
   // (Task 6) omite la clave del JSON cuando el campo quedo vacio.
