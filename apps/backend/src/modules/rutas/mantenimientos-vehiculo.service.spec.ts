@@ -17,7 +17,10 @@ const ctx: ContextoMantenimiento = {
 };
 const m = { vehiculoId: 'vehiculo-1', comentario: 'Le suenan las balatas' };
 
-function montar({ deLaSucursal = true, idInsertado = ctx.id } = {}) {
+function montar({
+  deLaSucursal = true,
+  idInsertado = ctx.id as string | null,
+} = {}) {
   const repo = {
     vehiculoDeLaSucursal: jest.fn().mockResolvedValue(deLaSucursal),
     insertar: jest.fn().mockResolvedValue(idInsertado),
@@ -26,7 +29,7 @@ function montar({ deLaSucursal = true, idInsertado = ctx.id } = {}) {
 }
 
 describe('MantenimientosVehiculoService.registrar', () => {
-  it('inserta con origen app, el dia del sobre y la hora de captura', async () => {
+  it('inserta con el dia del sobre y la hora de captura', async () => {
     const { servicio, repo } = montar();
     await expect(servicio.registrar(m, ctx, trx)).resolves.toEqual({
       tabla: 'mantenimiento_vehiculo',
