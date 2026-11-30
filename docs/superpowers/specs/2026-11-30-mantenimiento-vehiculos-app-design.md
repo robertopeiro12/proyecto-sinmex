@@ -4,6 +4,12 @@ Fuente: vault `Módulo de Información 2026-11-26 (fuente)` § Mantenimiento de 
 Solo la app (Mario). El portal (Procesos › Mantenimiento Vehículos y el reporte "Mantenimiento Unidades") es el PR B de
 Roberto y no entra aquí; la tabla de este PR es la que ese portal va a leer y escribir.
 
+> [!important] Cambio al integrar (2026-11-30)
+> Roberto ya creó `mantenimiento_vehiculo` en su PR #183 (Procesos › Mantenimiento, migración
+> `20261204120000_procesos_vehiculos.sql`). Esta rama **usa su tabla** y no agrega migración: comentario **1..300**
+> (su check), sin `origen` ni `registrado_en` (la hora va en `created_at`), `nombre` y `capturo_usuario_id` nulos en lo
+> de la app. Donde abajo dice 500, `origen` o `registrado_en` de la tabla, manda esta nota.
+
 ## Por qué
 
 El cliente quiere un historial **meramente informativo** de cada unidad: un comentario general con fecha, vehículo y

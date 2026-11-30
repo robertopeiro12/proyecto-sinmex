@@ -51,8 +51,10 @@ export class MantenimientosVehiculoRepository {
         vendedor_id: nuevo.vendedorId,
         fecha: nuevo.fecha,
         comentario: nuevo.comentario,
-        origen: 'app',
-        registrado_en: nuevo.registradoEn,
+        // De la app: lleva vendedor, sin `nombre` escrito ni usuario que capture
+        // (`ck_mantenimiento_vehiculo_quien` / `_capturo`, PR #183). La hora de
+        // la captura en la tablet, para que el orden sea el real aunque suba tarde.
+        created_at: nuevo.registradoEn,
       })
       .onConflict((oc) => oc.column('id').doNothing())
       .returning('id')

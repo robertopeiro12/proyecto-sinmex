@@ -58,7 +58,7 @@ describe('repositorio de mantenimientos', () => {
     expect(mantenimientos.registrar({ vendedorId: 'ven-1', comentario: 'ruido' }).comentario).toBe('ruido');
   });
 
-  it.each([['   '], ['x'.repeat(501)]])('rechaza un comentario invalido', (texto) => {
+  it.each([['   '], ['x'.repeat(301)]])('rechaza un comentario invalido', (texto) => {
     const { mantenimientos, jornadas } = montar();
     jornadas.abrir({ vendedorId: 'ven-1', vehiculoId: 'veh-1', kmInicial: 10 });
     expect(() => mantenimientos.registrar({ vendedorId: 'ven-1', comentario: texto })).toThrow(

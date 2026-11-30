@@ -18,19 +18,19 @@ describe('normalizarDatosMantenimiento', () => {
     });
   });
 
-  it('el tope es 500', () => {
-    expect(MAX_COMENTARIO_MANTENIMIENTO).toBe(500);
+  it('el tope es 300', () => {
+    expect(MAX_COMENTARIO_MANTENIMIENTO).toBe(300);
     expect(
       normalizarDatosMantenimiento({
         vehiculo_id: VEHICULO,
-        comentario: 'x'.repeat(500),
+        comentario: 'x'.repeat(300),
       }).ok,
     ).toBe(true);
   });
 
   it.each([
     [{ vehiculo_id: VEHICULO, comentario: '   ' }, /^comentario: /],
-    [{ vehiculo_id: VEHICULO, comentario: 'x'.repeat(501) }, /^comentario: /],
+    [{ vehiculo_id: VEHICULO, comentario: 'x'.repeat(301) }, /^comentario: /],
     [{ vehiculo_id: VEHICULO, comentario: 5 }, /^comentario: /],
     [{ vehiculo_id: VEHICULO }, /^comentario: /],
     [{ vehiculo_id: 'no-es-uuid', comentario: 'ok' }, /^vehiculo_id: /],

@@ -11,14 +11,14 @@ describe('Mantenimiento Vehiculos: captura', () => {
     expect(validarComentario('   ')).toEqual({ ok: false, motivo: null });
   });
 
-  it('recorta y acepta hasta 500', () => {
-    expect(MAX_COMENTARIO).toBe(500);
+  it('recorta y acepta hasta 300', () => {
+    expect(MAX_COMENTARIO).toBe(300);
     expect(validarComentario('  balatas ')).toEqual({ ok: true, comentario: 'balatas' });
-    expect(validarComentario('x'.repeat(500)).ok).toBe(true);
+    expect(validarComentario('x'.repeat(300)).ok).toBe(true);
   });
 
-  it('501 dice el tope', () => {
-    expect(validarComentario('x'.repeat(501))).toEqual({ ok: false, motivo: 'Máximo 500 caracteres.' });
+  it('301 dice el tope', () => {
+    expect(validarComentario('x'.repeat(301))).toEqual({ ok: false, motivo: 'Máximo 300 caracteres.' });
   });
 
   it('Grabar solo con comentario valido, jornada y sin otro guardado en curso', () => {

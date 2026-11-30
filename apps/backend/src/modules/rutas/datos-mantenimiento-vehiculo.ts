@@ -6,8 +6,8 @@ import { RE_UUID } from './datos-visita';
  * Spec: docs/superpowers/specs/2026-11-30-mantenimiento-vehiculos-app-design.md
  */
 
-/** Mismo tope que el check `ck_mantenimiento_vehiculo_comentario` y la tablet. */
-export const MAX_COMENTARIO_MANTENIMIENTO = 500;
+/** Mismo tope que el check `ck_mantenimiento_vehiculo_comentario` (PR #183) y la tablet. */
+export const MAX_COMENTARIO_MANTENIMIENTO = 300;
 
 export interface MantenimientoNormalizado {
   vehiculoId: string;

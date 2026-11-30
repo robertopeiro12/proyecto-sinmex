@@ -649,7 +649,7 @@ export interface MantenimientoVehiculoPull {
   /** 'AAAA-MM-DD'. */
   fecha: string;
   comentario: string;
-  /** Nombre del vendedor o del usuario que lo escribio. */
+  /** "Quien": el vendedor, o el nombre escrito a mano en Procesos. */
   autor: string;
   /** ISO-8601. */
   registrado_en: string;
@@ -920,7 +920,7 @@ export type DatosGasto = {
  */
 export type DatosMantenimientoVehiculo = {
   vehiculo_id: string;
-  /** Recortado, de 1 a 500 caracteres. */
+  /** Recortado, de 1 a 300 caracteres. */
   comentario: string;
 };
 

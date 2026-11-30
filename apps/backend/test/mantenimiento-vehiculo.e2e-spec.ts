@@ -76,8 +76,9 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
         'vehiculo_id',
         'vendedor_id',
         'comentario',
-        'origen',
-        'registrado_en',
+        'nombre',
+        'capturo_usuario_id',
+        'created_at',
       ])
       .select(sql<string>`fecha::text`.as('fecha_texto'))
       .where('id', '=', id)
@@ -184,10 +185,11 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
         vehiculo_id: vehiculoId,
         vendedor_id: vendedorId,
         comentario: 'Le suenan las balatas',
-        origen: 'app',
+        nombre: null,
+        capturo_usuario_id: null,
         fecha_texto: FECHA,
       });
-      expect(f?.registrado_en.toISOString()).toBe(`${FECHA}T18:40:00.000Z`);
+      expect(f?.created_at.toISOString()).toBe(`${FECHA}T18:40:00.000Z`);
     });
 
     it('el reenvio es duplicada y no repite la fila', async () => {
@@ -213,8 +215,6 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
           vendedor_id: vendedorId,
           fecha: FECHA,
           comentario: 'sembrado',
-          origen: 'app',
-          registrado_en: new Date(),
         })
         .execute();
       const r = (await push([comentario({}, { clave: id })])).resultados[0];
@@ -242,7 +242,7 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
       expect((await push([op])).resultados[0].estado).toBe('aplicada');
     });
 
-    it.each([['x'.repeat(501)], ['    ']])(
+    it.each([['x'.repeat(301)], ['    ']])(
       'un comentario invalido es datos-invalidos',
       async (texto) => {
         const op = comentario({ comentario: texto });
@@ -255,8 +255,8 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
       },
     );
 
-    it('uno de exactamente 500 caracteres entra', async () => {
-      const op = comentario({ comentario: 'x'.repeat(500) });
+    it('uno de exactamente 300 caracteres entra', async () => {
+      const op = comentario({ comentario: 'x'.repeat(300) });
       expect((await push([op])).resultados[0].estado).toBe('aplicada');
     });
   });
@@ -286,8 +286,7 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
           vendedor_id: vendedorId,
           fecha: `2018-06-${String(dia).padStart(2, '0')}`,
           comentario: `dia ${dia}`,
-          origen: 'app',
-          registrado_en: new Date(
+          created_at: new Date(
             `2018-06-${String(dia).padStart(2, '0')}T18:00:00.000Z`,
           ),
           ...extra,
@@ -316,11 +315,11 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
       for (let dia = 1; dia <= 12; dia++) await sembrar(vehiculoPullId, dia);
       // Borrado: el mas nuevo, no debe salir.
       await sembrar(vehiculoPullId, 20, { deleted_at: new Date() });
-      // Del portal: sale con el nombre del usuario.
+      // Del portal con "Quien" escrito a mano: sale con ese nombre.
       await sembrar(vehiculoPullId, 15, {
         vendedor_id: null,
+        nombre: 'Brayan Chofer',
         capturo_usuario_id: usuarioId,
-        origen: 'portal',
       });
       // De un vehiculo de otra sucursal: no debe salir.
       await sembrar(vehiculoAjenoId, 13, { sucursal_id: otraSucursalId });
@@ -358,7 +357,7 @@ describe('Mantenimiento Vehiculos en la sincronizacion (e2e)', () => {
         ]);
         expect(delVehiculo[0]).toMatchObject({
           fecha: '2018-06-15',
-          autor: 'Oficina de prueba',
+          autor: 'Brayan Chofer',
         });
         expect(delVehiculo[1]).toMatchObject({
           fecha: '2018-06-12',

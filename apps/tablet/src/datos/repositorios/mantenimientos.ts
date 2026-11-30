@@ -4,8 +4,8 @@ import type { ComentarioVehiculo } from '../tipos';
 import type { RepositorioCatalogos } from './catalogos';
 import { enTransaccion, type DepsRepositorio } from './deps';
 
-/** Mismo tope que el servidor y el check de Postgres. */
-export const MAX_COMENTARIO_MANTENIMIENTO = 500;
+/** Mismo tope que el servidor y el check de Postgres (`mantenimiento_vehiculo`, PR #183). */
+export const MAX_COMENTARIO_MANTENIMIENTO = 300;
 
 /** Cuantos comentarios de la unidad muestra la pantalla. */
 export const RECIENTES_POR_VEHICULO = 10;

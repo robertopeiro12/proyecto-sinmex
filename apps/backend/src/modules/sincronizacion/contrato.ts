@@ -644,7 +644,7 @@ export type DatosGasto = {
 export type DatosMantenimientoVehiculo = {
   /** uuid del vehiculo de la jornada. */
   vehiculo_id: string;
-  /** Se recorta; de 1 a 500 caracteres. */
+  /** Se recorta; de 1 a 300 caracteres (check de la tabla, PR #183). */
   comentario: string;
 };
 
@@ -1341,8 +1341,8 @@ export interface MantenimientoVehiculoPull {
   /** 'AAAA-MM-DD'. */
   fecha: string;
   comentario: string;
-  /** Nombre del vendedor (app) o del usuario (portal) que lo escribio. */
+  /** "Quien": el vendedor, o el nombre escrito a mano en Procesos. */
   autor: string;
-  /** ISO-8601. */
+  /** ISO-8601 (`created_at`: en la app, la hora de la captura en la tablet). */
   registrado_en: string;
 }

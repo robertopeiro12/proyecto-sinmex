@@ -520,7 +520,7 @@ hoy; la tablet nueva la trata como opcional.
 ### `mantenimientos_vehiculo`: comentarios recientes de las unidades (Mantenimiento Vehículos)
 
 Los **10 comentarios más recientes** (vivos) de cada vehículo **vivo y activo** de la sucursal del vendedor, de
-cualquier autor (vendedor desde la app o usuario desde el portal). Orden `fecha desc, registrado_en desc`.
+cualquier autor: `autor` es el "Quién" (el vendedor, o el nombre escrito a mano en Procesos). Orden `fecha desc, registrado_en desc`.
 
 ```jsonc
 { "id": "uuid", "vehiculo_id": "uuid", "fecha": "2026-11-30",
@@ -1027,18 +1027,19 @@ El vendedor, sin red, deja un comentario de por qué no cobró una nota que la o
   // sin "cliente_id" y sin "folio"
   "datos": {
     "vehiculo_id": "uuid",              // el vehículo de la jornada
-    "comentario": "Le suenan las balatas" // se recorta; 1..500 caracteres
+    "comentario": "Le suenan las balatas" // se recorta; 1..300 caracteres
   }
 }
 ```
 
 - Meramente informativo: sin monto ni estados. Sucursal y vendedor salen del token.
 - La forma se valida antes de la transacción (`prepararMantenimientoVehiculo`): clave no uuid, folio o `cliente_id`
-  en el sobre, `vehiculo_id` no uuid o comentario vacío / de más de 500 es `datos-invalidos`.
+  en el sobre, `vehiculo_id` no uuid o comentario vacío / de más de 300 es `datos-invalidos`.
 - Dentro de la transacción (`MantenimientosVehiculoService.registrar`, `modules/rutas/`): un vehículo de otra
   sucursal o dado de baja es `vehiculo-inexistente` (**uno desactivado sí entra**, como la jornada); un id que ya
   ocupa otro registro es `mantenimiento-id-ocupado`, motivo neutro. La misma clave reenviada es `duplicada`.
-- Se guarda en `mantenimiento_vehiculo` con `id = clave`, `fecha = fecha_operacion`, `origen = 'app'`. El buzón
+- Se guarda en `mantenimiento_vehiculo` (la tabla de Procesos, PR #183) con `id = clave`, `fecha = fecha_operacion`,
+  `vendedor_id` del token, `nombre` y `capturo_usuario_id` nulos y `created_at = ocurrido_en`. El buzón
   apunta a esa fila (`entidad_tabla = 'mantenimiento_vehiculo'`).
 - **Orden del push**: `… → gastos → mantenimientos → movimientos → …`.
 
