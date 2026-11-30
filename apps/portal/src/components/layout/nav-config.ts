@@ -68,7 +68,7 @@ export const navSections: NavSection[] = [
     items: [
       // Como el viejo: (SIG, eliminado) · Reportes · Análisis Cliente.
       { label: "Reportes", href: "/informacion/reportes" },
-      { label: "Análisis Cliente", href: "/informacion/analisis-cliente", pronto: true },
+      { label: "Análisis de Cliente", href: "/informacion/analisis-cliente" },
     ],
   },
   {

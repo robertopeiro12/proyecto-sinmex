@@ -1367,6 +1367,14 @@ usuario con sesion pasa.
       renglón de total ni conteo. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
       (`lib/reportes-informacion-excel.ts`); tipos duplicados en `lib/reportes-informacion.ts`: si cambias uno, cambia el otro.
     - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Clientes nuevos (`/clientes-nuevos`) sigue sin enlace.
+  - **Análisis de Cliente (pieza 3, 2026-11-30; última pantalla del MVP).** *Información → Análisis de Cliente*, `GET /analisis-cliente?cliente&desde&hasta`
+    (`estadisticas/analisis-cliente.*`, reglas en `reglas-analisis-cliente.ts`), permiso `analisis_cliente.ver`. Solo lectura, sin migración y **sin
+    Excel** (el tío nunca lo usó). Spec: `docs/superpowers/specs/2026-11-30-analisis-cliente-design.md`.
+    - No consulta nada hasta elegir cliente (no prospectos) y picar Mostrar. Otra sucursal, baja o prospecto = 404.
+    - **Eficiencia** = días que compró ÷ visitas; visitas = días en ruta diaria viva **más** los días que compró sin estar en ruta (el tío: la venta
+      del portal cuenta la visita y la venta). Solo piezas regaladas no es compra. Promedios ÷ **días que compró**.
+    - Merma = solo la **recibida de ese cliente**; % Merma y promedio de piezas por **tamaño** (`llaveTamano`). Importe promoción = piezas × precio del cliente
+      **en la fecha del regalo** (propio o de lista); sin precio no suma y se avisa. Deuda a la fecha final = `notasConSaldoAl` de Cuentas por Cobrar.
   - **Flujo diario y Dashboard (2026-11-09; reemplazan a la pantalla del Reporte de Ventas de T-49).** Spec:
     `docs/superpowers/specs/2026-11-09-dashboard-flujo-diario-design.md`. Backend en `modules/estadisticas/`
     (`flujo-diario.*`, `dashboard.*`, `detalle.repository.ts`; reglas puras en `reglas-flujo-diario.ts` y

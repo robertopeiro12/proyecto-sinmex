@@ -17,10 +17,7 @@ const ctx: ContextoMantenimiento = {
 };
 const m = { vehiculoId: 'vehiculo-1', comentario: 'Le suenan las balatas' };
 
-function montar({
-  deLaSucursal = true,
-  idInsertado = ctx.id as string | null,
-} = {}) {
+function montar({ deLaSucursal = true, idInsertado = ctx.id } = {}) {
   const repo = {
     vehiculoDeLaSucursal: jest.fn().mockResolvedValue(deLaSucursal),
     insertar: jest.fn().mockResolvedValue(idInsertado),
