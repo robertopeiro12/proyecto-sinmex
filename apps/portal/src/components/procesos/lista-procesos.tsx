@@ -46,7 +46,7 @@ const TITULO_QUIEN: Record<TipoProceso, string> = {
 };
 
 /** Editar y Eliminar como texto gris (boceto 2), no como botones con borde. */
-const ACCION = "rounded px-0.5 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-sucursal";
+export const ACCION = "rounded px-0.5 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-sucursal";
 
 /**
  * La lista del día de una pestaña de Procesos (D1, boceto 2), debajo de la captura: Hora ·

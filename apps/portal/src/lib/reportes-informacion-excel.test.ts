@@ -9,6 +9,8 @@ const F: FiltrosReporte = {
   sucursal: null,
   vendedor: null,
   persona: null,
+  quien: null,
+  vehiculo: null,
   clienteId: null,
   presentaciones: null,
   productos: null,
@@ -227,5 +229,42 @@ describe("otros", () => {
       { ...NOMBRES, p1: "500 ml", p2: "500 ml", p3: "1 L" },
     );
     expect(d.filtros).toContainEqual(["Presentaciones", "500 ml, 1 L"]);
+  });
+});
+
+describe("Vehículos", () => {
+  const rango = { desde: "2026-11-09", hasta: "2026-11-15", tope: null, dias: 6 };
+  it("Kilometraje resumido: las columnas del tío con Sucursal", () => {
+    const d = definicionExcel(
+      "kilometraje",
+      { ...rango, renglones: [{ sucursalCodigo: "TJ", vehiculo: "Nissan", kmInicialDecimas: 1015280, kmFinalDecimas: 1016485, recorridosDecimas: 1205, promedioDiario: 20 }] },
+      { ...F, vehiculo: "veh-1", quien: "n:Brayan" },
+      { ...NOMBRES, "veh-1": "Nissan" },
+    );
+    expect(enc(d)).toEqual([
+      "Fecha Inicial", "Fecha Final", "Sucursal", "Vehículo", "Km Inicial", "Km Final", "Días Transcurridos", "Kilómetros recorridos", "Km Prom Diario",
+    ]);
+    expect(d.filas).toEqual([{ celdas: ["2026-11-09", "2026-11-15", "Tijuana", "Nissan", 101528, 101648.5, 6, 120.5, 20] }]);
+    expect(d.filtros).toContainEqual(["Vehículo", "Nissan"]);
+    expect(d.filtros.some(([e]) => e === "Usuario")).toBe(false);
+  });
+  it("Kilometraje detallado y Mantenimiento", () => {
+    const det = definicionExcel(
+      "kilometraje",
+      { ...rango, renglones: [{ fecha: "2026-11-09", sucursalCodigo: "TJ", usuario: "Brayan", vehiculo: "Nissan", kmInicialDecimas: 10, kmFinalDecimas: 25, recorridosDecimas: 15 }] },
+      { ...F, vista: "detallado", quien: "n:Brayan" },
+      NOMBRES,
+    );
+    expect(enc(det)).toEqual(["Fecha Registro", "Sucursal", "Usuario", "Vehículo", "Km Inicial", "Kilometraje Final", "Kilómetros recorridos"]);
+    expect(det.filas[0].celdas).toEqual(["2026-11-09", "Tijuana", "Brayan", "Nissan", 1, 2.5, 1.5]);
+    expect(det.filtros).toContainEqual(["Usuario", "Brayan"]);
+    const man = definicionExcel(
+      "mantenimiento-vehiculos",
+      { ...rango, renglones: [{ fecha: "2026-11-09", sucursalCodigo: "MX", usuario: "Ana", vehiculo: "Isuzu", comentario: "Balatas" }] },
+      F,
+      NOMBRES,
+    );
+    expect(enc(man)).toEqual(["Fecha Registro", "Sucursal", "Usuario", "Vehículo", "Comentario General"]);
+    expect(man.filas[0].celdas).toEqual(["2026-11-09", "Mexicali", "Ana", "Isuzu", "Balatas"]);
   });
 });

@@ -24,6 +24,8 @@ const BASE: FiltrosReporte = {
   sucursal: null,
   vendedor: null,
   persona: null,
+  quien: null,
+  vehiculo: null,
   clienteId: null,
   presentaciones: null,
   productos: null,
@@ -39,9 +41,9 @@ const q = (r: Parameters<typeof consultaDe>[0], f: Partial<FiltrosReporte> = {},
 beforeEach(() => apiFetch.mockReset());
 
 describe("catálogo", () => {
-  it("tiene los 14 reportes y los 4 grupos", () => {
-    expect(REPORTES).toHaveLength(14);
-    expect(GRUPOS.map((g) => g.etiqueta)).toEqual(["Ventas", "Cobranza", "Producto", "Clientes"]);
+  it("tiene los 16 reportes y los 5 grupos", () => {
+    expect(REPORTES).toHaveLength(16);
+    expect(GRUPOS.map((g) => g.etiqueta)).toEqual(["Ventas", "Cobranza", "Producto", "Clientes", "Vehículos"]);
     const cobranza = REPORTES.filter((r) => r.grupo === "cobranza").map((r) => r.clave);
     expect(cobranza).toEqual(["cobranza", "cuentas-por-cobrar", "cuentas-por-cobrar-detallado", "cuentas-perdidas"]);
     expect(REPORTES.find((r) => r.clave === "cuentas-perdidas")?.etiqueta).toBe("Cuentas Perdidas");
@@ -51,6 +53,19 @@ describe("catálogo", () => {
 });
 
 describe("consultaDe", () => {
+  it("Kilometraje: vehículo siempre; usuario solo en el Detallado; la persona de otros reportes no viaja", () => {
+    const f = { vehiculo: "veh", quien: "n:Brayan", persona: "u:1" };
+    const resumido = q("kilometraje", f);
+    expect(resumido.get("vehiculo")).toBe("veh");
+    expect(resumido.get("vista")).toBe("resumido");
+    expect(resumido.has("persona")).toBe(false);
+    expect(q("kilometraje", { ...f, vista: "detallado" }).get("persona")).toBe("n:Brayan");
+    expect(q("mantenimiento-vehiculos", f).get("persona")).toBe("n:Brayan");
+    const merma = q("merma", f);
+    expect(merma.get("persona")).toBe("u:1");
+    expect(merma.has("vehiculo")).toBe(false);
+  });
+
   it("Cuentas Perdidas manda rango, vendedor y cliente", () => {
     const p = q("cuentas-perdidas", { sucursal: "TJ", vendedor: "administracion", clienteId: "c1", vencidas: true });
     expect(p.get("desde")).toBe("2026-11-01");

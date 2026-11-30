@@ -71,6 +71,10 @@ export const EXPLICACION_PERMISO: Record<string, string> = {
     "Abre la pestaña Promoción de Operación → Procesos: puede registrar, corregir y eliminar piezas regaladas a un cliente fuera de una venta.",
   "proceso.descuento":
     "Abre la pestaña Descuentos de Operación → Procesos: puede registrar, corregir y eliminar las piezas que se le descuentan a un vendedor (se precargan los faltantes de su corte).",
+  "proceso.kilometraje":
+    "Abre la pestaña Kilometraje de Operación → Procesos: puede registrar, corregir y eliminar el kilometraje de las unidades que no usan la app.",
+  "proceso.mantenimiento":
+    "Abre la pestaña Mantenimiento de Vehículos de Operación → Procesos: puede registrar, corregir y eliminar comentarios de mantenimiento de un vehículo.",
   "motivo_merma.gestionar":
     "Puede dar de alta, editar o dar de baja los motivos de merma del catálogo.",
   "almacen_sucursal.gestionar":

@@ -25,7 +25,11 @@ import {
   type CuentasPorCobrar,
   type CuentasPorCobrarDetallado,
   type OpcionesReporte,
+  type Kilometraje,
   type RenglonCliente,
+  type RenglonKmDetallado,
+  type RenglonKmResumido,
+  type RenglonMantenimiento,
   type RenglonMerma,
   type RenglonProduccionCompras,
   type RenglonPromocion,
@@ -56,6 +60,8 @@ import { TablaConsumo } from "./tabla-consumo";
 import { TablaCuentasPerdidas } from "./tabla-cuentas-perdidas";
 import { TablaCuentasPorCobrar } from "./tabla-cuentas-por-cobrar";
 import { TablaCxcDetallado } from "./tabla-cxc-detallado";
+import { TablaKilometraje } from "./tabla-kilometraje";
+import { TablaMantenimiento } from "./tabla-mantenimiento";
 import { TablaMerma } from "./tabla-merma";
 import { TablaProduccionCompras } from "./tabla-produccion-compras";
 import { TablaPromociones } from "./tabla-promociones";
@@ -74,7 +80,7 @@ const grupoDe = (r: ClaveReporte): Grupo => REPORTES.find((x) => x.clave === r)?
 const textoTope = (tope: number) => `Son más de ${tope.toLocaleString("es-MX")} renglones; acota las fechas.`;
 
 /**
- * Información → Reportes (spec 2026-11-28-reportes-fijos, G1–G7): los 14 reportes del tío en 4
+ * Información → Reportes (spec 2026-11-28-reportes-fijos, G1–G7): los 16 reportes del tío en 5
  * grupos. La sucursal es la del menú lateral (prop `sucursal`); el reporte elegido va en la URL.
  * La página NO la monta con `key={sucursal}`: cambiar de sucursal vuelve a consultar con las
  * mismas fechas y filtros (quitando lo que la nueva sucursal no tiene).
@@ -102,7 +108,7 @@ interface Resultado {
   tope: number | null;
   /** La sucursal con que se pidió: bajo otra no se enseña (Todas pinta distinto que una sola). */
   sucursal: string;
-  /** Consumo: la forma de los renglones depende de la vista con que se pidió. */
+  /** Consumo y Kilometraje: la forma de los renglones depende de la vista con que se pidió. */
   vista: SeleccionReporte["vista"];
 }
 
@@ -117,6 +123,8 @@ function seleccionInicial(): SeleccionReporte {
     corte: hoy,
     vendedor: null,
     persona: null,
+    quien: null,
+    vehiculo: null,
     cliente: null,
     tamanos: null,
     productos: null,
@@ -264,6 +272,7 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
     for (const p of datosOpciones?.presentaciones ?? []) salida[p.id] = p.volumen;
     for (const p of datosOpciones?.productos ?? []) salida[p.id] = p.nombre;
     for (const c of datosOpciones?.causas ?? []) salida[c.id] = c.nombre;
+    for (const v of datosOpciones?.vehiculos ?? []) salida[v.id] = v.nombre;
     if (consultada.cliente) salida[consultada.cliente.id] = consultada.cliente.nombre;
     return salida;
   }, [sucursales, datosOpciones, consultada.cliente]);
@@ -308,7 +317,7 @@ function Reportes({ sucursal, inicial }: { sucursal: string; inicial: ClaveRepor
     resultado &&
     resultado.reporte === reporte &&
     resultado.sucursal === sucursal &&
-    (reporte !== "consumo" || resultado.vista === consultada.vista)
+    ((reporte !== "consumo" && reporte !== "kilometraje") || resultado.vista === consultada.vista)
       ? resultado
       : null;
 
@@ -406,5 +415,15 @@ function TablaDe({
       return <TablaProspectos datos={resultado.datos as ReporteLista<RenglonProspecto>} todas={todas} />;
     case "clientes":
       return <TablaClientes datos={resultado.datos as ReporteLista<RenglonCliente>} todas={todas} />;
+    case "kilometraje":
+      return (
+        <TablaKilometraje
+          datos={resultado.datos as Kilometraje<RenglonKmResumido> | Kilometraje<RenglonKmDetallado>}
+          vista={resultado.vista}
+          todas={todas}
+        />
+      );
+    case "mantenimiento-vehiculos":
+      return <TablaMantenimiento datos={resultado.datos as ReporteLista<RenglonMantenimiento>} todas={todas} />;
   }
 }

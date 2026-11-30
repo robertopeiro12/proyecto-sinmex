@@ -1,5 +1,6 @@
 import type { Celda, ColumnaExcel, DefinicionExcel, FilaExcel } from "./excel/definicion";
 import {
+  filtrosActivos,
   nombreConBaja,
   porcentaje,
   REPORTES,
@@ -9,9 +10,13 @@ import {
   type CuentasPorCobrar,
   type CuentasPorCobrarDetallado,
   type FiltrosReporte,
+  type Kilometraje,
   type RenglonCliente,
   type RenglonConsumoDetallado,
   type RenglonConsumoResumido,
+  type RenglonKmDetallado,
+  type RenglonKmResumido,
+  type RenglonMantenimiento,
   type RenglonMerma,
   type RenglonProduccionCompras,
   type RenglonProspecto,
@@ -33,6 +38,8 @@ import {
 const f = (encabezado: string): ColumnaExcel => ({ encabezado, tipo: "fecha" });
 const t = (encabezado: string, ancho?: number): ColumnaExcel => ({ encabezado, tipo: "texto", ancho });
 const n = (encabezado: string): ColumnaExcel => ({ encabezado, tipo: "numero" });
+/** Km, con miles y un decimal. */
+const nk = (encabezado: string): ColumnaExcel => ({ encabezado, tipo: "numero", formato: "#,##0.0" });
 const p = (encabezado: string): ColumnaExcel => ({ encabezado, tipo: "pesos" });
 const pct = (encabezado: string): ColumnaExcel => ({ encabezado, tipo: "numero", formato: '0"%"' });
 
@@ -53,7 +60,7 @@ function rangoTexto(r: ClaveReporte, fi: FiltrosReporte): [string, string] {
 }
 
 function filtrosDe(r: ClaveReporte, fi: FiltrosReporte, nombres: Record<string, string>): DefinicionExcel["filtros"] {
-  const tiene = (x: string) => ((REPORTES.find((d) => d.clave === r)?.filtros ?? []) as string[]).includes(x);
+  const tiene = (x: string) => (filtrosActivos(r, fi.vista) as string[]).includes(x);
   const salida: DefinicionExcel["filtros"] = [rangoTexto(r, fi)];
   salida.push([
     "Sucursal",
@@ -62,12 +69,13 @@ function filtrosDe(r: ClaveReporte, fi: FiltrosReporte, nombres: Record<string, 
   const quien = (id: string) => nombres[id] ?? id;
   if (tiene("vendedor") && fi.vendedor)
     salida.push(["Vendedor", fi.vendedor === "administracion" ? "Administración" : quien(fi.vendedor)]);
-  const detallado = r !== "consumo" || fi.vista === "detallado";
-  if (tiene("persona") && fi.persona && detallado) salida.push(["Usuario", quien(fi.persona.slice(2))]);
+  if (tiene("persona") && fi.persona) salida.push(["Usuario", quien(fi.persona.slice(2))]);
+  if (tiene("vehiculo") && fi.vehiculo) salida.push(["Vehículo", quien(fi.vehiculo)]);
+  if (tiene("quien") && fi.quien) salida.push(["Usuario", quien(fi.quien.slice(2))]);
   if (tiene("cliente") && fi.clienteId) salida.push(["Cliente", quien(fi.clienteId)]);
   const lista = (clave: "presentaciones" | "productos" | "causas", etiqueta: string) => {
     const v = fi[clave];
-    if (tiene(clave) && v && (clave !== "productos" || detallado))
+    if (tiene(clave) && v)
       // Un tamaño son varias presentaciones con el mismo nombre ("500 ml"): sale una vez.
       salida.push([etiqueta, [...new Set(v.map(quien))].join(", ")]);
   };
@@ -244,6 +252,34 @@ function armar(
       ];
       const filas = d.renglones.map((x) => ({
         celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, nombreConBaja(x.cliente, x.dadoDeBaja), x.encargado, x.telefono, x.factura ? "Sí" : "No", x.diasCredito, x.domicilio ?? x.mapa, x.comentario] as Celda[],
+      }));
+      return { columnas, filas };
+    }
+    case "kilometraje": {
+      const km = (decimas: number) => decimas / 10;
+      if (fi.vista === "detallado") {
+        const d = datos as Kilometraje<RenglonKmDetallado>;
+        const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Vehículo", 28), nk("Km Inicial"), nk("Kilometraje Final"), nk("Kilómetros recorridos")];
+        const filas = d.renglones.map((x) => ({
+          celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.vehiculo, km(x.kmInicialDecimas), km(x.kmFinalDecimas), km(x.recorridosDecimas)] as Celda[],
+        }));
+        return { columnas, filas };
+      }
+      const d = datos as Kilometraje<RenglonKmResumido>;
+      const columnas = [
+        f("Fecha Inicial"), f("Fecha Final"), t("Sucursal"), t("Vehículo", 28), nk("Km Inicial"), nk("Km Final"),
+        n("Días Transcurridos"), nk("Kilómetros recorridos"), n("Km Prom Diario"),
+      ];
+      const filas = d.renglones.map((x) => ({
+        celdas: [d.desde, d.hasta, suc(x.sucursalCodigo), x.vehiculo, km(x.kmInicialDecimas), km(x.kmFinalDecimas), d.dias, km(x.recorridosDecimas), x.promedioDiario] as Celda[],
+      }));
+      return { columnas, filas };
+    }
+    case "mantenimiento-vehiculos": {
+      const d = datos as ReporteLista<RenglonMantenimiento>;
+      const columnas = [f("Fecha Registro"), t("Sucursal"), t("Usuario"), t("Vehículo", 28), t("Comentario General", 50)];
+      const filas = d.renglones.map((x) => ({
+        celdas: [x.fecha, suc(x.sucursalCodigo), x.usuario, x.vehiculo, x.comentario] as Celda[],
       }));
       return { columnas, filas };
     }

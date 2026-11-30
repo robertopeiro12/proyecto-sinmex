@@ -1,12 +1,13 @@
-import { PantallaKilometraje } from "@/components/reportes/pantalla-kilometraje";
+import { redirect } from "next/navigation";
 
-// `key`: cambiar la sucursal del selector global vuelve a montar la pantalla
-// (filtros y resultados limpios, sin mostrar datos de la sucursal anterior).
+// Reportes › Vehículos › Kilometraje reemplazó a esta pantalla: la dirección vieja lleva ahí y conserva la sucursal.
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<{ sucursal?: string }>;
 }) {
   const { sucursal } = await searchParams;
-  return <PantallaKilometraje key={sucursal ?? ""} sucursal={sucursal ?? null} />;
+  const params = new URLSearchParams({ reporte: "kilometraje" });
+  if (sucursal) params.set("sucursal", sucursal);
+  redirect(`/informacion/reportes?${params.toString()}`);
 }

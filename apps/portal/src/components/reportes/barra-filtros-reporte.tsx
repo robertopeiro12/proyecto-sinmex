@@ -11,6 +11,7 @@ import type { ClienteResumen } from "@/lib/clientes";
 import { compararTamano } from "@/lib/cortes";
 import type { RangoFechas } from "@/lib/fechas";
 import {
+  filtrosActivos,
   llaveTamano,
   REPORTES,
   type ClaveReporte,
@@ -30,6 +31,8 @@ export interface SeleccionReporte {
   corte: string;
   vendedor: string | null;
   persona: string | null;
+  quien: string | null;
+  vehiculo: string | null;
   cliente: ClienteResumen | null;
   /** Llaves de tamaño (`llaveTamano`: "1 L" y "1 Lt" son una); null = todos. */
   tamanos: string[] | null;
@@ -48,11 +51,7 @@ export function filtrosDeReporte(r: ClaveReporte): Filtro[] {
 }
 
 /** Los filtros que se ven (y viajan) con la vista elegida: Consumo resumido solo lleva presentación. */
-export function filtrosVisibles(r: ClaveReporte, vista: SeleccionReporte["vista"]): Filtro[] {
-  const todos = filtrosDeReporte(r);
-  if (r === "consumo" && vista !== "detallado") return todos.filter((x) => x !== "productos" && x !== "persona");
-  return todos;
-}
+export const filtrosVisibles = filtrosActivos;
 
 /** Un tamaño por casilla: el texto del primero visto, en orden de mililitros. */
 export function opcionesTamano(opciones: OpcionesReporte | null): OpcionCasilla[] {
@@ -83,6 +82,8 @@ export function aFiltros(s: SeleccionReporte, sucursal: string, opciones: Opcion
     sucursal,
     vendedor: s.vendedor,
     persona: s.persona,
+    quien: s.quien,
+    vehiculo: s.vehiculo,
     clienteId: s.cliente?.id ?? null,
     presentaciones:
       tamanos === null
@@ -121,8 +122,14 @@ export function sanear(
       s.persona === null ||
       (s.persona.startsWith("v:") && vendedores.has(s.persona.slice(2))) ||
       (s.persona.startsWith("u:") && usuarios.has(s.persona.slice(2)));
+    const quienValido =
+      s.quien === null ||
+      (s.quien.startsWith("v:") && vendedores.has(s.quien.slice(2))) ||
+      (s.quien.startsWith("n:") && opciones.nombres.includes(s.quien.slice(2)));
     salida = {
       ...salida,
+      quien: quienValido ? s.quien : null,
+      vehiculo: s.vehiculo === null || opciones.vehiculos.some((v) => v.id === s.vehiculo) ? s.vehiculo : null,
       vendedor: s.vendedor === null || s.vendedor === "administracion" || vendedores.has(s.vendedor) ? s.vendedor : null,
       persona: personaValida ? s.persona : null,
       tamanos: sanearLista(s.tamanos, opcionesTamano(opciones).map((o) => o.valor)),
@@ -137,6 +144,8 @@ export function sanear(
   const igual =
     salida.vendedor === s.vendedor &&
     salida.persona === s.persona &&
+    salida.quien === s.quien &&
+    salida.vehiculo === s.vehiculo &&
     salida.cliente === s.cliente &&
     mismaLista(salida.tamanos, s.tamanos) &&
     mismaLista(salida.productos, s.productos) &&
@@ -151,9 +160,9 @@ export function sanear(
  */
 export function sinFiltrosDeSucursal(s: SeleccionReporte): SeleccionReporte {
   const vendedor = s.vendedor === "administracion" ? s.vendedor : null;
-  if (vendedor === s.vendedor && s.persona === null && s.tamanos === null && s.productos === null && s.causas === null)
-    return s;
-  return { ...s, vendedor, persona: null, tamanos: null, productos: null, causas: null };
+  const nada = [s.persona, s.quien, s.vehiculo, s.tamanos, s.productos, s.causas].every((x) => x === null);
+  if (vendedor === s.vendedor && nada) return s;
+  return { ...s, vendedor, persona: null, quien: null, vehiculo: null, tamanos: null, productos: null, causas: null };
 }
 
 /** La lista de clientes de la nueva sucursal no llegó: el cliente vuelve a "Todos". */
@@ -236,6 +245,43 @@ export function BarraFiltrosReporte({
                 {opciones?.usuarios.map((u) => (
                   <option key={u.id} value={`u:${u.id}`}>
                     {u.nombre}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </Lista>
+        </Campo>
+      )}
+      {tiene("vehiculo") && (
+        <Campo id={`${id}-vehiculo`} etiqueta="Vehículo">
+          <Lista value={seleccion.vehiculo ?? ""} onChange={(e) => cambiar({ vehiculo: e.target.value || null })}>
+            <option value="">Todos</option>
+            {(opciones?.vehiculos ?? []).map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.nombre}
+              </option>
+            ))}
+          </Lista>
+        </Campo>
+      )}
+      {tiene("quien") && (
+        <Campo id={`${id}-quien`} etiqueta="Usuario">
+          <Lista value={seleccion.quien ?? ""} onChange={(e) => cambiar({ quien: e.target.value || null })}>
+            <option value="">Todos</option>
+            {(opciones?.vendedores.length ?? 0) > 0 && (
+              <optgroup label="Vendedores">
+                {opciones?.vendedores.map((v) => (
+                  <option key={v.id} value={`v:${v.id}`}>
+                    {v.nombre}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {(opciones?.nombres.length ?? 0) > 0 && (
+              <optgroup label="Otros">
+                {opciones?.nombres.map((n) => (
+                  <option key={n} value={`n:${n}`}>
+                    {n}
                   </option>
                 ))}
               </optgroup>

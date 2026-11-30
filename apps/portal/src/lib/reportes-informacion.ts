@@ -8,7 +8,7 @@ import { claveTamano, mililitros } from "./cortes";
 // docs/superpowers/specs/2026-11-28-reportes-fijos-design.md. Dinero en CENTAVOS (el Excel
 // lo baja a pesos). (`lib/reportes.ts` es del Kilometraje; este archivo es el de Información.)
 
-export type Grupo = "ventas" | "cobranza" | "producto" | "clientes";
+export type Grupo = "ventas" | "cobranza" | "producto" | "clientes" | "vehiculos";
 export type ClaveReporte =
   | "ventas-general"
   | "ventas-producto"
@@ -23,7 +23,9 @@ export type ClaveReporte =
   | "consumo"
   | "produccion-compras"
   | "prospectos"
-  | "clientes";
+  | "clientes"
+  | "kilometraje"
+  | "mantenimiento-vehiculos";
 export type Filtro =
   | "rango"
   | "corte"
@@ -32,20 +34,23 @@ export type Filtro =
   | "causas"
   | "vendedor"
   | "persona"
+  | "vehiculo"
+  | "quien"
   | "cliente"
   | "recibida"
   | "tipoCliente"
   | "vencidas"
   | "vista";
 
-export const GRUPOS: { clave: Grupo; etiqueta: "Ventas" | "Cobranza" | "Producto" | "Clientes" }[] = [
+export const GRUPOS: { clave: Grupo; etiqueta: "Ventas" | "Cobranza" | "Producto" | "Clientes" | "Vehículos" }[] = [
   { clave: "ventas", etiqueta: "Ventas" },
   { clave: "cobranza", etiqueta: "Cobranza" },
   { clave: "producto", etiqueta: "Producto" },
   { clave: "clientes", etiqueta: "Clientes" },
+  { clave: "vehiculos", etiqueta: "Vehículos" },
 ];
 
-/** Los 14 reportes con los filtros que el tío pide para cada uno (spec, "Los 13 reportes" y Cuentas Perdidas). */
+/** Los 16 reportes con los filtros que el tío pide para cada uno (spec, "Los 13 reportes" y Cuentas Perdidas). */
 export const REPORTES: { clave: ClaveReporte; grupo: Grupo; etiqueta: string; filtros: Filtro[] }[] = [
   { clave: "ventas-general", grupo: "ventas", etiqueta: "Ventas en General", filtros: ["rango", "presentaciones"] },
   { clave: "ventas-producto", grupo: "ventas", etiqueta: "Ventas por Producto", filtros: ["rango", "presentaciones", "productos"] },
@@ -61,7 +66,22 @@ export const REPORTES: { clave: ClaveReporte; grupo: Grupo; etiqueta: string; fi
   { clave: "produccion-compras", grupo: "producto", etiqueta: "Producción/Compras", filtros: ["rango", "productos", "presentaciones"] },
   { clave: "prospectos", grupo: "clientes", etiqueta: "Prospectos", filtros: ["rango", "persona"] },
   { clave: "clientes", grupo: "clientes", etiqueta: "Clientes", filtros: ["rango", "persona"] },
+  { clave: "kilometraje", grupo: "vehiculos", etiqueta: "Kilometraje", filtros: ["rango", "vista", "vehiculo", "quien"] },
+  { clave: "mantenimiento-vehiculos", grupo: "vehiculos", etiqueta: "Mantenimiento de Vehículos", filtros: ["rango", "vehiculo", "quien"] },
 ];
+
+/** Los filtros que el Resumido de un reporte no lleva. */
+const FUERA_DEL_RESUMIDO: Partial<Record<ClaveReporte, Filtro[]>> = {
+  consumo: ["productos", "persona"],
+  kilometraje: ["quien"],
+};
+
+/** Los filtros que se ven y viajan con la vista elegida. */
+export function filtrosActivos(r: ClaveReporte, vista: "resumido" | "detallado"): Filtro[] {
+  const todos = REPORTES.find((x) => x.clave === r)?.filtros ?? [];
+  const fuera = vista === "detallado" ? [] : (FUERA_DEL_RESUMIDO[r] ?? []);
+  return todos.filter((x) => !fuera.includes(x));
+}
 
 export interface FiltrosReporte {
   desde: string;
@@ -74,6 +94,9 @@ export interface FiltrosReporte {
   vendedor: string | null;
   /** `v:<uuid>` (vendedor) o `u:<uuid>` (usuario). */
   persona: string | null;
+  /** Reportes de Vehículos: `v:<uuid>` (vendedor) o `n:<nombre>` (escrito en Procesos). */
+  quien: string | null;
+  vehiculo: string | null;
   clienteId: string | null;
   /** `null` = todas las casillas (no viaja). */
   presentaciones: string[] | null;
@@ -89,8 +112,8 @@ const RUTA = "/reportes/informacion";
 
 /** Solo los filtros del reporte; una lista en `null` ("todas") no viaja. */
 export function consultaDe(r: ClaveReporte, f: FiltrosReporte, excel = false): string {
-  const def = REPORTES.find((x) => x.clave === r);
-  const tiene = (x: Filtro) => def?.filtros.includes(x) ?? false;
+  const activos = filtrosActivos(r, f.vista);
+  const tiene = (x: Filtro) => activos.includes(x);
   const q = new URLSearchParams();
   if (tiene("rango")) {
     q.set("desde", f.desde);
@@ -99,14 +122,16 @@ export function consultaDe(r: ClaveReporte, f: FiltrosReporte, excel = false): s
   if (tiene("corte")) q.set("fecha", f.corte);
   if (f.sucursal) q.set("sucursal", f.sucursal);
   if (tiene("vendedor") && f.vendedor) q.set("vendedor", f.vendedor);
-  if (tiene("persona") && f.persona && !(r === "consumo" && f.vista !== "detallado")) q.set("persona", f.persona);
+  if (tiene("persona") && f.persona) q.set("persona", f.persona);
+  if (tiene("quien") && f.quien) q.set("persona", f.quien);
+  if (tiene("vehiculo") && f.vehiculo) q.set("vehiculo", f.vehiculo);
   if (tiene("cliente") && f.clienteId) q.set("cliente", f.clienteId);
   const lista = (clave: "presentaciones" | "productos" | "causas") => {
     const v = f[clave];
     if (tiene(clave) && v && v.length > 0) q.set(clave, v.join(","));
   };
   lista("presentaciones");
-  if (!(r === "consumo" && f.vista !== "detallado")) lista("productos");
+  lista("productos");
   lista("causas");
   if (tiene("recibida") && f.recibida) q.set("recibida", "1");
   if (tiene("tipoCliente") && f.tipoCliente) q.set("tipoCliente", f.tipoCliente);
@@ -135,6 +160,9 @@ export interface OpcionesReporte {
   presentaciones: { id: string; volumen: string; producto: string }[];
   productos: { id: string; nombre: string }[];
   causas: { id: string; nombre: string }[];
+  vehiculos: { id: string; nombre: string }[];
+  /** Nombres escritos a mano en Procesos (Vehículos). */
+  nombres: string[];
 }
 
 export function leerOpciones(sucursal: string | null): Promise<OpcionesReporte> {
@@ -396,4 +424,41 @@ export interface ReporteLista<T> {
 /** Nombre de un prospecto o cliente; los dados de baja después salen marcados. */
 export function nombreConBaja(nombre: string, dadoDeBaja: boolean): string {
   return dadoDeBaja ? `${nombre} (dado de baja)` : nombre;
+}
+
+// --------------------------------------------------------------- Vehículos
+
+/** Km en DÉCIMAS enteras. */
+export interface RenglonKmDetallado {
+  fecha: string;
+  sucursalCodigo: string;
+  /** Vendedor, o el nombre escrito en Procesos. */
+  usuario: string;
+  vehiculo: string;
+  kmInicialDecimas: number;
+  kmFinalDecimas: number;
+  recorridosDecimas: number;
+}
+
+export interface RenglonKmResumido {
+  sucursalCodigo: string;
+  vehiculo: string;
+  kmInicialDecimas: number;
+  kmFinalDecimas: number;
+  recorridosDecimas: number;
+  /** Entero, en km. */
+  promedioDiario: number;
+}
+
+export interface Kilometraje<T> extends ReporteLista<T> {
+  /** Días transcurridos: del 9 al 15 son 6. */
+  dias: number;
+}
+
+export interface RenglonMantenimiento {
+  fecha: string;
+  sucursalCodigo: string;
+  usuario: string;
+  vehiculo: string;
+  comentario: string;
 }
