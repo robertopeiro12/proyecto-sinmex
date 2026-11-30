@@ -26,7 +26,7 @@ registra aparte en Gastos (doble captura aceptada por el cliente hasta que exist
 ## Pantalla `(jornada)/mantenimiento`
 
 - Marco de menú con título "Mantenimiento Vehículos".
-- Tarjeta de la unidad: nombre y placas del vehículo de la jornada.
+- Tarjeta de la unidad: nombre del vehículo de la jornada (la tablet no tiene las placas: `VehiculoPull` no las manda y no vale la pena ampliarlo para esto).
 - Campo **Comentario** (multilínea), obligatorio y de **1 a 500 caracteres** tras recortar espacios. Botón **Grabar**
   apagado mientras esté vacío. Al grabar: se limpia el campo y aparece arriba de la lista.
 - Lista **"Comentarios de la unidad"**: los **10 más recientes** de ese vehículo, de cualquier vendedor. Junta los que
@@ -56,18 +56,21 @@ registra aparte en Gastos (doble captura aceptada por el cliente hasta que exist
 - **No** referencia a `jornada`: el servidor solo recibe jornadas cerradas y el comentario puede subir antes.
 - RLS y permisos como las demás tablas de operación (el backend escribe con su rol).
 
-**Sincronización (subida)**: tipo de operación nuevo `mantenimiento_vehiculo` (cambio aditivo, no sube la versión del
+**Sincronización (subida)**: tipo de operación nuevo `mantenimiento-vehiculo` (con guion, como `ruta-alta`; cambio aditivo, no sube la versión del
 contrato). `datos = { vehiculo_id, comentario }`; sucursal, vendedor y fecha salen del sobre. Despacho nuevo en el
 backend (`despacho-mantenimiento-vehiculo.ts`) que valida y proyecta a la tabla. Rechazos: `vehiculo-inexistente`
-(reutilizado), `datos-invalidos` (comentario vacío o de más de 500). Reenviar devuelve `duplicada` por la clave.
+(reutilizado: el vehículo no es de la sucursal del vendedor o está dado de baja; uno desactivado sí entra, como la jornada),
+`datos-invalidos` (comentario vacío o de más de 500) y `mantenimiento-id-ocupado` (nuevo, motivo neutro, como `gasto-id-ocupado`).
+Reenviar devuelve `duplicada` por la clave. `registrado_en` = `ocurrido_en` del sobre.
 
 **Sincronización (bajada)**: colección nueva y **opcional en la copia de la tablet** `mantenimientos_vehiculo` en el
 pull: los 10 más recientes (sin borrar) de cada vehículo activo de la sucursal del vendedor, con
-`{ id, vehiculo_id, fecha, comentario, autor, registrado_en }` (`autor` = nombre del vendedor o del usuario). La tablet
-reemplaza su copia completa en cada pull.
+`{ id, vehiculo_id, fecha, comentario, autor, registrado_en }` (`autor` = nombre del vendedor o del usuario). Sale **completa en cada pull**
+(no es incremental: ignora `desde`) y la tablet reemplaza su copia.
 
 **Tablet (SQLite)**: migración local nueva `025-mantenimiento-vehiculo` (o el siguiente número libre al integrar) con
-la tabla local de comentarios propios (pendientes y subidos) y la copia de la bajada; una fuente de subida nueva
+dos tablas: `mantenimiento_vehiculo` (lo capturado en esta tablet, con `sync_estado`) y `mantenimiento_vehiculo_bajado`
+(la copia del pull, se borra y se vuelve a llenar). La lista junta las dos sin repetir id. No hace falta reiniciar el cursor; una fuente de subida nueva
 (`fuente-mantenimientos.ts`) registrada junto a las demás.
 
 ## Fuera de alcance
