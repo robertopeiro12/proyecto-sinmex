@@ -21,13 +21,16 @@ capturarlo en Procesos, anotar comentarios de mantenimiento por vehículo y ver 
 **D2. Captura en Procesos.** Pestañas **Kilometraje** y **Mantenimiento de Vehículos** al final, cada una con su permiso (en el
 servicio, 403). Como Consumos: no usan el cliente de arriba; captura arriba y lista del día abajo con Editar · Eliminar.
 - Kilometraje: Día (hoy o antes, Tijuana) · Vehículo · Quién · Km inicial · Km final. Mantenimiento: Día · Vehículo · Quién · Comentario.
-- **Quién**: un campo de texto con sugerencias (vendedores de la sucursal y nombres ya escritos). Si coincide con un vendedor
-  (sin importar mayúsculas ni espacios) se guarda el vendedor; si no, el nombre. Obligatorio.
+- **Quién**: el mismo desplegable de las otras pestañas (Roberto: diseño homogéneo con el portal), con vendedores y nombres ya
+  escritos, y "Otro nombre…", que abre un campo para escribirlo. Si lo escrito coincide con un vendedor o un nombre conocido (sin
+  importar mayúsculas ni espacios de más) se guarda ese. Obligatorio, sin valor por omisión.
+- Mismas piezas y acomodo que Merma/Consumos: fila compacta de opciones con etiqueta en línea, fila de captura con Guardar a la
+  derecha, aviso "Corrigiendo…", lista "Kilometrajes de hoy" con Editar · Eliminar en texto gris, y pregunta antes de perder lo escrito.
 - Vehículo vivo, activo y de la sucursal; al corregir se conserva el que ya tenía, igual que el vendedor.
 - La lista y la edición son **solo de lo capturado en el portal**. Alcance como Procesos (otra sucursal = 404; `todas` = 400).
 
 **D3. Km inicial no menor que el último km final** del mismo vehículo (app y portal, vivos): el de la fecha más reciente ≤ la del registro
-(mismo día: el más nuevo; al corregir, solo los anteriores a él). Si es menor, 400 "El último kilometraje de … es 101,648 (18 nov,
+(mismo día: el km final más alto; al corregir, del mismo día solo cuentan los capturados antes que él). Si es menor, 400 "El último kilometraje de … es 101,648 (18 nov,
 Ricardo); el inicial no puede ser menor.". La pantalla lo muestra bajo el campo al elegir vehículo y día. Sin registros previos se
 muestra el del alta como referencia, sin exigirlo. Se serializa bloqueando la fila del vehículo. No se valida contra registros
 posteriores (no lo pidió). Riesgo aceptado: un km equivocado muy alto de la app traba al vehículo en el portal.
