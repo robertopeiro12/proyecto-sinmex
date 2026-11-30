@@ -14,8 +14,9 @@ capturarlo en Procesos, anotar comentarios de mantenimiento por vehículo y ver 
 `proceso.mantenimiento`, grupo Operacion Comercial; perfiles vacíos).
 - `kilometraje_oficina`: sucursal, fecha, vehículo, vendedor **o** `nombre` (uno y solo uno, check), `km_inicial` y `km_final`
   `numeric(10,1)` (≥ 0, final ≥ inicial), quién capturó y corrigió, baja lógica. Varios registros del mismo vehículo y día se permiten.
-- `mantenimiento_vehiculo`: sucursal, fecha, vehículo, vendedor **o** `nombre`, `comentario` 1..300, quién capturó (nulo solo si hay
-  vendedor: queda lista para la app), quién corrigió, baja lógica.
+- `mantenimiento_vehiculo`: sucursal, fecha, vehículo, vendedor **o** `nombre`, `comentario` 1..500, `origen` `app|portal`,
+  `registrado_en`, quién capturó (solo portal), quién corrigió, baja lógica. Es **una sola tabla para la app y el portal** (acordado por
+  Roberto: la crea este PR con la forma de la rama de Mario `feature/mantenimiento-vehiculos`, más `nombre`).
 - `nombre`: 1..80, recortado.
 
 **D2. Captura en Procesos.** Pestañas **Kilometraje** y **Mantenimiento de Vehículos** al final, cada una con su permiso (en el

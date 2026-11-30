@@ -350,6 +350,7 @@ export class ProcesosVehiculosRepository {
         vendedor_id: d.vendedorId,
         nombre: d.nombre,
         comentario: d.comentario,
+        origen: 'portal',
         capturo_usuario_id: usuarioId,
       })
       .returning('id')

@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(20);
 
 -- Operacion -> Procesos (pieza 2, PR B): lo que la BASE garantiza. Prefijo `zz-pgtap-veh`.
 
@@ -44,19 +44,26 @@ select throws_ok($$ insert into kilometraje_oficina (sucursal_id, fecha, vehicul
 select throws_ok($$ insert into kilometraje_oficina (sucursal_id, fecha, vehiculo_id, nombre, km_inicial, km_final, capturo_usuario_id)
   select tj, '2098-01-01', veh, 'X', -1, 1, ua from _r $$, '23514', null, 'km negativo');
 select lives_ok($$
-  insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
-    select tj, '2098-01-01', veh, 'Brayan', 'Balatas', ua from _r;
-  insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, vendedor_id, comentario)
-    select tj, '2098-01-01', veh, ven, 'Balatas' from _r
+  insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
+    select 'portal', tj, '2098-01-01', veh, 'Brayan', 'Balatas', ua from _r;
+  insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, vendedor_id, comentario)
+    select 'app', tj, '2098-01-01', veh, ven, 'Balatas' from _r
 $$, 'del portal y de la app');
-select throws_ok($$ insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, nombre, comentario)
-  select tj, '2098-01-01', veh, 'X', 'Y' from _r $$, '23514', null, 'nombre sin quien capturo');
-select throws_ok($$ insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
-  select tj, '2098-01-01', veh, 'X', '', ua from _r $$, '23514', null, 'comentario vacio');
-select throws_ok($$ insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
-  select tj, '2098-01-01', veh, 'X', repeat('a', 301), ua from _r $$, '23514', null, 'comentario largo');
-select throws_ok($$ insert into mantenimiento_vehiculo (sucursal_id, fecha, vehiculo_id, comentario, capturo_usuario_id)
-  select tj, '2098-01-01', veh, 'Y', ua from _r $$, '23514', null, 'mantenimiento sin quien');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, nombre, comentario)
+  select 'portal', tj, '2098-01-01', veh, 'X', 'Y' from _r $$, '23514', null, 'nombre sin quien capturo');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
+  select 'portal', tj, '2098-01-01', veh, 'X', '', ua from _r $$, '23514', null, 'comentario vacio');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, nombre, comentario, capturo_usuario_id)
+  select 'portal', tj, '2098-01-01', veh, 'X', repeat('a', 501), ua from _r $$, '23514', null, 'comentario largo');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, comentario, capturo_usuario_id)
+  select 'portal', tj, '2098-01-01', veh, 'Y', ua from _r $$, '23514', null, 'mantenimiento sin quien');
+
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, nombre, comentario)
+  select 'app', tj, '2098-01-01', veh, 'X', 'Y' from _r $$, '23514', null, 'la app no manda nombre a mano');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, vendedor_id, comentario)
+  select 'otro', tj, '2098-01-01', veh, ven, 'Y' from _r $$, '23514', null, 'origen desconocido');
+select throws_ok($$ insert into mantenimiento_vehiculo (origen, sucursal_id, fecha, vehiculo_id, vendedor_id, comentario, capturo_usuario_id)
+  select 'app', tj, '2098-01-01', veh, ven, 'Y', ua from _r $$, '23514', null, 'la app no lleva quien capturo');
 
 select * from finish();
 rollback;

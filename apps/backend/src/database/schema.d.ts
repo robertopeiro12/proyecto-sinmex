@@ -259,6 +259,8 @@ export interface MantenimientoVehiculo {
   fecha: Timestamp;
   id: Generated<string>;
   nombre: string | null;
+  origen: string;
+  registrado_en: Generated<Timestamp>;
   sucursal_id: string;
   updated_at: Generated<Timestamp>;
   vehiculo_id: string;

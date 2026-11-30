@@ -13,7 +13,7 @@ import {
 } from '../produccion/reglas-comunes';
 
 export const MAX_NOMBRE_QUIEN = 80;
-export const MAX_COMENTARIO_MANTENIMIENTO = 300;
+export const MAX_COMENTARIO_MANTENIMIENTO = 500;
 /** Tope de captura; la columna es `numeric(10,1)`. */
 export const MAX_KM = 9_999_999.9;
 
