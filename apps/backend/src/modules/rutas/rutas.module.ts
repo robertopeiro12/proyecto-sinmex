@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CortesVendedorRepository } from './cortes-vendedor.repository';
 import { CortesVendedorService } from './cortes-vendedor.service';
+import { MantenimientosVehiculoRepository } from './mantenimientos-vehiculo.repository';
+import { MantenimientosVehiculoService } from './mantenimientos-vehiculo.service';
 import { JornadasRepository } from './jornadas.repository';
 import { JornadasService } from './jornadas.service';
 import { MotivosVisitaController } from './motivos-visita.controller';
@@ -79,6 +81,8 @@ import { VisitasService } from './visitas.service';
     CortesVendedorRepository,
     ProcesosVehiculosService,
     ProcesosVehiculosRepository,
+    MantenimientosVehiculoService,
+    MantenimientosVehiculoRepository,
   ],
   // Operacion -> Procesos: `NotasRutaRepository` es la unica regla de "nota con
   // saldo"; el resumen del cliente (`inventario/`) la reutiliza.
@@ -89,6 +93,7 @@ import { VisitasService } from './visitas.service';
     VisitasService,
     NotasNoCobradasService,
     CortesVendedorService,
+    MantenimientosVehiculoService,
   ],
 })
 export class RutasModule {}
