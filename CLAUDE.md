@@ -191,7 +191,7 @@ usuario con sesion pasa.
   - **Una clave nueva en una migración va en un grupo o en `CLAVES_ESCONDIDAS`**: una prueba que lee las migraciones falla si no. Escondidas:
     las 4 de Finanzas y las 4 que no abren nada (`almacen_general`, `almacen_sucursal`, `merma` y `prospecto` `.gestionar`).
   - `components/permisos/lista-permisos.tsx` la usan Perfiles y Permisos (un perfil a la vez, guarda al palomear, en orden) y el formulario de usuario
-    ("Distinto a su perfil"). Grupo a medias = casilla indeterminada "Parcial"; picarla prende todas. Servidor: `PUT /perfiles/:id/permisos`
+    ("Distinto a su perfil"). Si un guardado falla se vuelve a lo confirmado por el servidor. Grupo a medias = casilla indeterminada "Parcial"; picarla prende todas. Servidor: `PUT /perfiles/:id/permisos`
     `{ claves, habilitado }` (204, todo o nada). Spec: `docs/superpowers/specs/2026-11-30-permisos-agrupados-design.md`.
 
 **Sincronización de la tablet (T-07) — el contrato está documentado, léelo antes de tocarlo:**

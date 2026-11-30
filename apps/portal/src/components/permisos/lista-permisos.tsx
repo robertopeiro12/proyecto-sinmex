@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { estadoDe, type EstadoPermiso, type PermisoAgrupado, type SeccionPermisos } from "@/lib/permisos-agrupados";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +70,7 @@ function Renglon({
   onCambiar: (claves: string[], habilitado: boolean) => void;
 }) {
   const estado = estadoDe(permiso, tiene);
+  const detalle = useId();
   const casilla = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (casilla.current) casilla.current.indeterminate = estado === "parcial";
@@ -88,6 +89,7 @@ function Renglon({
           ref={casilla}
           type="checkbox"
           aria-label={permiso.nombre}
+          aria-describedby={detalle}
           checked={estado === "si"}
           disabled={disabled}
           // A medias: picarla prende todas.
@@ -98,9 +100,12 @@ function Renglon({
           <span className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
             {permiso.nombre}
             {estado === "parcial" && <span className="text-xs font-normal text-warning">Parcial</span>}
-            {distinto && <span className="text-xs font-normal text-info">Distinto a su perfil</span>}
+            {distinto && <span aria-hidden className="text-xs font-normal text-info">Distinto a su perfil</span>}
           </span>
-          {permiso.explicacion && <span className="text-xs leading-snug text-muted-foreground">{permiso.explicacion}</span>}
+          <span id={detalle} className="text-xs leading-snug text-muted-foreground">
+            {permiso.explicacion}
+            {distinto && <span className="sr-only"> Distinto a su perfil.</span>}
+          </span>
         </span>
       </label>
     </li>

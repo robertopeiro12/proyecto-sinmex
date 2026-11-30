@@ -47,11 +47,17 @@ function Perfiles() {
   const { confirmar, ventana } = useConfirmar();
   // Los guardados van uno por uno: prender y apagar rápido no puede llegar al revés.
   const cola = useRef<Promise<unknown>>(Promise.resolve());
+  // Lo que el servidor confirmó de cada perfil: si un guardado falla, al vaciarse la cola se vuelve a esto.
+  const confirmados = useRef(new Map<string, string[]>());
+  const enCurso = useRef(0);
+  const huboFalla = useRef(false);
 
   const cargar = useCallback(
     () =>
-      obtenerPerfiles().then(
+      // Después de lo que se esté guardando: una foto de antes pisaría lo recién palomeado.
+      cola.current.then(obtenerPerfiles).then(
         (d) => {
+          confirmados.current = new Map(d.perfiles.map((p) => [p.id, p.permisos]));
           setDatos(d);
           setError(null);
         },
@@ -65,7 +71,8 @@ function Perfiles() {
 
   const secciones = useMemo(() => (datos ? seccionesDe(datos.permisos) : []), [datos]);
 
-  if (error) {
+  // Con la lista ya a la vista, una recarga que falla no la quita (sale el aviso arriba).
+  if (error && !datos) {
     return (
       <Pantalla>
         <EncabezadoPantalla titulo={TITULO} descripcion={DESCRIPCION} />
@@ -83,18 +90,29 @@ function Perfiles() {
   }
 
   async function alCambiar(p: Perfil, claves: string[], habilitado: boolean) {
-    // Solo las que cambian: si falla, se regresan esas y no otras.
+    // Solo las que cambian.
     const cambian = claves.filter((c) => p.permisos.includes(c) !== habilitado);
     if (cambian.length === 0) return;
     setErrorGuardar(null);
     cambiarEn(p.id, cambian, habilitado);
+    enCurso.current++;
     const guardado = cola.current.then(() => asignarPermisos(p.id, cambian, habilitado));
     cola.current = guardado.catch(() => {});
     try {
       await guardado;
+      confirmados.current.set(p.id, aplicar(confirmados.current.get(p.id) ?? [], cambian, habilitado));
     } catch (err) {
-      cambiarEn(p.id, cambian, !habilitado);
-      setErrorGuardar(mensajeDe(err, `No se pudo guardar el cambio de ${p.nombre}.`));
+      huboFalla.current = true;
+      setErrorGuardar(`${p.nombre}: ${mensajeDe(err, "no se pudo guardar el cambio.")}`);
+    } finally {
+      enCurso.current--;
+      if (enCurso.current === 0 && huboFalla.current) {
+        // No se invierte cada falla (con varias seguidas quedaría al revés): se vuelve a lo confirmado
+        // y se pregunta al servidor, por si guardó y solo se perdió la respuesta.
+        huboFalla.current = false;
+        setDatos((d) => d && { ...d, perfiles: d.perfiles.map((x) => ({ ...x, permisos: confirmados.current.get(x.id) ?? x.permisos })) });
+        void cargar();
+      }
     }
   }
 
@@ -164,6 +182,7 @@ function Perfiles() {
                 </div>
               )}
             </div>
+            {error && <Aviso tono="error">{error}</Aviso>}
             {errorGuardar && <Aviso tono="error">{errorGuardar}</Aviso>}
             <ListaPermisos
               key={perfil.id}

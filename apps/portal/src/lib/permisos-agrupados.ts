@@ -34,7 +34,7 @@ export const SECCIONES_PERMISOS: readonly SeccionPermisos[] = [
       {
         id: "corregir-ventas",
         nombre: "Corregir y eliminar ventas y cobros",
-        explicacion: "Editar o eliminar una venta, y pedir que se elimine un cobro.",
+        explicacion: "Editar o eliminar una venta, marcarla como cuenta perdida y pedir que se elimine un cobro.",
         claves: ["venta.editar_eliminar", "cobranza.editar_eliminar"],
       },
       {
@@ -84,20 +84,20 @@ export const SECCIONES_PERMISOS: readonly SeccionPermisos[] = [
       },
       {
         id: "corte",
-        nombre: "Corte e Inventario por vendedor",
-        explicacion: "Contar lo que regresa cada vendedor y ver lo que cargó, vendió y le faltó.",
-        claves: ["retorno.gestionar", "inventario.ver"],
+        nombre: "Corte de mercancía",
+        explicacion: "Contar lo que regresa cada vendedor y ver lo que le faltó.",
+        claves: ["retorno.gestionar"],
       },
       {
         id: "ver-inventarios",
-        nombre: "Ver inventarios de producto terminado",
-        explicacion: "Inventario de PT con Recargas, con Ventas e Información de Producción.",
-        claves: ["inventario_pt.ver", "inventario_pt_recargas.ver", "informacion_produccion.ver"],
+        nombre: "Ver inventarios",
+        explicacion: "Inventario por vendedor, de PT con Recargas, de PT con Ventas e Información de Producción.",
+        claves: ["inventario.ver", "inventario_pt.ver", "inventario_pt_recargas.ver", "informacion_produccion.ver"],
       },
       {
         id: "ajustar-inventario",
         nombre: "Ajustar inventario",
-        explicacion: "Corregir el inventario después de un conteo físico.",
+        explicacion: "Corregir el inventario después de un conteo físico. Necesita también Ver inventarios.",
         claves: ["inventario_pt.ajustar"],
       },
     ],

@@ -251,7 +251,7 @@ describe("PantallaUsuarios", () => {
     expect(screen.getByRole("checkbox", { name: "Vendedores y vehículos" })).toBeChecked();
 
     // Vendedores no lo da su perfil: se dice.
-    expect(screen.getAllByText("Distinto a su perfil")).toHaveLength(1);
+    expect(screen.getAllByText("Distinto a su perfil.")).toHaveLength(1);
 
     // El campo de contrasena existe pero se deja vacio -- no debe viajar.
     const campoContrasena = screen.getByLabelText(

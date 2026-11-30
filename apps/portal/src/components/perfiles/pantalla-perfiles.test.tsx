@@ -75,8 +75,8 @@ describe("Perfiles y Permisos", () => {
     const u = await abrir();
     asignar.mockRejectedValueOnce(new ErrorApi("x", 500, "Se cayó"));
     await u.click(casilla("Autorizar peticiones"));
-    expect(await screen.findByText("Se cayó")).toBeInTheDocument();
-    expect(casilla("Autorizar peticiones")).not.toBeChecked();
+    expect(await screen.findByText("Almacenista: Se cayó")).toBeInTheDocument();
+    await waitFor(() => expect(casilla("Autorizar peticiones")).not.toBeChecked());
 
     let soltar: () => void = () => {};
     asignar.mockReturnValueOnce(new Promise((r) => (soltar = () => r())));
@@ -85,6 +85,20 @@ describe("Perfiles y Permisos", () => {
     expect(asignar).toHaveBeenCalledTimes(2);
     soltar();
     await waitFor(() => expect(asignar).toHaveBeenLastCalledWith("alm", ["peticiones.gestionar"], false));
+  });
+
+  it("dos fallas seguidas terminan en lo que tiene el servidor, aunque tampoco cargue", async () => {
+    const u = await abrir();
+    asignar.mockRejectedValue(new ErrorApi("x", 500, "Sin red"));
+    vi.mocked(lib.obtenerPerfiles).mockRejectedValue(new Error("Sin red"));
+    // Reportes está prendido en el servidor: apagar y prender fallan los dos.
+    await u.click(casilla("Reportes"));
+    await u.click(casilla("Reportes"));
+    await u.click(casilla("Autorizar peticiones"));
+    await waitFor(() => expect(asignar).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(casilla("Autorizar peticiones")).not.toBeChecked());
+    expect(casilla("Reportes")).toBeChecked();
+    expect(await screen.findByText("No se pudieron cargar los perfiles.")).toBeInTheDocument();
   });
 
   it("el maestro tiene todo y no se cambia; elegir otro perfil enseña lo suyo", async () => {
