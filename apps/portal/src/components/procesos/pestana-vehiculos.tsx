@@ -411,7 +411,7 @@ function CapturaVehiculo({
           <label htmlFor={id("vehiculo")} className={ETIQUETA}>
             Vehículo
           </label>
-          <Lista id={id("vehiculo")} value={vehiculo} onChange={(e) => setVehiculo(e.target.value)} disabled={guardando} className="w-56">
+          <Lista id={id("vehiculo")} value={vehiculo} onChange={(e) => setVehiculo(e.target.value)} disabled={guardando} className="w-48">
             <option value="">Elige uno…</option>
             {opcionesVehiculo.map((v) => (
               <option key={v.id} value={v.id}>
@@ -424,7 +424,7 @@ function CapturaVehiculo({
           <label htmlFor={id("quien")} className={ETIQUETA}>
             Quién
           </label>
-          <Lista id={id("quien")} value={quien} onChange={(e) => setQuien(e.target.value)} disabled={guardando} className="w-44">
+          <Lista id={id("quien")} value={quien} onChange={(e) => setQuien(e.target.value)} disabled={guardando} className="w-40">
             <option value="">Elige uno…</option>
             {opcionesVendedor.length > 0 && (
               <optgroup label="Vendedores">

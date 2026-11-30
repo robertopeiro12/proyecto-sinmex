@@ -25,7 +25,7 @@ import { PestanaVehiculos } from "./pestana-vehiculos";
 import { PestanaVentas } from "./pestana-ventas";
 
 const TITULO = "Procesos";
-const DESCRIPCION = "Lo que administración captura de cada cliente: ventas, notas, merma, cambios, consumos y promoción; y el kilometraje y mantenimiento de los vehículos.";
+const DESCRIPCION = "Lo que captura administración, de cada cliente y de los vehículos.";
 
 /** Las pestañas de Procesos PR B, antes de los tipos de PR A. `null` = basta la sesión (D5). */
 const PESTANAS_VENTAS: { valor: string; etiqueta: string; permiso: string | null }[] = [

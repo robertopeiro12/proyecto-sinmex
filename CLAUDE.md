@@ -1128,6 +1128,26 @@ usuario con sesion pasa.
     (`coalesce`; 0 se respeta). Los clientes que ya existían no se tocaron.
   - **Nube**: `20261203120000_proceso_motivo_merma.sql` se sube a `sinmex dev` después del merge, con el protocolo de push
     (pre-flight: nada que contar). **Backend y portal juntos** (un portal viejo no manda la causa y recibe 400).
+- **Procesos: Kilometraje y Mantenimiento de Vehículos (pieza 2, PR B, 2026-11-30).** Spec:
+  `docs/superpowers/specs/2026-11-30-procesos-vehiculos-design.md`. Dos pestañas al final de Procesos (sin cliente; captura arriba y
+  lista del día abajo) y el grupo **Vehículos** en Reportes (ya son **16 reportes en 5 pestañas**).
+  - **Tablas** `kilometraje_oficina` y `mantenimiento_vehiculo`: "Quién" es un vendedor **o** un nombre escrito a mano, uno y solo uno
+    (check). Aparte de `jornada` a propósito: no entran al corte, Dashboard ni Flujo diario. `mantenimiento_vehiculo.capturo_usuario_id`
+    nulo = lo subió la app (lleva vendedor); Procesos solo lista y corrige lo del portal.
+  - **Backend** `modules/rutas/procesos-vehiculos.*` (`/procesos/kilometraje`, `/ultimo`, `/procesos/mantenimiento`), permisos
+    `proceso.kilometraje` y `proceso.mantenimiento`. Alcance como Procesos.
+  - **Km inicial ≥ último km final** del vehículo (app + portal, vivos, fecha ≤ la del registro; del mismo día el km más alto; al
+    corregir, del mismo día solo lo capturado antes que él), con la fila del vehículo bloqueada. No se compara con registros
+    posteriores. Un km mal capturado muy alto en la app traba al vehículo en el portal (riesgo aceptado; no hay dónde corregirlo).
+  - **"Otro nombre…"** en Quién: si coincide con un vendedor o nombre conocido (sin mayúsculas ni espacios de más) se guarda ese.
+  - **Reportes** `kilometraje` (Resumido / Detallado) y `mantenimiento-vehiculos` (`reportes-vehiculos.repository.ts`,
+    `reglas-reportes-vehiculos.ts`; km en décimas). Resumido: vehículos **con registros** en el rango; inicial = primer registro si es de
+    `desde`, si no el último final anterior; días = `hasta − desde` (9 al 15 = 6; un solo día se divide entre 1); no filtra por
+    usuario. Filtro Usuario = `v:<uuid>` o `n:<nombre>` (estado `quien`, aparte de `persona`). `filtrosActivos` decide qué filtros
+    lleva el Resumido.
+  - La pantalla de T-50 se borró; su dirección redirige. `GET /reportes/kilometraje` (T-50) se quedó sin pantalla.
+  - **Nube**: `20261204120000_procesos_vehiculos.sql` se sube a `sinmex dev` después del merge, con el protocolo de push (tablas nuevas y
+    dos permisos: nada que contar). **Backend y portal juntos.** La app (Mario): menú, subir el mantenimiento y bajar el último km.
 - **Procesos (PR B): Ventas y Notas.** Procesos absorbe *Registrar venta*, *Ventas*, *Facturas* y *Cobranza*, que **salieron
   del menú** (las reglas de T-17/T-19/T-21/T-34 no cambian: mismos endpoints). Sin migración. Spec:
   `docs/superpowers/specs/2026-11-25-procesos-ventas-notas-design.md` (boceto `img/2026-11-25-procesos-boceto-notas.png` con la
@@ -1277,7 +1297,7 @@ usuario con sesion pasa.
     `definicionExcel*` de cada `lib/`. `uuid` de `exceljs` va forzado a `^11.1.1` con `overrides` en el `package.json`
     raíz (aviso de seguridad heredado).
   - **Reportes fijos (2026-11-29, Módulo de Información del tío).** *Información → Reportes* (`/informacion/reportes`,
-    `components/reportes/pantalla-reportes.tsx`): **14 reportes en 4 pestañas** (Ventas · Cobranza · Producto · Clientes)
+    `components/reportes/pantalla-reportes.tsx`): **16 reportes en 5 pestañas** (Ventas · Cobranza · Producto · Clientes · Vehículos)
     con selector; el elegido va en `?reporte=` (desconocido = Ventas en General). Spec:
     `docs/superpowers/specs/2026-11-28-reportes-fijos-design.md` (G1–G8). Solo lectura, sin migración.
     - **Endpoints** `GET /reportes/informacion/<reporte>` + `/opciones` (`estadisticas/reportes-informacion.controller.ts`,
@@ -1307,8 +1327,7 @@ usuario con sesion pasa.
       Con Todas, columna Sucursal. Las de renglón suelto dicen "Fecha Registro" (como el tío); Prospectos y Clientes sin
       renglón de total ni conteo. Cobranza (14 columnas) se recorre dentro de su caja. Excel plano con Sucursal
       (`lib/reportes-informacion-excel.ts`); tipos duplicados en `lib/reportes-informacion.ts`: si cambias uno, cambia el otro.
-    - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Kilometraje y Clientes nuevos
-      (`/informacion/reportes/kilometraje`, `/clientes-nuevos`) siguen sin enlace hasta la pieza 2.
+    - ***Operación → Cuentas por Cobrar* salió del menú** (`oculto: true`; la página se queda). Clientes nuevos (`/clientes-nuevos`) sigue sin enlace.
   - **Flujo diario y Dashboard (2026-11-09; reemplazan a la pantalla del Reporte de Ventas de T-49).** Spec:
     `docs/superpowers/specs/2026-11-09-dashboard-flujo-diario-design.md`. Backend en `modules/estadisticas/`
     (`flujo-diario.*`, `dashboard.*`, `detalle.repository.ts`; reglas puras en `reglas-flujo-diario.ts` y

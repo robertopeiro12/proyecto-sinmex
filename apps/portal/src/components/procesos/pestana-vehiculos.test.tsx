@@ -164,7 +164,7 @@ describe("Procesos › Kilometraje", () => {
   });
 
   it("el 400 del servidor se enseña y lo escrito se queda", async () => {
-    vi.mocked(lib.guardarKilometraje).mockRejectedValue(new ErrorApi("El último kilometraje de Isuzu es 1,200", 400));
+    vi.mocked(lib.guardarKilometraje).mockRejectedValue(new ErrorApi("x", 400, "El último kilometraje de Isuzu es 1,200"));
     const user = await abrir("kilometraje");
     await within(screen.getByLabelText("Vehículo")).findByRole("option", { name: "Isuzu" });
     await user.selectOptions(screen.getByLabelText("Vehículo"), "isuzu");
