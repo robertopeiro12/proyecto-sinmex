@@ -39,7 +39,7 @@ function Productos({ lineas }: { lineas: LineaProceso[] }) {
 }
 
 const TITULO_QUIEN: Record<TipoProceso, string> = {
-  merma: "Registró",
+  merma: "Quién",
   cambio: "Quién",
   consumo: "Quién",
   promocion: "Quién",
@@ -51,7 +51,7 @@ export const ACCION = "rounded px-0.5 text-muted-foreground outline-none hover:t
 
 /**
  * La lista del día de una pestaña de Procesos (D1, boceto 2), debajo de la captura: Hora ·
- * Registró/Quién/Vendedor · Recibido / Entregado o Productos · Capturó · Editar ·
+ * Quién/Vendedor · Recibido / Entregado o Productos · Capturó · Editar ·
  * Eliminar. Todo en texto normal (sin pastillas): "Mermas de hoy".
  */
 export function ListaProcesos({

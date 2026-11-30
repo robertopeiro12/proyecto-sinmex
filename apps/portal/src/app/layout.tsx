@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Geist_Mono, Public_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Public_Sans } from "next/font/google";
 import "./globals.css";
 
 // UI Etapa 1 (spec §2.1): Public Sans para todo el texto (cifras de ancho fijo con
 // `tabular-nums`) y Bricolage Grotesque solo para el titulo de la pantalla y el nombre
-// de la sucursal. La mono se queda donde ya se usaba (folios).
+// de la sucursal. Nada mas: folios, placas y claves van en Public Sans (Roberto, 2026-11-30).
 const publicSans = Public_Sans({
   variable: "--font-public-sans",
   subsets: ["latin"],
@@ -12,11 +12,6 @@ const publicSans = Public_Sans({
 
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -34,7 +29,7 @@ export default function RootLayout({
   return (
     // Las variables de la fuente van en <html>: globals.css aplica `font-sans` ahi, y
     // definidas en <body> no las veia, asi que todo el portal caia en Times.
-    <html lang="es" className={`${publicSans.variable} ${bricolage.variable} ${geistMono.variable}`}>
+    <html lang="es" className={`${publicSans.variable} ${bricolage.variable}`}>
       <body className="antialiased">
         {children}
       </body>

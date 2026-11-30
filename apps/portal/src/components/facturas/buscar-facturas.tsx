@@ -251,7 +251,7 @@ function TarjetaFactura({
                 <Td>
                   <Fecha valor={v.fecha} />
                 </Td>
-                <Td className="font-mono">{v.folio}</Td>
+                <Td>{v.folio}</Td>
                 <TdMonto centavos={v.montoCentavos} />
               </tr>
             ))}

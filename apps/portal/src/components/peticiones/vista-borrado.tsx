@@ -27,7 +27,7 @@ export function VistaBorradoPago({ vista }: { vista: VistaBorrado }) {
             <tbody>
               {vista.notas.map((n) => (
                 <tr key={n.notaId}>
-                  <Td className="font-mono">{n.folio}</Td>
+                  <Td>{n.folio}</Td>
                   <TdMonto centavos={n.delPagoCentavos} />
                   <TdMonto centavos={n.saldoAntesCentavos} />
                   <TdMonto centavos={n.saldoDespuesCentavos} className="font-semibold" />

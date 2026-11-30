@@ -7,8 +7,6 @@ import { useConfirmar } from "@/components/ui/confirmar";
 import { Entrada, Lista } from "@/components/ui/campo";
 import { SelectorSegmentado } from "@/components/ui/selector-segmentado";
 import { mensajeDe } from "@/lib/api";
-import { diaAnterior } from "@/lib/fechas";
-import { diaEscrito } from "@/lib/formato";
 import {
   crearProceso,
   cuadre,
@@ -27,12 +25,13 @@ import type { MotivoMerma } from "@/lib/motivos-merma";
 import type { Vendedor } from "@/lib/vendedores";
 import { cn } from "@/lib/utils";
 import { CajaProductos, piezasValidas, type OpcionPresentacion, type RenglonCaja } from "./caja-productos";
+import { CajaCaptura, FilaDia } from "./piezas-captura";
 
 /** Valor del desplegable "¿Quién?" para Administración: viaja como `vendedorId: null`. */
 export const QUIEN_OFICINA = "oficina";
 
 const ETIQUETA_QUIEN: Record<TipoProceso, string> = {
-  merma: "Registró",
+  merma: "Quién",
   cambio: "Quién",
   consumo: "Quién",
   promocion: "Quién",
@@ -293,123 +292,110 @@ export function CapturaProceso({
   const diaId = `dia-${tipo}`;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        {tipo === "merma" && (
-          <SelectorSegmentado
-            etiqueta="Merma de"
-            resaltado
-            valor={mermaDe}
-            onCambio={(m) => void cambiarMermaDe(m)}
-            opciones={[
-              { valor: "cliente", texto: "De cliente" },
-              { valor: "almacen", texto: "De almacén" },
-            ]}
-          />
-        )}
-        {/* El día como en las demás pantallas (Registro de Operación): campo + atajos Hoy · Ayer. */}
-        <div className="flex items-center gap-2">
-          <label htmlFor={diaId} className="text-sm text-muted-foreground">
-            Día
-          </label>
-          <Entrada id={diaId} type="date" required max={hoy} value={fecha} onChange={(e) => void cambiarFecha(e.target.value)} className="w-40" />
-          <div role="group" aria-label="Atajos de día" className="flex items-center gap-0.5">
-            <Button type="button" variant="ghost" size="sm" onClick={() => void cambiarFecha(hoy)}>
-              Hoy
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void cambiarFecha(diaAnterior(hoy))}>
-              Ayer
-            </Button>
-          </div>
-          <span className="text-sm text-muted-foreground">{diaEscrito(fecha, hoy)}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={quienId} className="text-sm text-muted-foreground">
-            {ETIQUETA_QUIEN[tipo]}
-          </label>
-          <Lista id={quienId} value={quien} onChange={(e) => void cambiarQuien(e.target.value)} className="w-40">
-            {tipo === "descuento" ? <option value="">Elige un vendedor…</option> : <option value={QUIEN_OFICINA}>Administración</option>}
-            {opcionesQuien.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.nombre}
-              </option>
-            ))}
-          </Lista>
-        </div>
-        {tipo === "merma" && (
+    <>
+      <FilaDia id={diaId} fecha={fecha} hoy={hoy} onFecha={(d) => void cambiarFecha(d)} />
+      <CajaCaptura titulo={`${editando ? "Corregir" : "Registrar"} ${info.singular}`}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {tipo === "merma" && (
+            <SelectorSegmentado
+              etiqueta="Merma de"
+              resaltado
+              valor={mermaDe}
+              onCambio={(m) => void cambiarMermaDe(m)}
+              opciones={[
+                { valor: "cliente", texto: "De cliente" },
+                { valor: "almacen", texto: "De almacén" },
+              ]}
+            />
+          )}
           <div className="flex items-center gap-2">
-            <label htmlFor="causa-merma" className="text-sm text-muted-foreground">
-              Causa
+            <label htmlFor={quienId} className="text-sm text-muted-foreground">
+              {ETIQUETA_QUIEN[tipo]}
             </label>
-            <Lista id="causa-merma" value={motivo} onChange={(e) => setMotivoElegido(e.target.value)} disabled={guardando} className="w-64">
-              <option value="">Elige una…</option>
-              {opcionesMotivo.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.nombre}
+            <Lista id={quienId} value={quien} onChange={(e) => void cambiarQuien(e.target.value)} className="w-40">
+              {tipo === "descuento" ? <option value="">Elige un vendedor…</option> : <option value={QUIEN_OFICINA}>Administración</option>}
+              {opcionesQuien.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.nombre}
                 </option>
               ))}
             </Lista>
           </div>
-        )}
-      </div>
-
-      {avisoQuien && <Aviso tono="informacion">{avisoQuien}</Aviso>}
-
-      {editando && (
-        <Aviso tono="informacion">
-          {`Corrigiendo el registro de las ${editando.hora}${editando.cliente ? ` de ${editando.cliente.nombre}` : ""}.`}
-        </Aviso>
-      )}
-
-      {sinCliente ? (
-        <p className="rounded-[10px] border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Elige un cliente arriba.</p>
-      ) : (
-        <>
-          {avisoPrecarga && <Aviso tono="advertencia">{avisoPrecarga}</Aviso>}
-          {dosCajas ? (
-            <div className="grid grid-cols-2 items-start gap-6">
-              <CajaProductos titulo={titulos.recibido!} renglones={recibido} opciones={opciones} onCambio={setRecibido} disabled={guardando} />
-              <CajaProductos titulo={titulos.entregado!} renglones={entregado} opciones={opciones} onCambio={setEntregado} disabled={guardando} />
-            </div>
-          ) : titulos.recibido ? (
-            <div className="max-w-xl">
-              <CajaProductos titulo={titulos.recibido} renglones={recibido} opciones={opciones} onCambio={setRecibido} disabled={guardando} />
-            </div>
-          ) : (
-            <div className="max-w-xl">
-              <CajaProductos titulo={titulos.entregado!} renglones={entregado} opciones={opciones} onCambio={setEntregado} disabled={guardando || precargando} />
+          {tipo === "merma" && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="causa-merma" className="text-sm text-muted-foreground">
+                Causa
+              </label>
+              <Lista id="causa-merma" value={motivo} onChange={(e) => setMotivoElegido(e.target.value)} disabled={guardando} className="w-64">
+                <option value="">Elige una…</option>
+                {opcionesMotivo.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nombre}
+                  </option>
+                ))}
+              </Lista>
             </div>
           )}
+        </div>
 
-          {hayMalEscritas && <Aviso tono="error">Las piezas son números enteros de 1 a 100000.</Aviso>}
-          {error && <Aviso tono="error">{error}</Aviso>}
+        {avisoQuien && <Aviso tono="informacion">{avisoQuien}</Aviso>}
 
-          <div className="flex items-center gap-4">
-            <Entrada
-              aria-label="Comentario"
-              placeholder="Comentario (opcional)"
-              maxLength={MAX_COMENTARIO_PROCESO}
-              value={comentario}
-              onChange={(e) => setComentario(e.target.value)}
-              className="h-10 min-w-0 flex-1"
-            />
-            {dosCajas && barra.recibido + barra.entregado > 0 && (
-              <p role="status" className={cn("shrink-0 text-sm font-semibold whitespace-nowrap", barra.cuadra ? "text-success" : "text-warning")}>
-                {barra.texto}
-              </p>
+        {editando && (
+          <Aviso tono="informacion">
+            {`Corrigiendo el registro de las ${editando.hora}${editando.cliente ? ` de ${editando.cliente.nombre}` : ""}.`}
+          </Aviso>
+        )}
+
+        {sinCliente ? (
+          <p className="rounded-[10px] border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">Elige un cliente arriba.</p>
+        ) : (
+          <>
+            {avisoPrecarga && <Aviso tono="advertencia">{avisoPrecarga}</Aviso>}
+            {dosCajas ? (
+              <div className="grid grid-cols-2 items-start gap-6">
+                <CajaProductos titulo={titulos.recibido!} renglones={recibido} opciones={opciones} onCambio={setRecibido} disabled={guardando} />
+                <CajaProductos titulo={titulos.entregado!} renglones={entregado} opciones={opciones} onCambio={setEntregado} disabled={guardando} />
+              </div>
+            ) : titulos.recibido ? (
+              <div className="max-w-xl">
+                <CajaProductos titulo={titulos.recibido} renglones={recibido} opciones={opciones} onCambio={setRecibido} disabled={guardando} />
+              </div>
+            ) : (
+              <div className="max-w-xl">
+                <CajaProductos titulo={titulos.entregado!} renglones={entregado} opciones={opciones} onCambio={setEntregado} disabled={guardando || precargando} />
+              </div>
             )}
-            {editando && (
-              <Button type="button" variant="outline" className="h-10 px-4" onClick={onCancelar} disabled={guardando}>
-                Cancelar
+
+            {hayMalEscritas && <Aviso tono="error">Las piezas son números enteros de 1 a 100000.</Aviso>}
+            {error && <Aviso tono="error">{error}</Aviso>}
+
+            <div className="flex items-center gap-4">
+              <Entrada
+                aria-label="Comentario"
+                placeholder="Comentario (opcional)"
+                maxLength={MAX_COMENTARIO_PROCESO}
+                value={comentario}
+                onChange={(e) => setComentario(e.target.value)}
+                className="h-10 min-w-0 flex-1"
+              />
+              {dosCajas && barra.recibido + barra.entregado > 0 && (
+                <p role="status" className={cn("shrink-0 text-sm font-semibold whitespace-nowrap", barra.cuadra ? "text-success" : "text-warning")}>
+                  {barra.texto}
+                </p>
+              )}
+              {editando && (
+                <Button type="button" variant="outline" className="h-10 px-4" onClick={onCancelar} disabled={guardando}>
+                  Cancelar
+                </Button>
+              )}
+              <Button type="button" className="h-10 px-5 font-semibold" disabled={!puedeGuardar} onClick={() => void guardar()}>
+                {guardando ? "Guardando…" : editando ? "Guardar cambios" : info.guardar}
               </Button>
-            )}
-            <Button type="button" className="h-10 px-5 font-semibold" disabled={!puedeGuardar} onClick={() => void guardar()}>
-              {guardando ? "Guardando…" : editando ? "Guardar cambios" : info.guardar}
-            </Button>
-          </div>
-        </>
-      )}
-      {ventana}
-    </div>
+            </div>
+          </>
+        )}
+        {ventana}
+      </CajaCaptura>
+    </>
   );
 }

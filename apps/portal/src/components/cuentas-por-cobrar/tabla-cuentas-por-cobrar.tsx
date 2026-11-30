@@ -91,7 +91,7 @@ export function TablaCuentasPorCobrar({
                                 <Td>
                                   <Fecha valor={n.fecha} />
                                 </Td>
-                                <Td className="font-mono">{n.folio}</Td>
+                                <Td>{n.folio}</Td>
                                 <TdMonto centavos={n.montoCentavos} />
                                 <TdMonto centavos={n.abonadoCentavos} />
                                 <TdMonto centavos={n.saldoCentavos} className="font-semibold" />

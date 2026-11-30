@@ -183,7 +183,6 @@ export function PantallaClientes({
               {
                 encabezado: "Sucursal",
                 celda: (c) => c.sucursalCodigo,
-                className: "font-mono",
               },
             ]}
             acciones={

@@ -1153,7 +1153,10 @@ usuario con sesion pasa.
   - **El buscador de cliente solo sale donde aplica** (Ventas, Notas, Merma de cliente, Cambios, Promoción); en Merma de almacén,
     Consumos, Descuentos, Kilometraje y Mantenimiento se esconde. El cliente elegido se conserva al volver.
   - **Merma**: "De cliente | De almacén"; la lista del día enseña solo lo del lado elegido (almacén: sin columnas Cliente ni
-    Entregado). "Recogió" ahora dice **"Registró"**.
+    Entregado). "Recogió" ahora dice **"Quién"** (de quién es la camioneta donde cuenta; "Capturó" es quien lo tecleó).
+  - **El día va en su propio renglón** (`FilaDia`) y la captura dentro de una caja con título, "Registrar merma" / "Corregir merma"
+    (`CajaCaptura`, los dos en `procesos/piezas-captura.tsx`), en todas las pestañas con captura, Ventas incluida.
+  - **Una sola letra** en el portal: Public Sans; Bricolage solo en títulos. Sin letra mono (folios, placas y claves incluidos).
   - **El # de nota salió del portal** (el tío): no se captura, no es columna ni se busca (Notas busca solo por folio). Las columnas y
     el API siguen; una venta que ya lo trae lo conserva al editarla y solo lo muestra en su detalle. La app ya lo mandaba vacío.
   - Catálogo → Clientes se llama **Clientes/Prospectos**.

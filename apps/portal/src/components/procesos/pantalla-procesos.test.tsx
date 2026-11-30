@@ -388,7 +388,7 @@ describe("PantallaProcesos", () => {
     await waitFor(() =>
       expect(procesosLib.listarProcesos).toHaveBeenLastCalledWith({ tipo: "merma", fecha: HOY, sucursal: "TJ", cliente: "c1" }),
     );
-    await u.selectOptions(screen.getByLabelText("Registró"), "Ricardo");
+    await u.selectOptions(screen.getByLabelText("Quién"), "Ricardo");
     expect(screen.queryByRole("option", { name: "Baja" })).toBeNull();
     await agregar(u, "Recibí dañado", "horch", "Horchata 500 ml", "5");
     await agregar(u, "Le entregué", "jam", "Jamaica 500 ml", "3");
@@ -535,7 +535,7 @@ describe("PantallaProcesos", () => {
     render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
     await elegirCliente(u, "maris", /Mariscos Bucanero/);
     expect(await screen.findByRole("heading", { name: "Mermas de hoy" })).toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Registró", "Recibido", "Entregado", "Causa", "Capturó", "Acciones"]);
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Quién", "Recibido", "Entregado", "Causa", "Capturó", "Acciones"]);
     const fila = within(await screen.findByRole("row", { name: /08:15/ }));
     expect(fila.getByText("Horchata 500 ml × 5")).toBeInTheDocument();
     expect(fila.getByText("Jamaica 500 ml × 5")).toBeInTheDocument();
@@ -546,7 +546,7 @@ describe("PantallaProcesos", () => {
     expect(screen.getByRole("textbox", { name: "Piezas de Horchata 500 ml en Recibí dañado" })).toHaveValue("5");
     expect(screen.getByRole("textbox", { name: "Piezas de Jamaica 500 ml en Le entregué" })).toHaveValue("5");
     expect(screen.getByRole("textbox", { name: "Comentario" })).toHaveValue("rotas");
-    expect(screen.getByLabelText("Registró")).toHaveValue("v1");
+    expect(screen.getByLabelText("Quién")).toHaveValue("v1");
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
 
     await u.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -594,7 +594,7 @@ describe("PantallaProcesos", () => {
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
     const fila = within(await screen.findByRole("row", { name: /09:00/ }));
     expect(screen.queryByRole("row", { name: /10:00/ })).not.toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Registró", "Productos", "Causa", "Capturó", "Acciones"]);
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Quién", "Productos", "Causa", "Capturó", "Acciones"]);
     expect(fila.getByText("Administración")).not.toHaveAttribute("data-tono");
     expect(fila.getByText("Horchata 1 L × 2")).toBeInTheDocument();
     expect(procesosLib.listarProcesos).toHaveBeenLastCalledWith({ tipo: "merma", fecha: HOY, sucursal: "TJ" });

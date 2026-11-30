@@ -135,7 +135,7 @@ function TablaPagos({
                     {nota ? (
                       <BotonFolio folio={p.folio} abierta={estaAbierta} onClick={() => setAbierta(estaAbierta ? null : i)} />
                     ) : (
-                      <span className="font-mono text-[12.5px]">{p.folio}</span>
+                      <span className="text-[12.5px]">{p.folio}</span>
                     )}
                   </Td>
                   <Td>{p.cliente}</Td>
@@ -339,7 +339,7 @@ export function PestanaNotas({
                 {noEntregadas.map((n) => (
                   <tr key={n.clave}>
                     <Td>{n.cliente}</Td>
-                    <Td className="font-mono text-[12.5px] whitespace-nowrap">{n.folio}</Td>
+                    <Td className="text-[12.5px] whitespace-nowrap">{n.folio}</Td>
                     <Td>
                       <Fecha valor={n.fecha} />
                     </Td>
@@ -419,7 +419,7 @@ function TablaRevision({
                     </div>
                   )}
                 </Td>
-                <Td className="font-mono text-[12.5px] whitespace-nowrap">
+                <Td className="text-[12.5px] whitespace-nowrap">
                   {n.folio}
                   {n.condicionVenta && n.condicionVenta !== "ninguna" && (
                     <div className="mt-0.5 font-sans">
