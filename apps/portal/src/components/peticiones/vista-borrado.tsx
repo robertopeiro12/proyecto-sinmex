@@ -18,7 +18,6 @@ export function VistaBorradoPago({ vista }: { vista: VistaBorrado }) {
             <thead>
               <tr>
                 <Th>Folio</Th>
-                <Th># de nota</Th>
                 <Th alinear="derecha">Le abonó</Th>
                 <Th alinear="derecha">Saldo hoy</Th>
                 <Th alinear="derecha">Saldo tras borrar</Th>
@@ -29,7 +28,6 @@ export function VistaBorradoPago({ vista }: { vista: VistaBorrado }) {
               {vista.notas.map((n) => (
                 <tr key={n.notaId}>
                   <Td className="font-mono">{n.folio}</Td>
-                  <Td>{n.numNota ?? "—"}</Td>
                   <TdMonto centavos={n.delPagoCentavos} />
                   <TdMonto centavos={n.saldoAntesCentavos} />
                   <TdMonto centavos={n.saldoDespuesCentavos} className="font-semibold" />

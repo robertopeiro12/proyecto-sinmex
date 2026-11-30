@@ -112,7 +112,6 @@ describe("PantallaRegistrarVenta", () => {
         hasta: hoy,
         sucursal: null,
         clienteId: "c1",
-        numNota: "",
       });
       const aviso = await screen.findByRole("status");
       expect(aviso).toHaveTextContent(`Este cliente ya tiene 1 venta el ${hoy}`);
@@ -155,7 +154,6 @@ describe("PantallaRegistrarVenta", () => {
     await usuario.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "24");
     await usuario.type(screen.getByLabelText("Promoción de Horchata 1 L"), "2");
     await usuario.type(screen.getByLabelText("Cantidad de Jamaica 500 ml"), "5");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "1234");
 
     expect(screen.getByText("Total: $270.00")).toBeInTheDocument();
 
@@ -165,7 +163,7 @@ describe("PantallaRegistrarVenta", () => {
       fecha: ventasLib.hoyEnTijuana(),
       clienteId: "c1",
       vendedorId: "v-ana",
-      numNota: "1234",
+      numNota: null,
       contadoCredito: "contado",
       metodoPago: "transferencia",
       factura: "N/A",
@@ -189,7 +187,6 @@ describe("PantallaRegistrarVenta", () => {
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.selectOptions(screen.getByLabelText("Contado o crédito"), "credito");
     await usuario.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "1");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "77");
     await usuario.click(screen.getByRole("button", { name: "Grabar" }));
 
     expect(registrarVenta).toHaveBeenCalledTimes(1);
@@ -213,7 +210,6 @@ describe("PantallaRegistrarVenta", () => {
     const usuario = await prepararPantalla();
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "1");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "1234");
     await usuario.click(screen.getByRole("button", { name: "Grabar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -239,7 +235,6 @@ describe("PantallaRegistrarVenta", () => {
   it("no manda nada sin productos", async () => {
     const usuario = await prepararPantalla();
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "1");
     await usuario.click(screen.getByRole("button", { name: "Grabar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Captura al menos un producto.");
@@ -254,7 +249,6 @@ describe("PantallaRegistrarVenta", () => {
     fireEvent.change(screen.getByLabelText("Cantidad de Horchata 1 L"), {
       target: { value: "2.5" },
     });
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "1");
     await usuario.click(screen.getByRole("button", { name: "Grabar" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -274,7 +268,6 @@ describe("PantallaRegistrarVenta", () => {
     const usuario = await prepararPantalla();
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "1");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "1");
 
     const grabar = screen.getByRole("button", { name: "Grabar" });
     await usuario.click(grabar);
@@ -291,7 +284,6 @@ describe("PantallaRegistrarVenta", () => {
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "3");
     await usuario.type(screen.getByLabelText("Cantidad de Jamaica 500 ml"), "2");
-    await usuario.type(screen.getByLabelText("Número de nota (opcional)"), "9");
 
     // A esa fecha la Horchata todavia no tenia precio.
     obtenerCatalogoVenta.mockResolvedValue([

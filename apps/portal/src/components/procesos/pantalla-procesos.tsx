@@ -64,6 +64,7 @@ export function PantallaProcesos({
   const [cliente, setCliente] = useState<ClienteResumen | null>(null);
   const [clientes, setClientes] = useState<ClienteResumen[]>([]);
   const [vendedores, setVendedores] = useState<Vendedor[]>([]);
+  const [mermaDe, setMermaDe] = useState<MermaDe>("cliente");
   const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [motivos, setMotivos] = useState<MotivoMerma[]>([]);
@@ -136,8 +137,7 @@ export function PantallaProcesos({
   }
 
   async function cambiarCliente(nuevo: ClienteResumen | null) {
-    // Kilometraje y Mantenimiento no son de un cliente: lo escrito ahí se queda.
-    if (!TIPOS_VEHICULO.some((t) => t.tipo === visible) && !(await soltarCaptura())) return;
+    if (!(await soltarCaptura())) return;
     // La búsqueda que dejó "Ver en Notas" era del cliente anterior.
     setBusquedaNotas(null);
     setNotaDeEntrada(null);
@@ -148,6 +148,7 @@ export function PantallaProcesos({
     if (!(await soltarCaptura())) return;
     setBusquedaNotas(null);
     setNotaDeEntrada(null);
+    setMermaDe("cliente");
     setActual(valor);
   }
 
@@ -162,6 +163,10 @@ export function PantallaProcesos({
   if (!codigo) return <EstadoPantalla titulo={TITULO} tipo="elige-sucursal" />;
 
   const visible = pestanas.some((p) => p.valor === actual) ? (actual as string) : pestanas[0].valor;
+
+  // El buscador de cliente solo sale donde se usa. Lo elegido se conserva: al volver a una pestaña
+  // de cliente sigue ahí.
+  const esDeCliente = visible === "ventas" || visible === "notas" || llevaCliente(visible as TipoProceso, mermaDe);
 
   function contenido(valor: string) {
     if (visible !== valor || !codigo) return null;
@@ -208,6 +213,8 @@ export function PantallaProcesos({
         vendedores={vendedores}
         opciones={opciones}
         motivos={motivos}
+        mermaDe={mermaDe}
+        onMermaDe={setMermaDe}
         onSucio={avisarSucio}
         soltarCaptura={soltarCaptura}
       />
@@ -217,13 +224,15 @@ export function PantallaProcesos({
   return (
     <Pantalla>
       <EncabezadoPantalla titulo={TITULO} descripcion={DESCRIPCION} />
-      <ClienteProcesos
-        clientes={clientes}
-        cliente={cliente}
-        version={versionCliente}
-        onElegir={(c) => void cambiarCliente(c)}
-        onQuitar={() => void cambiarCliente(null)}
-      />
+      {esDeCliente && (
+        <ClienteProcesos
+          clientes={clientes}
+          cliente={cliente}
+          version={versionCliente}
+          onElegir={(c) => void cambiarCliente(c)}
+          onQuitar={() => void cambiarCliente(null)}
+        />
+      )}
       {errorCarga && <Aviso tono="error">{errorCarga}</Aviso>}
       <Pestanas
         etiqueta="Tipo de proceso"
@@ -237,7 +246,7 @@ export function PantallaProcesos({
 }
 
 /**
- * Una pestaña: la captura arriba y la lista del día abajo. Fecha, "Merma de" y "¿Quién?"
+ * Una pestaña: la captura arriba y la lista del día abajo. Fecha y "¿Quién?"
  * viven aquí para que guardar o cancelar una corrección los conserve.
  */
 function PestanaProceso({
@@ -247,6 +256,8 @@ function PestanaProceso({
   vendedores,
   opciones,
   motivos,
+  mermaDe,
+  onMermaDe,
   onSucio,
   soltarCaptura,
 }: {
@@ -257,13 +268,15 @@ function PestanaProceso({
   opciones: OpcionPresentacion[];
   /** Causas de merma vivas (solo se usan en Merma). */
   motivos: MotivoMerma[];
+  /** Vive en la pantalla: con "almacén" se esconde el buscador de cliente. */
+  mermaDe: MermaDe;
+  onMermaDe: (m: MermaDe) => void;
   onSucio: (sucio: boolean) => void;
   /** Pregunta antes de perder lo escrito; `true` = se puede soltar. */
   soltarCaptura: () => Promise<boolean>;
 }) {
   const hoy = hoyEnTijuana();
   const [fecha, setFecha] = useState(hoy);
-  const [mermaDe, setMermaDe] = useState<MermaDe>("cliente");
   const [quien, setQuien] = useState(tipo === "descuento" ? "" : QUIEN_OFICINA);
   const [editando, setEditando] = useState<Proceso | null>(null);
   // `captura` vuelve a montar la captura (limpia) al guardar; `version` vuelve a pedir la lista.
@@ -290,7 +303,7 @@ function PestanaProceso({
     if (!(await soltarCaptura())) return;
     setEditando(p);
     setFecha(p.fecha);
-    if (p.mermaDe) setMermaDe(p.mermaDe);
+    if (p.mermaDe) onMermaDe(p.mermaDe);
     setQuien(p.vendedor?.id ?? (tipo === "descuento" ? "" : QUIEN_OFICINA));
   }
 
@@ -310,7 +323,7 @@ function PestanaProceso({
         fecha={fecha}
         onFecha={setFecha}
         mermaDe={mermaDe}
-        onMermaDe={setMermaDe}
+        onMermaDe={onMermaDe}
         quien={quien}
         onQuien={setQuien}
         vendedores={vendedores}
@@ -332,6 +345,7 @@ function PestanaProceso({
           fecha={fecha}
           hoy={hoy}
           cliente={filtro}
+          mermaDe={mermaDeTipo}
           version={version}
           editandoId={editando?.id ?? null}
           onEditar={(p) => void editar(p)}

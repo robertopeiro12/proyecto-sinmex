@@ -128,7 +128,7 @@ describe("PantallaClientes", () => {
     render(<PantallaClientes sucursal={null} tipo="todos" />);
     await screen.findByText("Abarrotes Lupita");
 
-    expect(screen.getByRole("heading", { level: 1, name: "Clientes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Clientes/Prospectos" })).toBeInTheDocument();
     expect(
       screen.getByText("Los clientes y prospectos de la sucursal: datos, ubicación, precios y promociones."),
     ).toBeInTheDocument();

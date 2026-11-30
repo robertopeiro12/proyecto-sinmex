@@ -38,17 +38,9 @@ const FILTROS: { valor: FiltroNotas; texto: string }[] = [
   { valor: "todas", texto: "Todas" },
 ];
 
-/** El # de nota se busca en cualquier fecha: el block de papel no dice cuándo. */
-export const DESDE_SIEMPRE = "2020-01-01";
-
 /** Sin espacios y en mayúsculas, como lo compara el servidor. */
 function normalizarFolio(texto: string): string {
   return texto.replace(/\s+/g, "").toUpperCase();
-}
-
-/** `TJ261124RI03`: sucursal, AAMMDD, vendedor (u `OF`) y operación (ADR-0001). */
-export function pareceFolio(texto: string): boolean {
-  return /^[A-Z]{2}\d{6}[A-Z0-9]{2}\d{2}$/.test(normalizarFolio(texto));
 }
 
 /** Lo que se le pide a `GET /ventas`; `null` = no se puede pedir (falta el cliente). */
@@ -62,9 +54,7 @@ export function consultaDeNotas(c: {
 }): FiltroVentas | null {
   const base: FiltroVentas = { sucursal: c.sucursal, ...(c.clienteId ? { clienteId: c.clienteId } : {}) };
   if (c.busqueda) {
-    return pareceFolio(c.busqueda)
-      ? { ...base, filtro: "todas", folio: normalizarFolio(c.busqueda) }
-      : { ...base, filtro: "todas", numNota: c.busqueda.trim(), desde: DESDE_SIEMPRE, hasta: c.hoy };
+    return { ...base, filtro: "todas", folio: normalizarFolio(c.busqueda) };
   }
   if (c.filtro !== "todas") return c.clienteId ? { ...base, filtro: c.filtro } : null;
   return { ...base, filtro: "todas", desde: c.rango.desde, hasta: c.rango.hasta };
@@ -87,7 +77,7 @@ type AvisoNotas = { texto: string; tono: "exito" | "advertencia" };
 /**
  * Procesos → Notas (spec D2, boceto de Notas): reemplaza a las pantallas *Ventas*,
  * *Facturas* y *Cobranza*, que se quitaron. Las notas del cliente de arriba con filtros Con saldo · Por facturar ·
- * Todas y el buscador de folio o # de nota; sin cliente, solo el buscador o Todas
+ * Todas y el buscador de folio; sin cliente, solo el buscador o Todas
  * con fechas para toda la sucursal. Las casillas (solo del cliente) abren la barra
  * con Anotar factura y Cobrar; Ver › abre el detalle de siempre aquí mismo.
  *
@@ -262,15 +252,15 @@ export function PestanaNotas({
   }
 
   const sinCliente = !busqueda && filtro !== "todas" && !cliente;
-  const columnas = 10;
+  const columnas = 9;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <form onSubmit={buscar} role="search" aria-label="Buscar nota">
           <Entrada
-            aria-label="Folio o # de nota"
-            placeholder="Folio o # de nota"
+            aria-label="Folio"
+            placeholder="Folio"
             maxLength={30}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
@@ -301,7 +291,7 @@ export function PestanaNotas({
 
       {busqueda && (
         <p className="text-sm text-muted-foreground">
-          {pareceFolio(busqueda) ? `Folio ${normalizarFolio(busqueda)}` : `# de nota ${busqueda}, en cualquier fecha`}
+          {`Folio ${normalizarFolio(busqueda)}`}
           {cliente ? `, de ${cliente.nombre}.` : ", de toda la sucursal."}{" "}
           <button
             type="button"
@@ -342,7 +332,7 @@ export function PestanaNotas({
               <Aviso tono="advertencia">
                 {!busqueda && filtro === "con_saldo"
                   ? // Con saldo no usa fechas: se cortan las más nuevas (el servidor las da de la más vieja).
-                    "Hay más de 200 notas con saldo; busca por folio o # de nota."
+                    "Hay más de 200 notas con saldo; busca por folio."
                   : "Hay más de 200 notas: acota las fechas o elige un cliente."}
               </Aviso>
             )}
@@ -364,7 +354,6 @@ export function PestanaNotas({
                     <Th>Folio</Th>
                     <Th>Fecha</Th>
                     {!cliente && <Th>Cliente</Th>}
-                    <Th># nota</Th>
                     <Th>Vendedor</Th>
                     <Th alinear="derecha">Total</Th>
                     <Th alinear="derecha">Saldo</Th>
@@ -383,7 +372,9 @@ export function PestanaNotas({
                           ? "Este cliente no tiene notas con saldo."
                           : !busqueda && filtro === "por_facturar"
                             ? "Este cliente no tiene notas por facturar."
-                            : "No hay notas con esos filtros."}
+                            : busqueda
+                              ? "No hay ninguna nota con ese folio."
+                              : "No hay notas con esos filtros."}
                       </td>
                     </tr>
                   ) : (
@@ -406,7 +397,6 @@ export function PestanaNotas({
                           <Fecha valor={v.fecha} />
                         </Td>
                         {!cliente && <Td className="max-w-56 truncate">{v.cliente}</Td>}
-                        <Td>{v.numNota ?? "—"}</Td>
                         <Td>{v.repartidor ?? "Administración"}</Td>
                         <TdMonto centavos={v.montoCentavos} />
                         <Td alinear="derecha" className="whitespace-nowrap">

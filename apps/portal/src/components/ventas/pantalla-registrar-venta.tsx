@@ -149,7 +149,7 @@ export function PantallaRegistrarVenta({
   }, [cliente, fecha]);
 
   // Aviso de posible duplicado: las ventas vivas de ese cliente en esa fecha.
-  // Desde 2026-10-06 el # de nota ya no es unico, asi que nada impide capturar
+  // Nada impide capturar
   // dos veces la misma venta (la tablet la subio y la oficina la vuelve a
   // capturar porque "fallo el sistema"). Solo avisa; si la busqueda falla, se
   // sigue sin aviso: no debe estorbar a la captura.
@@ -159,7 +159,7 @@ export function PantallaRegistrarVenta({
       return;
     }
     let vigente = true;
-    buscarVentas({ desde: fecha, hasta: fecha, sucursal: null, clienteId: cliente.id, numNota: "" })
+    buscarVentas({ desde: fecha, hasta: fecha, sucursal: null, clienteId: cliente.id })
       .then((r) => {
         if (vigente) setVentasDelDia(r.ventas);
       })
@@ -177,7 +177,6 @@ export function PantallaRegistrarVenta({
 
   const sucio =
     Object.values(captura).some((c) => c.cantidad.trim() !== "" || c.promocion.trim() !== "") ||
-    condiciones.numNota.trim() !== "" ||
     condiciones.comentarios.trim() !== "";
   useEffect(() => {
     onSucio?.(sucio);

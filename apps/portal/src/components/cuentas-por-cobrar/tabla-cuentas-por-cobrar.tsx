@@ -77,7 +77,6 @@ export function TablaCuentasPorCobrar({
                             <tr>
                               <Th>Fecha</Th>
                               <Th>Folio</Th>
-                              <Th># nota</Th>
                               <Th alinear="derecha">Total</Th>
                               <Th alinear="derecha">Abonado</Th>
                               <Th alinear="derecha">Saldo</Th>
@@ -93,7 +92,6 @@ export function TablaCuentasPorCobrar({
                                   <Fecha valor={n.fecha} />
                                 </Td>
                                 <Td className="font-mono">{n.folio}</Td>
-                                <Td>{n.numNota ?? "—"}</Td>
                                 <TdMonto centavos={n.montoCentavos} />
                                 <TdMonto centavos={n.abonadoCentavos} />
                                 <TdMonto centavos={n.saldoCentavos} className="font-semibold" />

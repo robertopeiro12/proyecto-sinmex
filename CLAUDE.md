@@ -1148,6 +1148,15 @@ usuario con sesion pasa.
   - La pantalla de T-50 se borró; su dirección redirige. `GET /reportes/kilometraje` (T-50) se quedó sin pantalla.
   - **Nube**: `20261204120000_procesos_vehiculos.sql` se sube a `sinmex dev` después del merge, con el protocolo de push (tablas nuevas y
     dos permisos: nada que contar). **Backend y portal juntos.** La app (Mario): menú, subir el mantenimiento y bajar el último km.
+- **Procesos: solo lo que se usa en cada pestaña (Roberto, 2026-11-30).** Regla: **mientras menos información irrelevante, mejor, sin
+  perder nada relevante.** Manda sobre lo que digan los bloques viejos:
+  - **El buscador de cliente solo sale donde aplica** (Ventas, Notas, Merma de cliente, Cambios, Promoción); en Merma de almacén,
+    Consumos, Descuentos, Kilometraje y Mantenimiento se esconde. El cliente elegido se conserva al volver.
+  - **Merma**: "De cliente | De almacén"; la lista del día enseña solo lo del lado elegido (almacén: sin columnas Cliente ni
+    Entregado). "Recogió" ahora dice **"Registró"**.
+  - **El # de nota salió del portal** (el tío): no se captura, no es columna ni se busca (Notas busca solo por folio). Las columnas y
+    el API siguen; una venta que ya lo trae lo conserva al editarla y solo lo muestra en su detalle. La app ya lo mandaba vacío.
+  - Catálogo → Clientes se llama **Clientes/Prospectos**.
 - **Procesos (PR B): Ventas y Notas.** Procesos absorbe *Registrar venta*, *Ventas*, *Facturas* y *Cobranza*, que **salieron
   del menú** (las reglas de T-17/T-19/T-21/T-34 no cambian: mismos endpoints). Sin migración. Spec:
   `docs/superpowers/specs/2026-11-25-procesos-ventas-notas-design.md` (boceto `img/2026-11-25-procesos-boceto-notas.png` con la

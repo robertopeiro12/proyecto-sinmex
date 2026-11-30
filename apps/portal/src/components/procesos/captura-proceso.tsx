@@ -32,7 +32,7 @@ import { CajaProductos, piezasValidas, type OpcionPresentacion, type RenglonCaja
 export const QUIEN_OFICINA = "oficina";
 
 const ETIQUETA_QUIEN: Record<TipoProceso, string> = {
-  merma: "Recogió",
+  merma: "Registró",
   cambio: "Quién",
   consumo: "Quién",
   promocion: "Quién",
@@ -302,7 +302,7 @@ export function CapturaProceso({
             valor={mermaDe}
             onCambio={(m) => void cambiarMermaDe(m)}
             opciones={[
-              { valor: "cliente", texto: "De este cliente" },
+              { valor: "cliente", texto: "De cliente" },
               { valor: "almacen", texto: "De almacén" },
             ]}
           />

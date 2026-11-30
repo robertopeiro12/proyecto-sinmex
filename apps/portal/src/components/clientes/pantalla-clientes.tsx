@@ -149,7 +149,7 @@ export function PantallaClientes({
   return (
     <Pantalla key="lista">
       <EncabezadoPantalla
-        titulo="Clientes"
+        titulo="Clientes/Prospectos"
         descripcion="Los clientes y prospectos de la sucursal: datos, ubicación, precios y promociones."
         acciones={
           <>

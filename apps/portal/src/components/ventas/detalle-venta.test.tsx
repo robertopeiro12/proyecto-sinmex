@@ -106,9 +106,9 @@ describe("DetalleVenta", () => {
     expect(screen.getByText(/quítala primero de la factura/)).toBeInTheDocument();
   });
 
-  it("una venta sin nota de papel dice Sin nota", () => {
+  it("el # de nota solo sale si la venta lo trae", () => {
     renderizar({ ...VENTA, numNota: null });
-    expect(screen.getByText("Sin nota")).toBeInTheDocument();
+    expect(screen.queryByText("# de nota")).not.toBeInTheDocument();
   });
 
   it("el pago al vender de una venta a crédito es Abono al vender; en contado, Cobro de contado", () => {
