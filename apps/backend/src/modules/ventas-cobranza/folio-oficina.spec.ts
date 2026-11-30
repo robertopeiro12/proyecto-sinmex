@@ -30,7 +30,7 @@ describe('folio de oficina (T-17, §4.4)', () => {
   it('el tope de 99 por dia y sucursal se explica en espanol', () => {
     const error = new FoliosOficinaAgotados('2026-10-06');
     expect(error.message).toBe(
-      'Se alcanzó el máximo de 99 ventas de oficina para ese día.',
+      'Se alcanzó el máximo de 99 ventas de Administración para ese día.',
     );
     expect(error.fecha).toBe('2026-10-06');
   });

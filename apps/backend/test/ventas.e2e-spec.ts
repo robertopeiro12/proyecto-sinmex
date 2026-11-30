@@ -718,7 +718,7 @@ describe('Ventas desde el portal (e2e)', () => {
         cuerpo({ fecha: FECHA_TOPE }),
       ).expect(409);
       expect((res.body as { message: string }).message).toBe(
-        'Se alcanzó el máximo de 99 ventas de oficina para ese día.',
+        'Se alcanzó el máximo de 99 ventas de Administración para ese día.',
       );
       const fila = await db
         .selectFrom('folio_oficina_contador')

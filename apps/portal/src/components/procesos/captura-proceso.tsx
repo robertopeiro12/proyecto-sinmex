@@ -131,14 +131,14 @@ export function CapturaProceso({
   const [precargado, setPrecargado] = useState<RenglonCaja[]>([]);
   const { confirmar, ventana } = useConfirmar();
 
-  // Causas que aplican a esta merma; la del registro que se corrige se conserva aunque ya no
-  // aplique o se haya dado de baja, mientras siga siendo de lo mismo. Una elegida que no está
-  // en la lista (se cambió de cliente a almacén) cuenta como sin elegir.
-  const aplican = mermaDeTipo === null ? [] : motivos.filter((m) => (mermaDeTipo === "almacen" ? m.aplicaAlmacen : m.aplicaCliente));
-  const opcionesMotivo: { id: string; nombre: string }[] =
-    editando?.motivo && editando.mermaDe === mermaDeTipo && !aplican.some((m) => m.id === editando.motivo!.id)
-      ? [...aplican, editando.motivo]
-      : aplican;
+  // Causas que aplican a una merma de cliente o de almacén; la del registro que se corrige se
+  // conserva aunque ya no aplique o se haya dado de baja, mientras siga siendo de lo mismo.
+  function causasPara(de: MermaDe): { id: string; nombre: string }[] {
+    const aplican = motivos.filter((m) => (de === "almacen" ? m.aplicaAlmacen : m.aplicaCliente));
+    const guardada = editando?.mermaDe === de ? editando.motivo : null;
+    return guardada && !aplican.some((m) => m.id === guardada.id) ? [...aplican, guardada] : aplican;
+  }
+  const opcionesMotivo = mermaDeTipo === null ? [] : causasPara(mermaDeTipo);
   const motivo = opcionesMotivo.some((m) => m.id === motivoElegido) ? motivoElegido : "";
 
   const sucio = editando !== null || motivo !== "" || recibido.length > 0 || entregado.length > 0 || comentario.trim() !== "";
@@ -231,6 +231,8 @@ export function CapturaProceso({
       if (!si) return;
       setEntregado([]);
     }
+    // La causa que no aplica del otro lado se quita (no reaparece al volver).
+    if (!causasPara(m).some((c) => c.id === motivoElegido)) setMotivoElegido("");
     onMermaDe(m);
   }
 

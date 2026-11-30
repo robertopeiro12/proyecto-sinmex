@@ -435,6 +435,9 @@ describe("PantallaProcesos", () => {
     expect(screen.getByLabelText("Causa")).toHaveValue("");
     expect(screen.getByRole("option", { name: "Solo almacén" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Solo cliente" })).toBeNull();
+    // Al volver no reaparece sola.
+    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
     await u.click(screen.getByRole("tab", { name: "Consumos" }));
     expect(await screen.findByRole("button", { name: "Agregar producto a Productos" })).toBeInTheDocument();
     expect(screen.queryByLabelText("Causa")).toBeNull();
@@ -469,18 +472,27 @@ describe("PantallaProcesos", () => {
     await u.click(screen.getAllByRole("button", { name: "Editar" })[0]);
     expect(screen.getByLabelText("Causa")).toHaveValue("m-baja");
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
+    // La dada de baja no vale si la merma pasa a ser de cliente.
+    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
+    expect(screen.queryByRole("option", { name: "Ya no existe" })).toBeNull();
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
     await u.click(screen.getByRole("button", { name: "Cancelar" }));
-    await u.click(screen.getAllByRole("button", { name: "Editar" })[1]);
+    await u.click((await screen.findAllByRole("button", { name: "Editar" }))[1]);
     expect(screen.getByLabelText("Causa")).toHaveValue("");
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
   });
 
   it("causa: si el catálogo no carga, avisa y no se puede guardar", async () => {
     mockAuth(TODOS);
+    const u = userEvent.setup();
     vi.mocked(motivosLib.listarMotivosMerma).mockRejectedValue(new Error("red"));
     render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
     expect(await screen.findByText("No se pudieron cargar las causas de merma.")).toBeInTheDocument();
     expect(within(screen.getByLabelText("Causa")).getAllByRole("option")).toHaveLength(1);
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    await agregar(u, "Productos dañados", "horch", "Horchata 500 ml", "5");
+    expect(screen.getByRole("button", { name: "Guardar merma" })).toBeDisabled();
   });
 
   it("consumo de Administración manda vendedor null y sin cliente", async () => {
