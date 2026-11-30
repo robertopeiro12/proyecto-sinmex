@@ -50,6 +50,10 @@ describe('Procesos (e2e)', () => {
   const sucursalIds: string[] = [];
   const clienteIds: string[] = [];
   const vendedorIds: string[] = [];
+  const motivoIds: string[] = [];
+  let causa: string; // aplica a todo
+  let causaAlmacen: string;
+  let causaCliente: string;
   let kId: string;
   let litro: string;
   let medio: string;
@@ -199,6 +203,24 @@ describe('Procesos (e2e)', () => {
     return id;
   };
 
+  const crearCausa = async (
+    nombre: string,
+    almacen: boolean,
+    deCliente: boolean,
+  ): Promise<string> => {
+    const { id } = await db
+      .insertInto('motivo_merma')
+      .values({
+        nombre: `${nombre} ${SUFIJO}`,
+        aplica_almacen: almacen,
+        aplica_cliente: deCliente,
+      })
+      .returning('id')
+      .executeTakeFirstOrThrow();
+    motivoIds.push(id);
+    return id;
+  };
+
   /** El cuerpo minimo valido de cada tipo; `extra` lo pisa. */
   const cuerpo = (
     tipo: Tipo,
@@ -223,7 +245,10 @@ describe('Procesos (e2e)', () => {
         { presentacionId: litro, sentido: 'recibido', piezas: 5 },
         { presentacionId: medio, sentido: 'entregado', piezas: 5 },
       ];
-      if (tipo === 'merma') base.mermaDe = 'cliente';
+      if (tipo === 'merma') {
+        base.mermaDe = 'cliente';
+        base.motivoMermaId = causa;
+      }
     }
     if (tipo === 'promocion') base.clienteId = cliente;
     if (tipo === 'descuento') base.vendedorId = vendedor;
@@ -292,6 +317,9 @@ describe('Procesos (e2e)', () => {
     ayer = restarDias(hoy, 1);
     manana = restarDias(hoy, -1);
 
+    causa = await crearCausa('Todo', true, true);
+    causaAlmacen = await crearCausa('Almacen', true, false);
+    causaCliente = await crearCausa('Cliente', false, true);
     kId = await crearSucursal(K);
     const lId = await crearSucursal(L);
     litro = await crearPresentacion('1 L');
@@ -347,6 +375,7 @@ describe('Procesos (e2e)', () => {
       .deleteFrom('proceso_oficina')
       .where('sucursal_id', 'in', sucursalIds)
       .execute();
+    await db.deleteFrom('motivo_merma').where('id', 'in', motivoIds).execute();
     if (clienteIds.length > 0)
       await db.deleteFrom('cliente').where('id', 'in', clienteIds).execute();
     if (vendedorIds.length > 0)
@@ -420,6 +449,7 @@ describe('Procesos (e2e)', () => {
           clienteId:
             tipo === 'consumo' || tipo === 'descuento' ? null : cliente2,
           mermaDe: tipo === 'merma' ? 'cliente' : null,
+          motivoMermaId: causa,
           lineas:
             tipo === 'merma' || tipo === 'cambio'
               ? [
@@ -531,6 +561,110 @@ describe('Procesos (e2e)', () => {
           .expect(200)
       ).body as ProcesosDelDia;
       expect(cambios.procesos).toEqual([]);
+    });
+  });
+
+  describe('causa de la merma', () => {
+    const deAlmacen = (): Record<string, unknown> => ({
+      mermaDe: 'almacen',
+      clienteId: null,
+      lineas: [{ presentacionId: litro, sentido: 'recibido', piezas: 1 }],
+    });
+    const editar = (p: Proceso, extra: Record<string, unknown>) =>
+      http()
+        .patch(`/procesos/${p.id}`)
+        .set('Cookie', cookieK)
+        .send(cuerpo('merma', extra));
+
+    it('es obligatoria y sale en la respuesta y en la lista', async () => {
+      await rechaza(
+        'merma',
+        { motivoMermaId: null },
+        'Elige la causa de la merma.',
+      );
+      await rechaza(
+        'merma',
+        { motivoMermaId: 'x' },
+        'La causa de la merma no es válida.',
+      );
+      const p = await crear('merma');
+      expect(p.motivo).toEqual({ id: causa, nombre: `Todo ${SUFIJO}` });
+      const lista = (
+        await http()
+          .get('/procesos')
+          .query({ sucursal: K, fecha: hoy, tipo: 'merma' })
+          .set('Cookie', cookieK)
+          .expect(200)
+      ).body as ProcesosDelDia;
+      expect(lista.procesos.find((x) => x.id === p.id)?.motivo?.id).toBe(causa);
+    });
+
+    it('tiene que existir y aplicar: de cliente o de almacen', async () => {
+      const texto = 'La causa de la merma no existe o no aplica.';
+      await rechaza('merma', { motivoMermaId: causaAlmacen }, texto);
+      await rechaza(
+        'merma',
+        { ...deAlmacen(), motivoMermaId: causaCliente },
+        texto,
+      );
+      await rechaza(
+        'merma',
+        { motivoMermaId: '00000000-0000-4000-8000-000000000000' },
+        texto,
+      );
+      await crear('merma', { motivoMermaId: causaCliente });
+      await crear('merma', { ...deAlmacen(), motivoMermaId: causaAlmacen });
+    });
+
+    it('en otro tipo se ignora', async () => {
+      const p = await crear('cambio', { motivoMermaId: causa });
+      expect(p.motivo).toBeNull();
+    });
+
+    it('dada de baja: se conserva al editar, no entra en una nueva ni al cambiar de cliente a almacen', async () => {
+      const vieja = await crearCausa('Vieja', true, true);
+      const p = await crear('merma', { motivoMermaId: vieja });
+      await db
+        .updateTable('motivo_merma')
+        .set({ deleted_at: sql<Date>`now()` })
+        .where('id', '=', vieja)
+        .execute();
+      await rechaza(
+        'merma',
+        { motivoMermaId: vieja },
+        'La causa de la merma no existe o no aplica.',
+      );
+      const ok = (
+        await editar(p, { motivoMermaId: vieja, comentario: 'x' }).expect(200)
+      ).body as Proceso;
+      expect(ok.motivo?.id).toBe(vieja);
+      await editar(p, { ...deAlmacen(), motivoMermaId: vieja }).expect(400);
+      const otra = (await editar(p, { motivoMermaId: causa }).expect(200))
+        .body as Proceso;
+      expect(otra.motivo?.id).toBe(causa);
+    });
+
+    it('una merma de antes, sin causa, pide elegirla al editar', async () => {
+      const p = await crear('merma');
+      await db
+        .updateTable('proceso_oficina')
+        .set({ motivo_merma_id: null })
+        .where('id', '=', p.id)
+        .execute();
+      const res = await editar(p, { motivoMermaId: null }).expect(400);
+      expect(mensajes(res.body)).toContain('Elige la causa de la merma.');
+      await editar(p, {}).expect(200);
+    });
+
+    it('la base no admite causa fuera de una merma', async () => {
+      const p = await crear('consumo');
+      await expect(
+        db
+          .updateTable('proceso_oficina')
+          .set({ motivo_merma_id: causa })
+          .where('id', '=', p.id)
+          .execute(),
+      ).rejects.toThrow('ck_proceso_oficina_motivo');
     });
   });
 

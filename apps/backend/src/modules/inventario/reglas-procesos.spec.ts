@@ -9,6 +9,7 @@ const A = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
 const B = '3f2504e0-4f89-41d3-9a0c-0305e82c3302';
 const CLIENTE = '3f2504e0-4f89-41d3-9a0c-0305e82c3388';
 const VENDEDOR = '3f2504e0-4f89-41d3-9a0c-0305e82c3399';
+const CAUSA = '3f2504e0-4f89-41d3-9a0c-0305e82c3377';
 const HOY = '2026-11-25';
 
 /** Una captura valida de cada tipo; `parcial` la pisa. */
@@ -21,6 +22,7 @@ function base(
     fecha: HOY,
     hoy: HOY,
     mermaDe: null,
+    motivoMermaId: null,
     clienteId: null,
     vendedorId: null,
     comentario: null,
@@ -32,7 +34,10 @@ function base(
       { presentacionId: A, sentido: 'recibido', piezas: 5 },
       { presentacionId: B, sentido: 'entregado', piezas: 5 },
     ];
-    if (tipo === 'merma') comun.mermaDe = 'cliente';
+    if (tipo === 'merma') {
+      comun.mermaDe = 'cliente';
+      comun.motivoMermaId = CAUSA;
+    }
   }
   if (tipo === 'promocion') comun.clienteId = CLIENTE;
   if (tipo === 'descuento') comun.vendedorId = VENDEDOR;
@@ -66,6 +71,28 @@ describe('validarProceso', () => {
     ).toBe(true);
   });
 
+  it('una merma exige causa; en los demas tipos se ignora', () => {
+    expect(error(base('merma', { motivoMermaId: null }))).toBe(
+      'Elige la causa de la merma.',
+    );
+    expect(
+      error(
+        base('merma', {
+          mermaDe: 'almacen',
+          clienteId: null,
+          motivoMermaId: undefined,
+          lineas: [{ presentacionId: A, sentido: 'recibido', piezas: 2 }],
+        }),
+      ),
+    ).toBe('Elige la causa de la merma.');
+    const merma = validarProceso(
+      base('merma', { motivoMermaId: CAUSA.toUpperCase() }),
+    );
+    expect(merma.ok && merma.valor.motivoMermaId).toBe(CAUSA);
+    const cambio = validarProceso(base('cambio', { motivoMermaId: CAUSA }));
+    expect(cambio.ok && cambio.valor.motivoMermaId).toBeNull();
+  });
+
   it('devuelve la captura limpia', () => {
     const r = validarProceso(
       base('consumo', {
@@ -81,6 +108,7 @@ describe('validarProceso', () => {
         tipo: 'consumo',
         fecha: HOY,
         mermaDe: null,
+        motivoMermaId: null,
         clienteId: null,
         vendedorId: VENDEDOR,
         comentario: null,

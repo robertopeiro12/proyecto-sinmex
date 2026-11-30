@@ -66,7 +66,7 @@ export class EditarProcesoDto {
   @IsUUID(undefined, { message: 'El cliente no es válido.' })
   clienteId?: string | null;
 
-  /** null = Oficina. */
+  /** null = Administracion. */
   @IsOptional()
   @IsUUID(undefined, { message: 'El vendedor no es válido.' })
   vendedorId?: string | null;
@@ -75,6 +75,11 @@ export class EditarProcesoDto {
   @IsOptional()
   @IsString({ message: 'Elige si la merma es de un cliente o del almacén.' })
   mermaDe?: MermaDe | null;
+
+  /** Causa de la merma; obligatoria en merma (`validarProceso`). */
+  @IsOptional()
+  @IsUUID(undefined, { message: 'La causa de la merma no es válida.' })
+  motivoMermaId?: string | null;
 
   /** Se recorta en `validarProceso`; vacio = null. */
   @IsOptional()

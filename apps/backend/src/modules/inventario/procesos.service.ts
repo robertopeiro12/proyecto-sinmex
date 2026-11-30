@@ -50,6 +50,7 @@ export const MOTIVO_CLIENTE_AJENO =
   'El cliente no existe o no es de esta sucursal.';
 export const MOTIVO_VENDEDOR_AJENO =
   'El vendedor no existe o no es de esta sucursal.';
+export const MOTIVO_CAUSA = 'La causa de la merma no existe o no aplica.';
 export const MOTIVO_CLIENTE_INEXISTENTE = 'No existe ese cliente.';
 const MOTIVO_SIN_PERMISO = 'No tienes permiso para este tipo de proceso.';
 
@@ -69,8 +70,10 @@ export interface Proceso {
   /** `HH:MM` de Tijuana de la captura. */
   hora: string;
   mermaDe: MermaDe | null;
+  /** Causa de la merma; null en lo demas y en las mermas sin causa. */
+  motivo: { id: string; nombre: string } | null;
   cliente: { id: string; nombre: string } | null;
-  /** null = Oficina. */
+  /** null = Administracion. */
   vendedor: { id: string; nombre: string } | null;
   comentario: string | null;
   /** Nombre del usuario que lo capturo. */
@@ -289,6 +292,7 @@ export class ProcesosService {
       fecha: dto.fecha,
       hoy,
       mermaDe: dto.mermaDe,
+      motivoMermaId: dto.motivoMermaId,
       clienteId: dto.clienteId,
       vendedorId: dto.vendedorId,
       comentario: dto.comentario,
@@ -299,9 +303,10 @@ export class ProcesosService {
   }
 
   /**
-   * Cliente y vendedor vivos y de la sucursal del proceso. Al corregir, el que
-   * ya tenia el proceso se conserva aunque despues se haya dado de baja (como
-   * las presentaciones): la pantalla reenvia lo que leyo.
+   * Cliente y vendedor vivos y de la sucursal del proceso, y causa viva que
+   * aplica. Al corregir, lo que ya tenia el proceso se conserva aunque despues
+   * se haya dado de baja (como las presentaciones): la pantalla reenvia lo que
+   * leyo. La causa, solo si la merma sigue siendo de lo mismo (`mermaDe`).
    */
   private async exigirReferencias(
     datos: EntradaProcesoLimpia,
@@ -321,6 +326,16 @@ export class ProcesosService {
       !(await this.repo.vendedorDeSucursal(datos.vendedorId, sucursalId, trx))
     )
       throw new BadRequestException(MOTIVO_VENDEDOR_AJENO);
+    if (
+      datos.mermaDe !== null &&
+      datos.motivoMermaId !== null &&
+      !(
+        datos.motivoMermaId === actual?.motivoMermaId &&
+        datos.mermaDe === actual.mermaDe
+      ) &&
+      !(await this.repo.motivoAplica(datos.motivoMermaId, datos.mermaDe, trx))
+    )
+      throw new BadRequestException(MOTIVO_CAUSA);
   }
 
   /**
@@ -399,6 +414,10 @@ export class ProcesosService {
       fecha: f.fecha,
       hora: f.hora,
       mermaDe: f.mermaDe,
+      motivo:
+        f.motivoMermaId !== null
+          ? { id: f.motivoMermaId, nombre: f.motivoNombre ?? '' }
+          : null,
       cliente:
         f.clienteId !== null
           ? { id: f.clienteId, nombre: f.clienteNombre ?? '' }
