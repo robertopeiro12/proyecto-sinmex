@@ -133,6 +133,24 @@ export class ReportesInformacionController {
     return this.reportes.clientes(usuarioId, q);
   }
 
+  @Get('kilometraje')
+  @RequierePermiso('reportes.ver')
+  kilometraje(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.kilometraje(usuarioId, q);
+  }
+
+  @Get('mantenimiento-vehiculos')
+  @RequierePermiso('reportes.ver')
+  mantenimientoVehiculos(
+    @UsuarioActual() usuarioId: string,
+    @Query() q: ConsultaReportesDto,
+  ) {
+    return this.reportes.mantenimientoVehiculos(usuarioId, q);
+  }
+
   @Get('opciones')
   @RequierePermiso('reportes.ver')
   opciones(

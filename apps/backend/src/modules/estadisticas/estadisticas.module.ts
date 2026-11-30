@@ -15,6 +15,7 @@ import { ReportesInformacionController } from './reportes-informacion.controller
 import { ReportesOperacionRepository } from './reportes-operacion.repository';
 import { ReportesRepository } from './reportes.repository';
 import { ReportesService } from './reportes.service';
+import { ReportesVehiculosRepository } from './reportes-vehiculos.repository';
 import { ReporteVentasRepository } from './reporte-ventas.repository';
 import { ReporteVentasService } from './reporte-ventas.service';
 
@@ -36,6 +37,7 @@ import { ReporteVentasService } from './reporte-ventas.service';
     ReportesService,
     ReportesRepository,
     ReportesOperacionRepository,
+    ReportesVehiculosRepository,
     ReporteVentasRepository,
     ReporteClientesNuevosService,
     ReporteClientesNuevosRepository,

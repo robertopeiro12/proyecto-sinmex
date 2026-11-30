@@ -22,7 +22,11 @@ export const ADMINISTRACION = 'Administración';
 export const TOPE_PANTALLA = 5000;
 export const TOPE_EXCEL = 50000;
 
-export type Persona = { tipo: 'vendedor' | 'usuario'; id: string };
+export type Persona =
+  | { tipo: 'vendedor'; id: string }
+  | { tipo: 'usuario'; id: string }
+  /** Un nombre escrito a mano en Procesos (reportes de Vehículos). */
+  | { tipo: 'nombre'; nombre: string };
 
 export interface ConsultaReporte {
   desde: string;
@@ -33,6 +37,8 @@ export interface ConsultaReporte {
   vendedor: string | null;
   persona: Persona | null;
   clienteId: string | null;
+  /** Reportes de Vehículos; `null` = todos. */
+  vehiculoId: string | null;
   /** `null` = todos. */
   presentaciones: string[] | null;
   productos: string[] | null;
@@ -58,6 +64,8 @@ export function listaIds(crudo: string | undefined): string[] | null {
 /** 'v:<uuid>' (vendedor) o 'u:<uuid>' (usuario); ausente → null; otro → 400. */
 export function interpretarPersona(crudo: string | undefined): Persona | null {
   if (crudo === undefined || crudo.trim() === '') return null;
+  const escrito = /^n:(.{1,80})$/.exec(crudo.trim());
+  if (escrito) return { tipo: 'nombre', nombre: escrito[1].trim() };
   const m = /^([vu]):(.+)$/.exec(crudo.trim());
   if (!m || !RE_UUID.test(m[2])) {
     throw new BadRequestException('La persona elegida no es válida.');

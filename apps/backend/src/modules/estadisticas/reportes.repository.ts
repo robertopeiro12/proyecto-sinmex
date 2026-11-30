@@ -29,6 +29,9 @@ export interface OpcionesReportes {
   presentaciones: { id: string; volumen: string; producto: string }[];
   productos: { id: string; nombre: string }[];
   causas: { id: string; nombre: string }[];
+  vehiculos: { id: string; nombre: string }[];
+  /** Nombres escritos a mano en Procesos (Vehículos). */
+  nombres: string[];
 }
 
 /** Lecturas de los reportes fijos del Módulo de Información. Solo lectura. */
@@ -302,31 +305,56 @@ export class ReportesRepository {
         ? sql`true`
         : sql`(u.sucursal_id is null or s.codigo = ${codigoSucursal})`;
 
-    const [vendedores, usuarios, presentaciones, productos, causas] =
-      await Promise.all([
-        sql<{ id: string; nombre: string }>`
+    const [
+      vendedores,
+      usuarios,
+      presentaciones,
+      productos,
+      causas,
+      vehiculos,
+      nombres,
+    ] = await Promise.all([
+      sql<{ id: string; nombre: string }>`
           select v.id, v.nombre from vendedor v
             join sucursal s on s.id = v.sucursal_id
            where ${filtroVendedor} order by v.nombre`.execute(this.db),
-        sql<{ id: string; nombre: string }>`
+      sql<{ id: string; nombre: string }>`
           select u.id, u.nombre from usuario u
             left join sucursal s on s.id = u.sucursal_id
            where ${filtroUsuario} order by u.nombre`.execute(this.db),
-        sql<{ id: string; volumen: string; producto: string }>`
+      sql<{ id: string; volumen: string; producto: string }>`
           select pr.id, pr.volumen, p.nombre as producto
             from presentacion pr join producto p on p.id = pr.producto_id
            order by p.nombre, pr.volumen`.execute(this.db),
-        sql<{ id: string; nombre: string }>`
+      sql<{ id: string; nombre: string }>`
           select id, nombre from producto order by nombre`.execute(this.db),
-        sql<{ id: string; nombre: string }>`
+      sql<{ id: string; nombre: string }>`
           select id, nombre from motivo_merma order by nombre`.execute(this.db),
-      ]);
+      // Desactivados y dados de baja también: tienen historia.
+      sql<{ id: string; nombre: string }>`
+          select vh.id, vh.nombre from vehiculo vh
+            join sucursal s on s.id = vh.sucursal_id
+           where ${filtroVendedor} order by vh.nombre`.execute(this.db),
+      // Escritos a mano en Procesos; "ana" y "Ana" son uno.
+      sql<{ nombre: string }>`
+          select max(t.nombre) as nombre
+            from (select nombre, sucursal_id from kilometraje_oficina
+                   where deleted_at is null and nombre is not null
+                  union all
+                  select nombre, sucursal_id from mantenimiento_vehiculo
+                   where deleted_at is null and nombre is not null) t
+            join sucursal s on s.id = t.sucursal_id
+           where ${filtroVendedor}
+           group by lower(t.nombre) order by lower(t.nombre)`.execute(this.db),
+    ]);
     return {
       vendedores: vendedores.rows,
       usuarios: usuarios.rows,
       presentaciones: presentaciones.rows,
       productos: productos.rows,
       causas: causas.rows,
+      vehiculos: vehiculos.rows,
+      nombres: nombres.rows.map((f) => f.nombre),
     };
   }
 }
