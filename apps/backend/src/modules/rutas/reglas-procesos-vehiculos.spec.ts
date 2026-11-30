@@ -79,7 +79,7 @@ describe('validarMantenimiento', () => {
       MENSAJE_COMENTARIO_MANTENIMIENTO,
     );
     expect(
-      error(validarMantenimiento({ ...m, comentario: 'a'.repeat(501) })),
+      error(validarMantenimiento({ ...m, comentario: 'a'.repeat(301) })),
     ).toBe(MENSAJE_COMENTARIO_LARGO);
     expect(error(validarMantenimiento({ ...m, nombre: null }))).toBe(
       MENSAJE_QUIEN_MANTENIMIENTO,

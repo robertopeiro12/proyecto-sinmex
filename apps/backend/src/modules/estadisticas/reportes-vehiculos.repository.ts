@@ -85,7 +85,7 @@ export class ReportesVehiculosRepository {
         join vehiculo vh on vh.id = t.vehiculo_id
         left join vendedor v on v.id = t.vendedor_id
        where t.deleted_at is null and ${this.filtros(c, true)}
-       order by t.fecha desc, t.registrado_en desc, t.id
+       order by t.fecha desc, t.created_at desc, t.id
        limit ${TOPE_EXCEL + 1}
     `.execute(this.db);
     return r.rows;

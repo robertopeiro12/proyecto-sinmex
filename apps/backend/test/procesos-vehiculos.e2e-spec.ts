@@ -493,7 +493,6 @@ describe('Procesos: vehiculos (e2e)', () => {
           vehiculo_id: v,
           vendedor_id: ana,
           comentario: 'De la app',
-          origen: 'app',
         })
         .returning('id')
         .executeTakeFirstOrThrow();
@@ -588,15 +587,8 @@ describe('Procesos: vehiculos (e2e)', () => {
     it('mantenimiento une app y portal; opciones trae vehiculos y nombres', async () => {
       const v = await vehiculo(kId, false);
       for (const [quien, comentario] of [
-        [{ vendedor_id: ana, origen: 'app' }, 'De la app'],
-        [
-          {
-            nombre: 'Chuy',
-            origen: 'portal',
-            capturo_usuario_id: usuarioIds[0],
-          },
-          'Del portal',
-        ],
+        [{ vendedor_id: ana }, 'De la app'],
+        [{ nombre: 'Chuy', capturo_usuario_id: usuarioIds[0] }, 'Del portal'],
       ] as const)
         await db
           .insertInto('mantenimiento_vehiculo')

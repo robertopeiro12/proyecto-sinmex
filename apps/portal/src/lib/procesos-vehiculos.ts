@@ -8,7 +8,7 @@ import { apiFetch, apiFetchSinCuerpo } from "./api";
 export type TipoVehiculo = "kilometraje" | "mantenimiento";
 
 export const MAX_NOMBRE_QUIEN = 80;
-export const MAX_COMENTARIO_MANTENIMIENTO = 500;
+export const MAX_COMENTARIO_MANTENIMIENTO = 300;
 
 export interface TipoVehiculoInfo {
   tipo: TipoVehiculo;

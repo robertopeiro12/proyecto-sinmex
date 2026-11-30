@@ -1132,9 +1132,8 @@ usuario con sesion pasa.
   `docs/superpowers/specs/2026-11-30-procesos-vehiculos-design.md`. Dos pestañas al final de Procesos (sin cliente; captura arriba y
   lista del día abajo) y el grupo **Vehículos** en Reportes (ya son **16 reportes en 5 pestañas**).
   - **Tablas** `kilometraje_oficina` y `mantenimiento_vehiculo`: "Quién" es un vendedor **o** un nombre escrito a mano, uno y solo uno
-    (check). Aparte de `jornada` a propósito: no entran al corte, Dashboard ni Flujo diario. `mantenimiento_vehiculo` es
-    **una sola tabla para app y portal** (`origen`, `registrado_en`, comentario 1..500): `app` = vendedor y sin quién capturó; Procesos
-    solo lista y corrige lo del portal.
+    (check). Aparte de `jornada` a propósito: no entran al corte, Dashboard ni Flujo diario. `mantenimiento_vehiculo.capturo_usuario_id`
+    nulo = lo subió la app (lleva vendedor); Procesos solo lista y corrige lo del portal.
   - **Backend** `modules/rutas/procesos-vehiculos.*` (`/procesos/kilometraje`, `/ultimo`, `/procesos/mantenimiento`), permisos
     `proceso.kilometraje` y `proceso.mantenimiento`. Alcance como Procesos.
   - **Km inicial ≥ último km final** del vehículo (app + portal, vivos, fecha ≤ la del registro; del mismo día el km más alto; al

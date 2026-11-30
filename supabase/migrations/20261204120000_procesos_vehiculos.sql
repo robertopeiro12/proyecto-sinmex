@@ -5,8 +5,8 @@
 -- * "Quien" es un vendedor O un nombre escrito a mano (uno y solo uno).
 -- * Tablas aparte de `jornada`: lo capturado aqui no entra al corte, al Dashboard
 --   ni al Flujo diario. Los reportes unen las dos fuentes.
--- * `mantenimiento_vehiculo` es para los dos lados: la app (Mario) escribe con
---   `origen = 'app'`, vendedor y su hora en `registrado_en`; el portal, con quien capturo.
+-- * `mantenimiento_vehiculo.capturo_usuario_id` es nulo en lo que suba la app
+--   (entonces lleva vendedor).
 -- * Que el km inicial no sea menor que el ultimo km final lo exige el servicio.
 --
 -- Pre-flight contra la nube: nada que contar (tablas nuevas y permisos nuevos).
@@ -47,31 +47,22 @@ create table mantenimiento_vehiculo (
   vendedor_id                uuid references vendedor(id),
   nombre                     text,
   comentario                 text not null,
-  origen                     text not null,
-  -- Portal: quien lo capturo. null en lo de la app.
+  -- null = lo subio la app (lleva vendedor).
   capturo_usuario_id         uuid references usuario(id),
-  -- Hora del registro: en la app, la de la tablet.
-  registrado_en              timestamptz not null default now(),
   actualizado_por_usuario_id uuid references usuario(id),
   created_at                 timestamptz not null default now(),
   updated_at                 timestamptz not null default now(),
   deleted_at                 timestamptz,
-  -- Check total: un origen desconocido no pasa.
-  constraint ck_mantenimiento_vehiculo_origen check (
-    case origen
-      when 'app' then vendedor_id is not null and nombre is null and capturo_usuario_id is null
-      when 'portal' then capturo_usuario_id is not null and num_nonnulls(vendedor_id, nombre) = 1
-      else false
-    end),
+  constraint ck_mantenimiento_vehiculo_quien check (num_nonnulls(vendedor_id, nombre) = 1),
   constraint ck_mantenimiento_vehiculo_nombre check (
     nombre is null or (nombre = btrim(nombre) and char_length(nombre) between 1 and 80)),
   constraint ck_mantenimiento_vehiculo_comentario check (
-    comentario = btrim(comentario) and char_length(comentario) between 1 and 500)
+    comentario = btrim(comentario) and char_length(comentario) between 1 and 300),
+  constraint ck_mantenimiento_vehiculo_capturo check (
+    capturo_usuario_id is not null or vendedor_id is not null)
 );
 
 create index idx_mantenimiento_vehiculo_sucursal_fecha on mantenimiento_vehiculo (sucursal_id, fecha)
-  where deleted_at is null;
-create index idx_mantenimiento_vehiculo_vehiculo_fecha on mantenimiento_vehiculo (vehiculo_id, fecha desc)
   where deleted_at is null;
 
 create trigger trg_mantenimiento_vehiculo_updated before update on mantenimiento_vehiculo
