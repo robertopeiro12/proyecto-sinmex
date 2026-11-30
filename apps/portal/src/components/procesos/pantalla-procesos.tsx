@@ -136,7 +136,8 @@ export function PantallaProcesos({
   }
 
   async function cambiarCliente(nuevo: ClienteResumen | null) {
-    if (!(await soltarCaptura())) return;
+    // Kilometraje y Mantenimiento no son de un cliente: lo escrito ahí se queda.
+    if (!TIPOS_VEHICULO.some((t) => t.tipo === visible) && !(await soltarCaptura())) return;
     // La búsqueda que dejó "Ver en Notas" era del cliente anterior.
     setBusquedaNotas(null);
     setNotaDeEntrada(null);

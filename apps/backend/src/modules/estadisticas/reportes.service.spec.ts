@@ -1,5 +1,6 @@
 import type { LineaVenta } from './reglas-reportes';
 import type { LineaMerma } from './reglas-reportes-operacion';
+import type { ReportesVehiculosRepository } from './reportes-vehiculos.repository';
 import type { ReportesOperacionRepository } from './reportes-operacion.repository';
 import type { ReportesRepository } from './reportes.repository';
 import { ReportesService } from './reportes.service';
@@ -19,6 +20,7 @@ function servicio(
   return new ReportesService(
     { ...base, ...repo } as unknown as ReportesRepository,
     operacion as unknown as ReportesOperacionRepository,
+    {} as unknown as ReportesVehiculosRepository,
   );
 }
 

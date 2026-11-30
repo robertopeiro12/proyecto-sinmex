@@ -1137,7 +1137,7 @@ usuario con sesion pasa.
   - **Backend** `modules/rutas/procesos-vehiculos.*` (`/procesos/kilometraje`, `/ultimo`, `/procesos/mantenimiento`), permisos
     `proceso.kilometraje` y `proceso.mantenimiento`. Alcance como Procesos.
   - **Km inicial ≥ último km final** del vehículo (app + portal, vivos, fecha ≤ la del registro; del mismo día el km más alto; al
-    corregir, del mismo día solo lo capturado antes que él), con la fila del vehículo bloqueada. No se compara con registros
+    corregir sin moverlo de vehículo ni día, del mismo día solo lo capturado antes que él), con la fila del vehículo bloqueada. No se compara con registros
     posteriores. Un km mal capturado muy alto en la app traba al vehículo en el portal (riesgo aceptado; no hay dónde corregirlo).
   - **"Otro nombre…"** en Quién: si coincide con un vendedor o nombre conocido (sin mayúsculas ni espacios de más) se guarda ese.
   - **Reportes** `kilometraje` (Resumido / Detallado) y `mantenimiento-vehiculos` (`reportes-vehiculos.repository.ts`,

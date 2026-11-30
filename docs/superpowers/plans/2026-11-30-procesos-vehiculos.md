@@ -17,20 +17,20 @@ horizontal a 1366 px; km en décimas enteras en reportes; "hoy" de Tijuana desde
 5. Filtro de usuario `n:` o `u:` que queda elegido al cambiar a un reporte que no lo usa.
 
 ### Tarea 1: Base
-- [ ] Migración `20261204120000_procesos_vehiculos.sql`: `kilometraje_oficina`, `mantenimiento_vehiculo`, checks
+- [x] Migración `20261204120000_procesos_vehiculos.sql`: `kilometraje_oficina`, `mantenimiento_vehiculo`, checks
   `ck_*_quien` (`num_nonnulls(vendedor_id, nombre) = 1`), `_nombre` (recortado 1..80), `_km`, `_comentario`, `ck_mantenimiento_vehiculo_capturo`
   (`capturo_usuario_id is not null or vendedor_id is not null`), índices, triggers y 2 permisos. `99_procesos_vehiculos_test.sql`. `db:types`.
 ### Tarea 2: Captura (backend)
-- [ ] `reglas-procesos-vehiculos.ts` (+spec): `validarKilometraje`, `validarMantenimiento`, `textoUltimoKm`.
-- [ ] Repositorio, servicio, DTO y controladores `/procesos/kilometraje` (+ `/ultimo`) y `/procesos/mantenimiento`
+- [x] `reglas-procesos-vehiculos.ts` (+spec): `validarKilometraje`, `validarMantenimiento`, `textoUltimoKm`.
+- [x] Repositorio, servicio, DTO y controladores `/procesos/kilometraje` (+ `/ultimo`) y `/procesos/mantenimiento`
   (GET/POST/PATCH/DELETE). e2e `procesos-vehiculos.e2e-spec.ts`.
 ### Tarea 3: Reportes (backend)
-- [ ] `resumenKilometraje(filas, desde, hasta)` puro (+spec); repositorio; `Persona` con `{tipo:'nombre'}`; `vehiculo` en el DTO; `opciones` con
+- [x] `resumenKilometraje(filas, desde, hasta)` puro (+spec); repositorio; `Persona` con `{tipo:'nombre'}`; `vehiculo` en el DTO; `opciones` con
   `vehiculos` y `nombres`. e2e `reportes-vehiculos-informacion.e2e-spec.ts`.
 ### Tarea 4: Portal, captura
-- [ ] `lib/procesos-vehiculos.ts`, `components/procesos/{pestana-vehiculos,quien-vehiculo}.tsx`; pestañas en `pantalla-procesos.tsx`;
+- [x] `lib/procesos-vehiculos.ts`, `components/procesos/{pestana-vehiculos,quien-vehiculo}.tsx`; pestañas en `pantalla-procesos.tsx`;
   `explicacion-permisos.ts`. Pruebas.
 ### Tarea 5: Portal, reportes
-- [ ] Grupo Vehículos, 2 reportes, filtros, tablas, Excel; página vieja redirige y se borra su pantalla. Pruebas.
+- [x] Grupo Vehículos, 2 reportes, filtros, tablas, Excel; página vieja redirige y se borra su pantalla. Pruebas.
 ### Tarea 6: Cierre
-- [ ] lint, typecheck, todas las pruebas, pgTAP, navegador a 1366 px, CLAUDE.md, revisión independiente, PR con nota a Mario, vault.
+- [x] lint, typecheck, todas las pruebas, pgTAP, navegador a 1366 px, CLAUDE.md, revisión independiente, PR con nota a Mario, vault.

@@ -330,9 +330,15 @@ export class ReportesRepository {
           select id, nombre from producto order by nombre`.execute(this.db),
       sql<{ id: string; nombre: string }>`
           select id, nombre from motivo_merma order by nombre`.execute(this.db),
-      // Desactivados y dados de baja también: tienen historia.
+      // Desactivados y dados de baja también: tienen historia. El nombre es
+      // único por sucursal: con Todas lleva el código.
       sql<{ id: string; nombre: string }>`
-          select vh.id, vh.nombre from vehiculo vh
+          select vh.id,
+                 vh.nombre
+                 || ${codigoSucursal === null ? sql`' · ' || s.codigo` : sql`''`}
+                 || case when vh.activo and vh.deleted_at is null then '' else ' (desactivado)' end
+                 as nombre
+            from vehiculo vh
             join sucursal s on s.id = vh.sucursal_id
            where ${filtroVendedor} order by vh.nombre`.execute(this.db),
       // Escritos a mano en Procesos; "ana" y "Ana" son uno.

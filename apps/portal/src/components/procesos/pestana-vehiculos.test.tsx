@@ -25,6 +25,10 @@ vi.mock("@/lib/procesos-vehiculos", async (importOriginal) => {
 });
 vi.mock("@/lib/clientes", () => ({ listarClientes: vi.fn(), obtenerCliente: vi.fn() }));
 vi.mock("@/lib/vendedores", () => ({ listarVendedores: vi.fn() }));
+vi.mock("@/lib/procesos", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/procesos")>();
+  return { ...real, resumenCliente: vi.fn().mockRejectedValue(new Error("no hace falta")) };
+});
 vi.mock("@/lib/vehiculos", () => ({ listarVehiculos: vi.fn() }));
 
 const HOY = hoyEnTijuana();
@@ -195,6 +199,34 @@ describe("Procesos › Kilometraje", () => {
     await user.click(within(await screen.findByRole("table")).getByRole("button", { name: "Eliminar" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar" }));
     expect(lib.eliminarRegistroVehiculo).toHaveBeenCalledWith("kilometraje", "k1");
+  });
+
+  it("cambiar de cliente no toca lo escrito (no es de un cliente)", async () => {
+    vi.mocked(clientesLib.listarClientes).mockResolvedValue([
+      { id: "c1", nombre: "Tacos", telefono: "1", tipo: "cliente", tipoNegocio: null, sucursalCodigo: "TJ" },
+    ] as unknown as clientesLib.ClienteResumen[]);
+    const user = await abrir("kilometraje");
+    await user.type(screen.getByLabelText("Km inicial"), "5");
+    await user.type(screen.getByPlaceholderText("Escribe el nombre del cliente"), "Tac");
+    await user.click(await screen.findByText("Tacos"));
+    expect(screen.queryByText("¿Descartar lo que escribiste?")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Km inicial")).toHaveValue("5");
+    await user.click(screen.getByRole("tab", { name: "Mantenimiento de Vehículos" }));
+    expect(await screen.findByText("¿Descartar lo que escribiste?")).toBeInTheDocument();
+  });
+
+  it("el nombre elegido sigue a la vista aunque la lista recargada ya no lo traiga", async () => {
+    vi.mocked(lib.listarKilometrajes)
+      .mockResolvedValueOnce({ fecha: HOY, hoy: HOY, registros: [KM], nombres: ["Brayan Chofer"] })
+      .mockResolvedValue({ fecha: HOY, hoy: HOY, registros: [], nombres: [] });
+    const user = userEvent.setup();
+    render(<PantallaProcesos sucursal="TJ" pestanaInicial="kilometraje" />);
+    const tabla = await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Quién"), "n:Brayan Chofer");
+    await user.click(within(tabla).getByRole("button", { name: "Eliminar" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar" }));
+    await screen.findByText("No hay registros ese día.");
+    expect(screen.getByLabelText("Quién")).toHaveValue("n:Brayan Chofer");
   });
 
   it("cambiar de pestaña con algo escrito pregunta", async () => {

@@ -323,7 +323,9 @@ function CapturaVehiculo({
     editando?.vendedor && !vendedoresActivos.some((v) => v.id === editando.vendedor!.id)
       ? [...vendedoresActivos, editando.vendedor]
       : vendedoresActivos;
-  const opcionesNombre = editando?.nombre && !nombres.includes(editando.nombre) ? [...nombres, editando.nombre] : nombres;
+  // El nombre elegido se conserva aunque ya no venga en la lista (se eliminó su único registro, o no cargó).
+  const elegidoNombre = quien.startsWith("n:") ? quien.slice(2) : null;
+  const opcionesNombre = [...new Set([...nombres, editando?.nombre, elegidoNombre])].filter((n): n is string => !!n);
 
   const kmInicial = leerKm(inicial);
   const kmFinal = leerKm(final);
@@ -349,7 +351,7 @@ function CapturaVehiculo({
     setError(null);
     const elegido =
       quien === OTRO
-        ? quienEscrito(otroNombre, opcionesVendedor, opcionesNombre)
+        ? quienEscrito(otroNombre, vendedores, opcionesNombre)
         : quien.startsWith("v:")
           ? { vendedorId: quien.slice(2), nombre: null }
           : { vendedorId: null, nombre: quien.slice(2) };

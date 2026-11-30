@@ -30,7 +30,7 @@ servicio, 403). Como Consumos: no usan el cliente de arriba; captura arriba y li
 - La lista y la edición son **solo de lo capturado en el portal**. Alcance como Procesos (otra sucursal = 404; `todas` = 400).
 
 **D3. Km inicial no menor que el último km final** del mismo vehículo (app y portal, vivos): el de la fecha más reciente ≤ la del registro
-(mismo día: el km final más alto; al corregir, del mismo día solo cuentan los capturados antes que él). Si es menor, 400 "El último kilometraje de … es 101,648 (18 nov,
+(mismo día: el km final más alto; al corregir sin moverlo de vehículo ni de día, del mismo día solo cuentan los capturados antes que él). Si es menor, 400 "El último kilometraje de … es 101,648 (18 nov,
 Ricardo); el inicial no puede ser menor.". La pantalla lo muestra bajo el campo al elegir vehículo y día. Sin registros previos se
 muestra el del alta como referencia, sin exigirlo. Se serializa bloqueando la fila del vehículo. No se valida contra registros
 posteriores (no lo pidió). Riesgo aceptado: un km equivocado muy alto de la app traba al vehículo en el portal.

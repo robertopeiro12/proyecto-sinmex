@@ -259,7 +259,8 @@ export class ProcesosVehiculosRepository {
   /**
    * El ultimo km final del vehiculo hasta ese dia, de la app (`jornada`) y del
    * portal. Del mismo dia gana el km mas alto; si se corrige un registro
-   * (`excluir`), del mismo dia solo cuenta lo capturado antes que el.
+   * (`excluir`) sin moverlo de vehiculo ni de dia, del mismo dia solo cuenta lo
+   * capturado antes que el.
    */
   async ultimoKm(
     vehiculoId: string,
@@ -279,8 +280,11 @@ export class ProcesosVehiculosRepository {
                  and (${excluir}::uuid is null or k.id <> ${excluir}::uuid)) t
        where t.fecha < ${fecha}::date
           or (t.fecha = ${fecha}::date
-              and (${excluir}::uuid is null
-                   or t.created_at < (select created_at from kilometraje_oficina where id = ${excluir}::uuid)))
+              and t.created_at < coalesce(
+                    (select created_at from kilometraje_oficina
+                      where id = ${excluir}::uuid and vehiculo_id = ${vehiculoId}
+                        and fecha = ${fecha}::date),
+                    'infinity'))
        order by t.fecha desc, t.km desc
        limit 1
     `.execute(db);

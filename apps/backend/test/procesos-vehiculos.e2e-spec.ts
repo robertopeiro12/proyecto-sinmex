@@ -347,6 +347,18 @@ describe('Procesos: vehiculos (e2e)', () => {
         .expect(400);
     });
 
+    it('corregir moviendolo a otro vehiculo cuenta todo lo de ese dia', async () => {
+      const v = await vehiculo();
+      const otro = await vehiculo();
+      const r = await crearKm(v);
+      await crearKm(otro, { kmInicial: 300, kmFinal: 400 });
+      await http()
+        .patch(`/procesos/kilometraje/${r.id}`)
+        .set('Cookie', atadoK)
+        .send(cuerpoKm(otro))
+        .expect(400);
+    });
+
     it('lo eliminado no cuenta y dos capturas a la vez se serializan', async () => {
       const v = await vehiculo();
       const r = await crearKm(v, { kmInicial: 500, kmFinal: 600 });
@@ -607,8 +619,13 @@ describe('Procesos: vehiculos (e2e)', () => {
           .query({ sucursal: K })
           .set('Cookie', reportes)
           .expect(200)
-      ).body as { vehiculos: { id: string }[]; nombres: string[] };
-      expect(opciones.vehiculos.map((x) => x.id)).toContain(v);
+      ).body as {
+        vehiculos: { id: string; nombre: string }[];
+        nombres: string[];
+      };
+      expect(opciones.vehiculos.find((x) => x.id === v)?.nombre).toMatch(
+        / \(desactivado\)$/,
+      );
       expect(opciones.nombres).toContain('Chuy');
       // Un nombre no da renglones en los reportes que no lo usan.
       expect(
