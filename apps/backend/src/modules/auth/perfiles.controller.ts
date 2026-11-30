@@ -8,17 +8,19 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
 } from '@nestjs/common';
 import { RequierePermiso } from './requiere-permiso.decorator';
 import { PerfilesService, type MatrizPerfiles } from './perfiles.service';
 import { CrearPerfilDto } from './dto/crear-perfil.dto';
 import { EditarPerfilDto } from './dto/editar-perfil.dto';
+import { AsignarPermisosPerfilDto } from './dto/asignar-permisos-perfil.dto';
 import { ActualizarPermisoPerfilDto } from './dto/actualizar-permiso-perfil.dto';
 import type { PerfilResumen } from './perfiles.repository';
 
 // Sin @Publico(): el guard global de app.module.ts protege todo por defecto.
 // A diferencia de sucursales/productos/vehiculos/precios, el decorador va a
-// nivel de CLASE: los cinco endpoints de este controlador exigen
+// nivel de CLASE: los seis endpoints de este controlador exigen
 // perfil.gestionar sin excepcion (D3 del spec) -- la matriz completa es
 // informacion de seguridad, no un catalogo operativo que otra pantalla
 // necesite consultar sin el permiso. PermisosGuard lee metadata de clase Y de
@@ -54,6 +56,16 @@ export class PerfilesController {
   ): Promise<{ id: string }> {
     await this.perfiles.darDeBaja(id);
     return { id };
+  }
+
+  // Un permiso agrupado del portal son varias claves: se prenden o apagan juntas.
+  @Put(':id/permisos')
+  @HttpCode(204)
+  async asignarPermisos(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AsignarPermisosPerfilDto,
+  ): Promise<void> {
+    await this.perfiles.asignarPermisos(id, dto.claves, dto.habilitado);
   }
 
   @Patch(':id/permisos')

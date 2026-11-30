@@ -143,6 +143,47 @@ export class PerfilesRepository {
     return fila !== undefined;
   }
 
+  async idsDePermisos(claves: readonly string[]): Promise<string[]> {
+    const filas = await this.db
+      .selectFrom('permiso')
+      .select('id')
+      .where('clave', 'in', [...claves])
+      .where('deleted_at', 'is', null)
+      .execute();
+    return filas.map((f) => f.id);
+  }
+
+  /** Varios a la vez, en una transaccion (la misma regla de `togglePermiso`). */
+  async asignarPermisos(
+    perfilId: string,
+    permisoIds: readonly string[],
+    habilitado: boolean,
+  ): Promise<void> {
+    await this.db.transaction().execute(async (trx) => {
+      if (habilitado) {
+        await trx
+          .insertInto('perfil_permiso')
+          .values(
+            permisoIds.map((id) => ({ perfil_id: perfilId, permiso_id: id })),
+          )
+          .onConflict((oc) =>
+            oc
+              .columns(['perfil_id', 'permiso_id'])
+              .doUpdateSet({ deleted_at: null }),
+          )
+          .execute();
+      } else {
+        await trx
+          .updateTable('perfil_permiso')
+          .set({ deleted_at: new Date() })
+          .where('perfil_id', '=', perfilId)
+          .where('permiso_id', 'in', [...permisoIds])
+          .where('deleted_at', 'is', null)
+          .execute();
+      }
+    });
+  }
+
   /**
    * `habilitado: true` -> upsert sobre el unique `(perfil_id, permiso_id)`
    * (T-05): si la fila no existia, la crea; si existia dada de baja (D del

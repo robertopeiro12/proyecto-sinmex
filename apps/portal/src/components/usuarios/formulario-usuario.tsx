@@ -4,7 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Campo, Entrada, Lista } from "@/components/ui/campo";
 import { useAuth } from "@/components/auth/auth-provider";
+import { ListaPermisos } from "@/components/permisos/lista-permisos";
 import { useEnvioFormulario } from "@/components/catalogo/use-envio-formulario";
+import { seccionesDe } from "@/lib/permisos-agrupados";
 import { listarSucursales, type Sucursal } from "@/lib/sucursales";
 import {
   crearUsuario,
@@ -13,7 +15,6 @@ import {
   type CatalogoPerfiles,
   type UsuarioDetalle,
 } from "@/lib/usuarios";
-import { MatrizPermisosUsuario } from "./matriz-permisos-usuario";
 
 interface Props {
   /** El usuario a editar, o null para dar de alta uno nuevo. */
@@ -100,13 +101,12 @@ export function FormularioUsuario({ usuario, alGuardar, alCancelar }: Props) {
     }
   }
 
-  function alCambiarPermiso(clave: string, marcado: boolean) {
+  function alCambiarPermiso(claves: string[], marcado: boolean) {
     setMarcados((previos) => {
       const copia = new Set(previos);
-      if (marcado) {
-        copia.add(clave);
-      } else {
-        copia.delete(clave);
+      for (const clave of claves) {
+        if (marcado) copia.add(clave);
+        else copia.delete(clave);
       }
       return copia;
     });
@@ -246,11 +246,12 @@ export function FormularioUsuario({ usuario, alGuardar, alCancelar }: Props) {
           Permisos
         </legend>
         {perfilElegido ? (
-          <MatrizPermisosUsuario
-            catalogo={catalogo.permisos}
-            marcados={marcados}
+          <ListaPermisos
+            secciones={seccionesDe(catalogo.permisos)}
+            tiene={perfilElegido.esMaestro ? new Set(perfilElegido.permisos) : marcados}
             onCambiar={alCambiarPermiso}
-            disabled={perfilElegido.esMaestro}
+            disabled={enviando || perfilElegido.esMaestro}
+            base={perfilElegido.esMaestro ? null : new Set(perfilElegido.permisos)}
           />
         ) : (
           <p className="text-sm text-muted-foreground">

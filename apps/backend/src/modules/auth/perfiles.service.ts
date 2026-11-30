@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -129,6 +130,26 @@ export class PerfilesService {
       throw new NotFoundException('Ese permiso no existe.');
     }
     await this.repo.togglePermiso(perfilId, permisoId, habilitado);
+  }
+
+  /** Todo o nada: si una clave no existe no se toca ninguna. */
+  async asignarPermisos(
+    perfilId: string,
+    claves: readonly string[],
+    habilitado: boolean,
+  ): Promise<void> {
+    const perfil = await this.buscarActivoOFallar(perfilId);
+    if (esMaestro(perfil.nombre)) {
+      throw new ConflictException(
+        'El Administrador General ya tiene todos los permisos.',
+      );
+    }
+    const unicas = [...new Set(claves)];
+    const ids = await this.repo.idsDePermisos(unicas);
+    if (ids.length !== unicas.length) {
+      throw new BadRequestException('Uno de los permisos no existe.');
+    }
+    await this.repo.asignarPermisos(perfilId, ids, habilitado);
   }
 
   /**

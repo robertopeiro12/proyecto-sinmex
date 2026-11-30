@@ -403,6 +403,68 @@ describe('Perfiles (e2e)', () => {
     });
   });
 
+  describe('PUT /perfiles/:id/permisos', () => {
+    const put = (id: string, cuerpo: object, cookie = cookieConPermiso) =>
+      request(app.getHttpServer())
+        .put(`/perfiles/${id}/permisos`)
+        .set('Cookie', cookie)
+        .send(cuerpo);
+    const permisosDe = async (id: string): Promise<string[]> => {
+      const res = await request(app.getHttpServer())
+        .get('/perfiles')
+        .set('Cookie', cookieConPermiso)
+        .expect(200);
+      return (
+        res.body as { perfiles: { id: string; permisos: string[] }[] }
+      ).perfiles
+        .find((p) => p.id === id)!
+        .permisos.sort();
+    };
+
+    it('prende y apaga varias juntas, y revive las apagadas', async () => {
+      const id = await sembrarPerfil(`${PREFIJO} Agrupados`);
+      const claves = ['venta.registrar', 'cobranza.registrar'];
+      await put(id, { claves, habilitado: true }).expect(204);
+      await put(id, {
+        claves: ['venta.registrar', 'reportes.ver', 'reportes.ver'],
+        habilitado: true,
+      }).expect(204);
+      expect(await permisosDe(id)).toEqual([
+        'cobranza.registrar',
+        'reportes.ver',
+        'venta.registrar',
+      ]);
+      await put(id, { claves, habilitado: false }).expect(204);
+      expect(await permisosDe(id)).toEqual(['reportes.ver']);
+      await put(id, { claves, habilitado: true }).expect(204);
+      expect(await permisosDe(id)).toHaveLength(3);
+    });
+
+    it('todo o nada, maestro, permiso y cuerpos invalidos', async () => {
+      const id = await sembrarPerfil(`${PREFIJO} Agrupados mal`);
+      await put(id, {
+        claves: ['venta.registrar', 'no.existe'],
+        habilitado: true,
+      }).expect(400);
+      expect(await permisosDe(id)).toEqual([]);
+      await put(idMaestro, {
+        claves: ['venta.registrar'],
+        habilitado: false,
+      }).expect(409);
+      await put(
+        id,
+        { claves: ['venta.registrar'], habilitado: true },
+        cookieSinPermiso,
+      ).expect(403);
+      await put(id, { claves: [], habilitado: true }).expect(400);
+      await put(id, { claves: 'x', habilitado: true }).expect(400);
+      await put('00000000-0000-0000-0000-000000000000', {
+        claves: ['venta.registrar'],
+        habilitado: true,
+      }).expect(404);
+    });
+  });
+
   describe('PATCH /perfiles/:id/permisos', () => {
     it('rechaza sin perfil.gestionar', async () => {
       const id = await sembrarPerfil(`${PREFIJO} Toggle sin permiso`);
