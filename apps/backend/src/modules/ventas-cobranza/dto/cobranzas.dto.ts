@@ -100,7 +100,9 @@ export class RegistrarCobroDto extends NotasYMontoDto {
   // Obligatorio, pero puede ser `null`: null es "Oficina". Ausente no es lo
   // mismo que Oficina, y se rechaza (mismo trato que la venta del portal).
   @ValidateIf((o: RegistrarCobroDto) => o.vendedorId !== null)
-  @IsUUID(undefined, { message: 'Elige quién cobró: Oficina o un repartidor.' })
+  @IsUUID(undefined, {
+    message: 'Elige quién cobró: Administración o un repartidor.',
+  })
   vendedorId!: string | null;
 }
 

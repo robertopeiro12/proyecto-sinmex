@@ -70,8 +70,8 @@ describe("atajos de rango (Review Focus 3)", () => {
 });
 
 describe("nombreRepartidor", () => {
-  it("null es Oficina", () => {
-    expect(nombreRepartidor(null)).toBe("Oficina");
+  it("null es Administración", () => {
+    expect(nombreRepartidor(null)).toBe("Administración");
     expect(nombreRepartidor("Juan Pérez")).toBe("Juan Pérez");
   });
 });
@@ -93,13 +93,13 @@ describe("definicionExcelReporteVentas", () => {
     ]);
     expect(def.filas).toEqual([
       { celdas: ["2026-10-13", "TJ261013AP01", "Cobach XXI", "", "Juan Pérez", "Pagada", "N/A", 42, 20, 2, 130] },
-      { celdas: ["2026-10-13", "TJ261013OF01", "El Moreno", "345", "Oficina", "Pendiente", "A780", 42, 12, 0, 78.5] },
+      { celdas: ["2026-10-13", "TJ261013OF01", "El Moreno", "345", "Administración", "Pendiente", "A780", 42, 12, 0, 78.5] },
       { tipo: "subtotal", celdas: ["Total 13/10/2026", null, null, null, null, null, null, null, 32, 2, 208.5] },
       { tipo: "total", celdas: ["TOTAL", null, null, null, null, null, null, null, 32, 2, 208.5] },
       { celdas: [null, null, null, null, null, null, null, null, null, null, null] },
       { tipo: "grupo", celdas: ["Resumen por repartidor", null, null, null, null, null, null, null, null, null, null] },
       { celdas: [null, null, "Juan Pérez (1 venta)", null, null, null, null, null, 20, 2, 130] },
-      { celdas: [null, null, "Oficina (1 venta)", null, null, null, null, null, 12, 0, 78.5] },
+      { celdas: [null, null, "Administración (1 venta)", null, null, null, null, null, 12, 0, 78.5] },
     ]);
     expect(def.nombreArchivo).toBe("reporte-ventas_2026-10-13_a_2026-10-14");
   });

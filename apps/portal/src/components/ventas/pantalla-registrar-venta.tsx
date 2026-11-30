@@ -38,7 +38,7 @@ import { CamposCondicionesVenta } from "./campos-condiciones-venta";
 import { SelectorRepartidor } from "./selector-repartidor";
 import { TablaProductosVenta } from "./tabla-productos-venta";
 
-const DESCRIPCION = "Captura una venta de la oficina: cliente, productos, condiciones y quién la entrega.";
+const DESCRIPCION = "Captura una venta: cliente, productos, condiciones y quién la entrega.";
 
 /**
  * Registrar venta desde el portal (T-17, parte 1, §3 del spec).
@@ -77,7 +77,7 @@ export function PantallaRegistrarVenta({
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [cliente, setCliente] = useState<ClienteResumen | null>(clienteFijo ?? null);
   const [repartidores, setRepartidores] = useState<Repartidor[]>([]);
-  const [repartidor, setRepartidor] = useState("");
+  const [repartidor, setRepartidor] = useState(REPARTIDOR_OFICINA);
   const [catalogo, setCatalogo] = useState<PresentacionDeCatalogo[]>([]);
   const [captura, setCaptura] = useState<Captura>({});
   const [ventasDelDia, setVentasDelDia] = useState<VentaEncontrada[]>([]);
@@ -185,7 +185,7 @@ export function PantallaRegistrarVenta({
 
   function elegirCliente(elegido: ClienteResumen) {
     setCliente(elegido);
-    setRepartidor("");
+    setRepartidor(REPARTIDOR_OFICINA);
     setRepartidores([]);
     setCatalogo([]);
     setCaptura({});
@@ -195,7 +195,7 @@ export function PantallaRegistrarVenta({
   /** Sin cliente no hay catalogo ni repartidores: nada viejo puede sumar al total. */
   function quitarCliente() {
     setCliente(null);
-    setRepartidor("");
+    setRepartidor(REPARTIDOR_OFICINA);
     setRepartidores([]);
     setCatalogo([]);
     setCaptura({});
@@ -204,7 +204,7 @@ export function PantallaRegistrarVenta({
   function registrarOtra() {
     setCliente(null);
     setRepartidores([]);
-    setRepartidor("");
+    setRepartidor(REPARTIDOR_OFICINA);
     setCatalogo([]);
     setCaptura({});
     setCondiciones(CONDICIONES_INICIALES);
@@ -217,10 +217,6 @@ export function PantallaRegistrarVenta({
     setErrorLocal(null);
     if (!cliente) {
       setErrorLocal("Elige el cliente.");
-      return;
-    }
-    if (repartidor === "") {
-      setErrorLocal("Elige el repartidor, u Oficina.");
       return;
     }
     const armadas = lineasDeCaptura(filas, captura);
@@ -242,7 +238,7 @@ export function PantallaRegistrarVenta({
         setResultado(registrada);
         if (incrustada) {
           // Procesos: el aviso queda arriba y el formulario, limpio para la siguiente.
-          setRepartidor("");
+          setRepartidor(REPARTIDOR_OFICINA);
           setCaptura({});
           setCondiciones(CONDICIONES_INICIALES);
           setGrabadas((n) => n + 1);
@@ -318,7 +314,7 @@ export function PantallaRegistrarVenta({
           <ul className="mt-1 list-disc pl-5">
             {ventasDelDia.map((v) => (
               <li key={v.id}>
-                <span className="font-mono">{v.folio}</span> · {v.repartidor ?? "Oficina"} ·{" "}
+                <span className="font-mono">{v.folio}</span> · {v.repartidor ?? "Administración"} ·{" "}
                 {formatearPesos(v.montoCentavos)} · {ETIQUETA_ORIGEN[v.origen]}
               </li>
             ))}

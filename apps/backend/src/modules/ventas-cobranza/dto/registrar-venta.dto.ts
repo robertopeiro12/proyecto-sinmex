@@ -54,7 +54,7 @@ export class CamposVentaDto {
   // mostrador). Ausente no es lo mismo que Oficina, y se rechaza.
   @ValidateIf((o: CamposVentaDto) => o.vendedorId !== null)
   @IsUUID(undefined, {
-    message: 'Elige el repartidor: un vendedor, u Oficina.',
+    message: 'Elige el repartidor: un vendedor, o Administración.',
   })
   vendedorId!: string | null;
 

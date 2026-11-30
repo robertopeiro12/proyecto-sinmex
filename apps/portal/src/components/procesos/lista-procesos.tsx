@@ -133,7 +133,8 @@ export function ListaProcesos({
 
   const dosColumnas = tipo === "merma" || tipo === "cambio";
   const conCliente = tipo === "merma" && !clienteId;
-  const columnas = 4 + (dosColumnas ? 2 : 1) + (conCliente ? 1 : 0);
+  const conCausa = tipo === "merma";
+  const columnas = 4 + (dosColumnas ? 2 : 1) + (conCliente ? 1 : 0) + (conCausa ? 1 : 0);
   const procesos = datos?.procesos ?? [];
 
   return (
@@ -148,10 +149,11 @@ export function ListaProcesos({
             <colgroup>
               <col className="w-20" />
               <col className="w-36" />
-              {conCliente && <col className="w-44" />}
+              {conCliente && <col className="w-36" />}
               <col />
               {dosColumnas && <col />}
-              <col className="w-40" />
+              {conCausa && <col className="w-36" />}
+              <col className={conCausa ? "w-28" : "w-40"} />
               <col className="w-32" />
             </colgroup>
             <thead>
@@ -167,6 +169,7 @@ export function ListaProcesos({
                 ) : (
                   <Th>Productos</Th>
                 )}
+                {conCausa && <Th>Causa</Th>}
                 <Th>Capturó</Th>
                 <Th>
                   <span className="sr-only">Acciones</span>
@@ -180,7 +183,7 @@ export function ListaProcesos({
                 procesos.map((p) => (
                   <Fila key={p.id} className={editandoId === p.id ? "bg-info-soft/40 align-middle" : "align-middle"}>
                     <Td>{p.hora}</Td>
-                    <Td className="truncate">{p.vendedor ? p.vendedor.nombre : "Oficina"}</Td>
+                    <Td className="truncate">{p.vendedor ? p.vendedor.nombre : "Administración"}</Td>
                     {conCliente && (
                       <Td className="truncate" title={p.cliente?.nombre}>
                         {p.cliente ? p.cliente.nombre : "Almacén"}
@@ -200,7 +203,10 @@ export function ListaProcesos({
                         <Productos lineas={p.lineas} />
                       </Td>
                     )}
-                    <Td className="truncate">{p.capturo}</Td>
+                    {conCausa && <Td>{p.motivo ? p.motivo.nombre : <span className="text-muted-foreground">Sin causa</span>}</Td>}
+                    <Td className="truncate" title={p.capturo}>
+                      {p.capturo}
+                    </Td>
                     <Td alinear="derecha">
                       <span className="whitespace-nowrap text-muted-foreground">
                         <button type="button" className={ACCION} onClick={() => onEditar(p)}>

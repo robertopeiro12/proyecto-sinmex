@@ -65,8 +65,10 @@ export interface Proceso {
   /** HH:MM de Tijuana de la captura. */
   hora: string;
   mermaDe: MermaDe | null;
+  /** Causa de la merma; null en lo demás y en las mermas de antes. */
+  motivo: { id: string; nombre: string } | null;
   cliente: { id: string; nombre: string } | null;
-  /** null = Oficina. */
+  /** null = Administración. */
   vendedor: { id: string; nombre: string } | null;
   comentario: string | null;
   /** Nombre del usuario que lo creó. */
@@ -116,10 +118,12 @@ export interface LineaDatosProceso {
 export interface DatosProceso {
   fecha: string;
   clienteId: string | null;
-  /** null = Oficina (no se permite en un descuento). */
+  /** null = Administración (no se permite en un descuento). */
   vendedorId: string | null;
   /** Solo en merma; null en los demás. */
   mermaDe: MermaDe | null;
+  /** Causa de la merma: obligatoria en merma; null en los demás. */
+  motivoMermaId: string | null;
   comentario: string | null;
   lineas: LineaDatosProceso[];
 }

@@ -180,7 +180,7 @@ function FormaPago({
             disabled={pago.enviando}
             className="w-48"
           >
-            <option value={REPARTIDOR_OFICINA}>Oficina</option>
+            <option value={REPARTIDOR_OFICINA}>Administración</option>
             {pago.repartidores.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nombre}

@@ -121,12 +121,12 @@ describe("FormularioEditarVenta", () => {
     expect(onGuardada).toHaveBeenCalledWith({ ...VENTA, montoCentavos: 9000 });
   });
 
-  it("una venta de la tablet no ofrece Oficina", async () => {
+  it("una venta de la tablet no ofrece Administración", async () => {
     await prepararFormulario({ ...VENTA, origen: "app" });
-    expect(screen.queryByRole("option", { name: "Oficina" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Administración" })).not.toBeInTheDocument();
   });
 
-  it("una venta del portal sí ofrece Oficina, y elegirla manda vendedorId null", async () => {
+  it("una venta del portal sí ofrece Administración, y elegirla manda vendedorId null", async () => {
     const { usuario } = await prepararFormulario();
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.click(screen.getByRole("button", { name: "Guardar" }));

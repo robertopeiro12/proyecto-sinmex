@@ -131,10 +131,10 @@ describe("DetalleVenta", () => {
     expect(screen.queryByText("Abono al vender")).not.toBeInTheDocument();
   });
 
-  it("muestra cabecera, líneas y cobros; sin vendedor es Oficina", () => {
+  it("muestra cabecera, líneas y cobros; sin vendedor es Administración", () => {
     renderizar();
     expect(screen.getByText("Venta TJ240304OF01")).toBeInTheDocument();
-    expect(screen.getByText("Oficina")).toBeInTheDocument();
+    expect(screen.getByText("Administración")).toBeInTheDocument();
     expect(screen.getByText("Abonado")).toHaveAttribute("data-tono", "informacion");
     expect(screen.getByText("04/03/2024")).toBeInTheDocument();
     expect(screen.getByText("05/03/2024")).toBeInTheDocument();
@@ -398,7 +398,7 @@ describe("DetalleVenta · firma del cliente (T-73)", () => {
   it("no esperada: sin firma, sin pedir la imagen", () => {
     renderizar(conFirma({ esperada: false, nombre: null, subidaEn: null }));
     expect(
-      screen.getByText("Sin firma (venta capturada en oficina o anterior a la firma en tablet)."),
+      screen.getByText("Sin firma (venta capturada por administración o anterior a la firma en tablet)."),
     ).toBeInTheDocument();
     expect(descargarFirmaVenta).not.toHaveBeenCalled();
   });

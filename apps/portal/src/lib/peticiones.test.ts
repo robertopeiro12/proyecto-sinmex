@@ -86,12 +86,12 @@ describe("lib/peticiones", () => {
     expect(apiFetch).toHaveBeenLastCalledWith("/peticiones?status=historial");
   });
 
-  it("describe el pago: con cobrador, de Oficina o saldo a favor", () => {
+  it("describe el pago: con cobrador, de Administración o saldo a favor", () => {
     expect(describirPago(PETICION.cobro)).toBe(
       "Pago de $1,000.00 · Tacos Erick · 10/10/2026 · Efectivo · cobró Juan Pérez",
     );
     expect(describirPago({ ...PETICION.cobro, cobrador: null, metodoPago: "transferencia" })).toBe(
-      "Pago de $1,000.00 · Tacos Erick · 10/10/2026 · Transferencia · Oficina",
+      "Pago de $1,000.00 · Tacos Erick · 10/10/2026 · Transferencia · Administración",
     );
     expect(
       describirPago({ ...PETICION.cobro, origen: "saldo_favor", metodoPago: "saldo_favor", cobrador: null }),

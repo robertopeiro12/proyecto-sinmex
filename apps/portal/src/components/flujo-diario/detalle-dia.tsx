@@ -36,7 +36,7 @@ const E = ETIQUETA_PESTANA_DIA;
 
 /**
  * El detalle de un día de una sucursal en "Por día" (spec §5.3). La cobranza incluye la
- * de la oficina ("Oficina").
+ * de la oficina ("Administración").
  */
 export function DetalleDia({
   detalle,
@@ -178,9 +178,9 @@ function TablaPorQuien({
   );
 }
 
-/** Quién cobró, en texto como los demás; sin vendedor = "Oficina". */
+/** Quién cobró, en texto como los demás; sin vendedor = "Administración". */
 function Cobrador({ nombre }: { nombre: string | null }) {
-  return <span className="whitespace-nowrap">{nombre ?? "Oficina"}</span>;
+  return <span className="whitespace-nowrap">{nombre ?? "Administración"}</span>;
 }
 
 function PestanaCobranzaDia({ detalle }: { detalle: DatosDetalleDia }) {
@@ -190,7 +190,7 @@ function PestanaCobranzaDia({ detalle }: { detalle: DatosDetalleDia }) {
   const total = sumar(cobranza, (p) => p.montoCentavos) + totalAFavor;
   return (
     <div className="flex mx-auto w-full max-w-5xl flex-col gap-4">
-      <TituloBloque extra={<>incluye a la oficina · <Monto centavos={total} /></>}>Cobranza por día</TituloBloque>
+      <TituloBloque extra={<>incluye a administración · <Monto centavos={total} /></>}>Cobranza por día</TituloBloque>
       {cobranza.length > 0 && (
         <CajaTabla>
           <Tabla densidad="compacta" aria-label="Cobranza del día">

@@ -131,7 +131,7 @@ export function DetalleVenta({
       <dl className="grid grid-cols-2 gap-x-6 gap-y-3 rounded-[10px] border p-4 text-sm md:grid-cols-4">
         <Dato etiqueta="Fecha" valor={<Fecha valor={venta.fecha} />} />
         <Dato etiqueta="Cliente" valor={`${venta.cliente} · ${venta.sucursalCodigo}`} />
-        <Dato etiqueta="Repartidor" valor={venta.repartidor ?? "Oficina"} />
+        <Dato etiqueta="Repartidor" valor={venta.repartidor ?? "Administración"} />
         {venta.atendio && <Dato etiqueta="Atendió" valor={venta.atendio} />}
         <Dato etiqueta="# de nota" valor={venta.numNota ?? "Sin nota"} />
         <Dato etiqueta="Contado o crédito" valor={venta.contadoCredito === "contado" ? "Contado" : "Crédito"} />

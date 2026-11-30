@@ -77,7 +77,7 @@ export function formatearPiezas(n: number): string {
 }
 
 export function nombreRepartidor(repartidor: string | null): string {
-  return repartidor ?? "Oficina";
+  return repartidor ?? "Administración";
 }
 
 const pesos = (centavos: number): number => centavos / 100;
