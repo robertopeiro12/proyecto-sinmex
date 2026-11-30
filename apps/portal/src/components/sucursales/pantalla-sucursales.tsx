@@ -18,7 +18,7 @@ export function PantallaSucursales({ sucursal }: { sucursal: string | null }) {
       // Sucursales SI depende del selector global; Productos no lo usara (D4).
       deps={[sucursal]}
       columnas={[
-        { encabezado: "Código", celda: (s) => s.codigo, className: "font-mono" },
+        { encabezado: "Código", celda: (s) => s.codigo, },
         { encabezado: "Nombre", celda: (s) => s.nombre },
         {
           encabezado: "Estado",

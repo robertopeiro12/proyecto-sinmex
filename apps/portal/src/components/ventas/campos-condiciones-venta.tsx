@@ -1,6 +1,6 @@
 "use client";
 
-import { AreaTexto, Campo, Entrada, Lista } from "@/components/ui/campo";
+import { AreaTexto, Campo, Lista } from "@/components/ui/campo";
 import type {
   CondicionesVenta,
   ContadoCredito,
@@ -8,7 +8,10 @@ import type {
   MetodoPagoContado,
 } from "@/lib/ventas";
 
-/** # de nota, contado/crédito, método de pago, factura y comentarios: iguales al registrar y al editar. */
+/**
+ * Contado/crédito, método de pago, factura y comentarios: iguales al registrar y al editar. El # de
+ * nota ya no se captura (el tío, 2026-11-30); al editar, el que ya traía la venta se reenvía.
+ */
 export function CamposCondicionesVenta({
   valores,
   onCambio,
@@ -21,17 +24,6 @@ export function CamposCondicionesVenta({
   return (
     <>
       <div className="flex flex-wrap gap-4">
-        <Campo id="num-nota" etiqueta="Número de nota" opcional>
-          <Entrada
-            maxLength={30}
-            placeholder="Solo si hubo nota de papel"
-            disabled={disabled}
-            value={valores.numNota}
-            onChange={(e) => onCambio({ numNota: e.target.value })}
-            className="w-40"
-          />
-        </Campo>
-
         <Campo id="contado-credito" etiqueta="Contado o crédito">
           <Lista
             disabled={disabled}

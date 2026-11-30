@@ -10,7 +10,7 @@
   /* Las fuentes las carga app/layout.tsx con next/font, en <html>. Apuntar --font-sans a
      si misma invalidaba la variable y todo el portal caia en Times. */
   --font-sans: var(--font-public-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-public-sans);
   --font-heading: var(--font-sans);
   /* Solo el titulo de la pantalla y el nombre de la sucursal (UI Etapa 1, spec §2.1). */
   --font-titulo: var(--font-bricolage);

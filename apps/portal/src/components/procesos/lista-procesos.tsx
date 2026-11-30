@@ -12,6 +12,7 @@ import {
   infoDeProceso,
   listarProcesos,
   type LineaProceso,
+  type MermaDe,
   type Proceso,
   type ProcesosDelDia,
   type TipoProceso,
@@ -38,7 +39,7 @@ function Productos({ lineas }: { lineas: LineaProceso[] }) {
 }
 
 const TITULO_QUIEN: Record<TipoProceso, string> = {
-  merma: "Recogió",
+  merma: "Quién",
   cambio: "Quién",
   consumo: "Quién",
   promocion: "Quién",
@@ -46,11 +47,11 @@ const TITULO_QUIEN: Record<TipoProceso, string> = {
 };
 
 /** Editar y Eliminar como texto gris (boceto 2), no como botones con borde. */
-const ACCION = "rounded px-0.5 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-sucursal";
+export const ACCION = "rounded px-0.5 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-sucursal";
 
 /**
  * La lista del día de una pestaña de Procesos (D1, boceto 2), debajo de la captura: Hora ·
- * Recogió/Quién/Vendedor · (Cliente) · Recibido / Entregado o Productos · Capturó · Editar ·
+ * Quién/Vendedor · Recibido / Entregado o Productos · Capturó · Editar ·
  * Eliminar. Todo en texto normal (sin pastillas): "Mermas de hoy".
  */
 export function ListaProcesos({
@@ -59,6 +60,7 @@ export function ListaProcesos({
   fecha,
   hoy,
   cliente,
+  mermaDe,
   version,
   editandoId,
   onEditar,
@@ -71,6 +73,8 @@ export function ListaProcesos({
   hoy: string;
   /** Con cliente, solo lo de ese cliente; sin él, toda la sucursal. */
   cliente: { id: string } | null;
+  /** Merma: solo las de cliente o solo las de almacén, según lo que se captura; null en lo demás. */
+  mermaDe: MermaDe | null;
   /** Cambia al guardar: la lista se vuelve a pedir. */
   version: number;
   editandoId: string | null;
@@ -131,11 +135,11 @@ export function ListaProcesos({
     setVuelta((v) => v + 1);
   }
 
-  const dosColumnas = tipo === "merma" || tipo === "cambio";
-  const conCliente = tipo === "merma" && !clienteId;
+  // La merma de almacén solo recibe: sin columna Entregado.
+  const dosColumnas = (tipo === "merma" && mermaDe !== "almacen") || tipo === "cambio";
   const conCausa = tipo === "merma";
-  const columnas = 4 + (dosColumnas ? 2 : 1) + (conCliente ? 1 : 0) + (conCausa ? 1 : 0);
-  const procesos = datos?.procesos ?? [];
+  const columnas = 4 + (dosColumnas ? 2 : 1) + (conCausa ? 1 : 0);
+  const procesos = (datos?.procesos ?? []).filter((p) => mermaDe === null || p.mermaDe === mermaDe);
 
   return (
     <section className="flex flex-col gap-3">
@@ -149,7 +153,6 @@ export function ListaProcesos({
             <colgroup>
               <col className="w-20" />
               <col className="w-36" />
-              {conCliente && <col className="w-36" />}
               <col />
               {dosColumnas && <col />}
               {conCausa && <col className="w-36" />}
@@ -160,7 +163,6 @@ export function ListaProcesos({
               <tr>
                 <Th>Hora</Th>
                 <Th>{TITULO_QUIEN[tipo]}</Th>
-                {conCliente && <Th>Cliente</Th>}
                 {dosColumnas ? (
                   <>
                     <Th>Recibido</Th>
@@ -184,11 +186,6 @@ export function ListaProcesos({
                   <Fila key={p.id} className={editandoId === p.id ? "bg-info-soft/40 align-middle" : "align-middle"}>
                     <Td>{p.hora}</Td>
                     <Td className="truncate">{p.vendedor ? p.vendedor.nombre : "Administración"}</Td>
-                    {conCliente && (
-                      <Td className="truncate" title={p.cliente?.nombre}>
-                        {p.cliente ? p.cliente.nombre : "Almacén"}
-                      </Td>
-                    )}
                     {dosColumnas ? (
                       <>
                         <Td>

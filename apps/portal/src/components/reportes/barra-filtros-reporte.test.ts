@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OpcionesReporte } from "@/lib/reportes-informacion";
-import { aFiltros, opcionesTamano, type SeleccionReporte } from "./barra-filtros-reporte";
+import { aFiltros, opcionesTamano, sanear, sinFiltrosDeSucursal, type SeleccionReporte } from "./barra-filtros-reporte";
 
 const OPCIONES: OpcionesReporte = {
   vendedores: [],
@@ -13,6 +13,8 @@ const OPCIONES: OpcionesReporte = {
   ],
   productos: [],
   causas: [],
+  vehiculos: [{ id: "veh-1", nombre: "Isuzu" }],
+  nombres: ["Brayan"],
 };
 
 const SELECCION: SeleccionReporte = {
@@ -21,6 +23,8 @@ const SELECCION: SeleccionReporte = {
   corte: "2026-11-29",
   vendedor: null,
   persona: null,
+  quien: null,
+  vehiculo: null,
   cliente: null,
   tamanos: null,
   productos: null,
@@ -41,5 +45,14 @@ describe("tamaños de la barra de filtros", () => {
     const galon = opcionesTamano(OPCIONES).find((o) => o.texto === "Galón")!;
     const f = aFiltros({ ...SELECCION, tamanos: [litro.valor, galon.valor] }, "TJ", OPCIONES);
     expect(f.presentaciones).toEqual(["a", "b", "d"]);
+  });
+});
+
+describe("vehículo y usuario al cambiar de sucursal", () => {
+  it("se conservan si la nueva los tiene y se quitan si no", () => {
+    const s = { ...SELECCION, vehiculo: "veh-1", quien: "n:Brayan" };
+    expect(sanear(s, OPCIONES, null)).toBe(s);
+    expect(sanear(s, { ...OPCIONES, vehiculos: [], nombres: [] }, null)).toMatchObject({ vehiculo: null, quien: null });
+    expect(sinFiltrosDeSucursal(s)).toMatchObject({ vehiculo: null, quien: null });
   });
 });

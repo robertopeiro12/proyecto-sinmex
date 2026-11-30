@@ -55,6 +55,14 @@ import {
   type RenglonRetiro,
 } from './reglas-reportes-operacion';
 import {
+  diasTranscurridos,
+  resumenKilometraje,
+  type RenglonKmDetallado,
+  type RenglonKmResumido,
+  type RenglonMantenimiento,
+} from './reglas-reportes-vehiculos';
+import { ReportesVehiculosRepository } from './reportes-vehiculos.repository';
+import {
   ReportesRepository,
   type OpcionesReportes,
 } from './reportes.repository';
@@ -65,6 +73,7 @@ export class ReportesService {
   constructor(
     private readonly repo: ReportesRepository,
     private readonly operacion: ReportesOperacionRepository,
+    private readonly vehiculos: ReportesVehiculosRepository,
   ) {}
 
   /** `null` = todas las sucursales del usuario General. */
@@ -102,6 +111,7 @@ export class ReportesService {
       vendedor: vendedor === null ? null : vendedor.toLowerCase(),
       persona: interpretarPersona(dto.persona),
       clienteId: dto.cliente?.toLowerCase() ?? null,
+      vehiculoId: dto.vehiculo?.toLowerCase() ?? null,
       presentaciones: listaIds(dto.presentaciones),
       productos: listaIds(dto.productos),
       causas: listaIds(dto.causas),
@@ -433,6 +443,45 @@ export class ReportesService {
   async clientes(usuarioId: string, dto: ConsultaReportesDto) {
     const c = await this.consulta(usuarioId, dto);
     return this.lista<RenglonCliente>(c, await this.operacion.clientes(c));
+  }
+
+  /** Resumido (por vehículo) o Detallado (por registro), app y portal. */
+  async kilometraje(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    const dias = diasTranscurridos(c.desde, c.hasta);
+    const detallado = dto.vista === 'detallado';
+    const filas = await this.vehiculos.kilometraje(c, detallado);
+    if (detallado) {
+      const renglones: RenglonKmDetallado[] = filas.map(
+        ({ vehiculoId: _v, ...f }) => (
+          void _v,
+          { ...f, recorridosDecimas: f.kmFinalDecimas - f.kmInicialDecimas }
+        ),
+      );
+      return { ...this.lista(c, renglones), dias };
+    }
+    // Más registros de los que se leen: el resumen saldría a medias.
+    if (filas.length > TOPE_EXCEL)
+      return {
+        desde: c.desde,
+        hasta: c.hasta,
+        renglones: [] as RenglonKmResumido[],
+        tope: topeDe(c.excel),
+        dias,
+      };
+    const anteriores = await this.vehiculos.anteriores(c);
+    return {
+      ...this.lista(c, resumenKilometraje(filas, anteriores, c.desde, c.hasta)),
+      dias,
+    };
+  }
+
+  async mantenimientoVehiculos(usuarioId: string, dto: ConsultaReportesDto) {
+    const c = await this.consulta(usuarioId, dto);
+    return this.lista<RenglonMantenimiento>(
+      c,
+      await this.vehiculos.mantenimientos(c),
+    );
   }
 
   async opciones(

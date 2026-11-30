@@ -61,7 +61,7 @@ export function TablaVentasProducto({ datos, todas }: { datos: VentasProducto; t
               </tr>
             ))}
             <FilaTotal>
-              <Td colSpan={columnas - 2} />
+              <Td colSpan={columnas - 2}>Total general</Td>
               <Td alinear="derecha">{datos.total.piezas.toLocaleString("es-MX")}</Td>
               <TdMonto centavos={datos.total.montoCentavos} />
             </FilaTotal>

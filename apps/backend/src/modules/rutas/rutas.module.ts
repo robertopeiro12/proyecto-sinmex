@@ -12,6 +12,12 @@ import { NotasAsignadasController } from './notas-asignadas.controller';
 import { NotasAsignadasRepository } from './notas-asignadas.repository';
 import { NotasAsignadasService } from './notas-asignadas.service';
 import { NotasRutaRepository } from './notas-ruta.repository';
+import {
+  KilometrajeOficinaController,
+  MantenimientoVehiculoController,
+} from './procesos-vehiculos.controller';
+import { ProcesosVehiculosRepository } from './procesos-vehiculos.repository';
+import { ProcesosVehiculosService } from './procesos-vehiculos.service';
 import { RutasDiariasController } from './rutas-diarias.controller';
 import { RutasDiariasRepository } from './rutas-diarias.repository';
 import { RutasDiariasService } from './rutas-diarias.service';
@@ -38,6 +44,7 @@ import { VisitasService } from './visitas.service';
 // `NotasNoCobradasService` se exporta para que sincronizacion/ proyecte el "no cobre".
 // T-39: `VisitasService` se exporta para que sincronizacion/ proyecte la visita.
 // Rediseño pieza 6: `CortesVendedorService`, para que proyecte el corte del vendedor.
+// Operacion -> Procesos -> Kilometraje y Mantenimiento de Vehiculos (pieza 2, PR B).
 @Module({
   controllers: [
     VehiculosController,
@@ -45,6 +52,8 @@ import { VisitasService } from './visitas.service';
     RutasSemanalesController,
     NotasAsignadasController,
     MotivosVisitaController,
+    KilometrajeOficinaController,
+    MantenimientoVehiculoController,
   ],
   providers: [
     VehiculosService,
@@ -68,6 +77,8 @@ import { VisitasService } from './visitas.service';
     NotasNoCobradasRepository,
     CortesVendedorService,
     CortesVendedorRepository,
+    ProcesosVehiculosService,
+    ProcesosVehiculosRepository,
   ],
   // Operacion -> Procesos: `NotasRutaRepository` es la unica regla de "nota con
   // saldo"; el resumen del cliente (`inventario/`) la reutiliza.

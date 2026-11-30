@@ -60,6 +60,8 @@ const OPCIONES_TJ: OpcionesReporte = {
     { id: "prod-a", nombre: "Agua" },
   ],
   causas: [{ id: "cau-1", nombre: "Rota" }],
+  vehiculos: [{ id: "veh-1", nombre: "Isuzu" }],
+  nombres: ["Brayan Chofer"],
 };
 // En Mexicali Ricardo no existe; Jesús sí.
 const OPCIONES_MX: OpcionesReporte = {
@@ -232,9 +234,9 @@ describe("PantallaReportes", () => {
     expect(apiFetch).not.toHaveBeenCalled();
   });
 
-  it("4 grupos; abre en el reporte de la URL; uno desconocido cae a Ventas en General", async () => {
+  it("5 grupos; abre en el reporte de la URL; uno desconocido cae a Ventas en General", async () => {
     const { unmount } = render(<PantallaReportes sucursal="TJ" reporte="ventas-producto" />);
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ventas", "Cobranza", "Producto", "Clientes"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Ventas", "Cobranza", "Producto", "Clientes", "Vehículos"]);
     expect(screen.getByRole("radio", { name: "Ventas por Producto" })).toHaveAttribute("aria-checked", "true");
     await waitFor(() => expect(ultima("ventas-producto")).toBeDefined());
     unmount();

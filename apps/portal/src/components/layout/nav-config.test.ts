@@ -21,7 +21,7 @@ describe("navSections", () => {
       "Ruta Diaria",
       "Ruta Semanal",
     ]);
-    expect(navSections[1].items.slice(0, 3).map((i) => i.label)).toEqual(["Clientes", "Vendedores", "Vehículos"]);
+    expect(navSections[1].items.slice(0, 3).map((i) => i.label)).toEqual(["Clientes/Prospectos", "Vendedores", "Vehículos"]);
     expect(navSections[2].items.slice(0, 3).map((i) => i.label)).toEqual(["Corte", "Inventario por vendedor", "Registro de Operación"]);
   });
 

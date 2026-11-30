@@ -36,7 +36,7 @@ export const navSections: NavSection[] = [
     label: "Catálogo",
     items: [
       // Como el viejo: Clientes · Vendedores · Vehículos.
-      { label: "Clientes", href: "/catalogo/clientes" },
+      { label: "Clientes/Prospectos", href: "/catalogo/clientes" },
       { label: "Vendedores", href: "/catalogo/vendedores" },
       { label: "Vehículos", href: "/catalogo/vehiculos" },
       { label: "Sucursales", href: "/catalogo/sucursales" },

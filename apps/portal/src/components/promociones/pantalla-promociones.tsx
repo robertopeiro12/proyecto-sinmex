@@ -43,7 +43,7 @@ export function PantallaPromociones({ sucursal }: { sucursal: string | null }) {
         {
           encabezado: "Sucursal",
           celda: (p) => p.sucursalCodigo,
-          className: "whitespace-nowrap font-mono",
+          className: "whitespace-nowrap",
         },
         {
           encabezado: "Estado",

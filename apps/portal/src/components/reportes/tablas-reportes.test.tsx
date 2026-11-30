@@ -24,11 +24,14 @@ import { TablaConsumo } from "./tabla-consumo";
 import { TablaCuentasPorCobrar } from "./tabla-cuentas-por-cobrar";
 import { TablaCuentasPerdidas } from "./tabla-cuentas-perdidas";
 import { TablaCxcDetallado } from "./tabla-cxc-detallado";
+import { TablaKilometraje } from "./tabla-kilometraje";
+import { TablaMantenimiento } from "./tabla-mantenimiento";
 import { TablaMerma } from "./tabla-merma";
 import { TablaProduccionCompras } from "./tabla-produccion-compras";
 import { TablaPromociones } from "./tabla-promociones";
 import { TablaProspectos } from "./tabla-prospectos";
 import { TablaRetiroMerma } from "./tabla-retiro-merma";
+import { TablaVentasGeneral } from "./tabla-ventas-general";
 import { TablaVentasCliente } from "./tabla-ventas-cliente";
 
 const encabezados = (tabla: HTMLElement) => within(tabla).getAllByRole("columnheader").map((th) => th.textContent);
@@ -544,5 +547,69 @@ describe("TablaVentasCliente (arreglo de la revisión)", () => {
     unmount();
     render(<TablaVentasCliente datos={datos} todas />);
     expect(screen.getByRole("table")).toHaveStyle({ minWidth: "55rem" });
+  });
+});
+
+describe("Vehículos", () => {
+  const rango = { desde: "2026-11-09", hasta: "2026-11-15", tope: null, dias: 6 };
+  it("Kilometraje resumido: fechas, días y un renglón por vehículo; con Todas, Sucursal", () => {
+    const datos = {
+      ...rango,
+      renglones: [{ sucursalCodigo: "TJ", vehiculo: "Nissan", kmInicialDecimas: 1015280, kmFinalDecimas: 1016480, recorridosDecimas: 1200, promedioDiario: 20 }],
+    };
+    const { rerender } = render(<TablaKilometraje datos={datos} vista="resumido" todas={false} />);
+    expect(screen.getByText("Fecha inicial: 09-nov · Fecha final: 15-nov · Días transcurridos: 6")).toBeInTheDocument();
+    expect(encabezados(screen.getByRole("table"))).toEqual(["Vehículo", "Km Inicial", "Km Final", "Kilómetros recorridos", "Km Prom Diario"]);
+    expect(celdas(filaDe("Nissan"))).toEqual(["Nissan", "101,528", "101,648", "120", "20"]);
+    rerender(<TablaKilometraje datos={datos} vista="resumido" todas />);
+    expect(celdas(filaDe("Nissan"))[0]).toBe("TJ");
+  });
+  it("Kilometraje detallado", () => {
+    render(
+      <TablaKilometraje
+        datos={{ ...rango, renglones: [{ fecha: "2026-11-09", sucursalCodigo: "TJ", usuario: "Brayan", vehiculo: "Isuzu", kmInicialDecimas: 1000, kmFinalDecimas: 1505, recorridosDecimas: 505 }] }}
+        vista="detallado"
+        todas={false}
+      />,
+    );
+    expect(encabezados(screen.getByRole("table"))).toEqual(["Fecha Registro", "Usuario", "Vehículo", "Km Inicial", "Kilometraje Final", "Kilómetros recorridos"]);
+    expect(celdas(filaDe("Brayan"))).toEqual(["09-nov", "Brayan", "Isuzu", "100", "150.5", "50.5"]);
+  });
+  it("Mantenimiento", () => {
+    render(
+      <TablaMantenimiento
+        datos={{ ...rango, renglones: [{ fecha: "2026-11-09", sucursalCodigo: "TJ", usuario: "Ana", vehiculo: "Isuzu", comentario: "Balatas" }] }}
+        todas={false}
+      />,
+    );
+    expect(encabezados(screen.getByRole("table"))).toEqual(["Fecha Registro", "Usuario", "Vehículo", "Comentario General"]);
+    expect(celdas(filaDe("Balatas"))).toEqual(["09-nov", "Ana", "Isuzu", "Balatas"]);
+  });
+});
+
+describe("Ventas en General", () => {
+  const bloque = (sucursal: string) => ({
+    sucursal,
+    renglones: [{ fecha: "2026-11-09", volumen: "500 ml", piezas: 5, montoCentavos: 5000 }],
+    total: { piezas: 5, montoCentavos: 5000 },
+  });
+  const datos = (...sucursales: string[]) => ({ desde: "2026-11-01", hasta: "2026-11-29", tope: null, bloques: sucursales.map(bloque) });
+  it("con una sucursal, sin franja y con el Total como en las demás", () => {
+    render(<TablaVentasGeneral datos={datos("Tijuana")} codigos={{ Tijuana: "TJ" }} />);
+    expect(screen.queryByText("Tijuana")).not.toBeInTheDocument();
+    expect(celdas(filaDe("Total"))).toEqual(["Total", "5", "$50.00"]);
+  });
+  it("con Todas, una franja por bloque", () => {
+    render(<TablaVentasGeneral datos={datos("TODAS", "Mexicali", "Tijuana")} codigos={{}} />);
+    expect(screen.getAllByRole("rowheader").map((x) => x.textContent)).toEqual(["TODAS", "Mexicali", "Tijuana"]);
+  });
+  it("con Todas y sin ventas lo dice", () => {
+    render(
+      <TablaVentasGeneral
+        datos={{ ...datos(), bloques: [{ sucursal: "TODAS", renglones: [], total: { piezas: 0, montoCentavos: 0 } }] }}
+        codigos={{}}
+      />,
+    );
+    expect(screen.getByText("No hubo ventas en esas fechas.")).toBeInTheDocument();
   });
 });

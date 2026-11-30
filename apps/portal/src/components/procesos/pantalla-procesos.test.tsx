@@ -300,7 +300,7 @@ describe("PantallaProcesos", () => {
     await waitFor(() =>
       expect(ventasLib.buscarVentas).toHaveBeenLastCalledWith({ sucursal: "TJ", clienteId: "c1", filtro: "todas", folio: "TJ261125OF01" }),
     );
-    expect(screen.getByPlaceholderText("Folio o # de nota")).toHaveValue("TJ261125OF01");
+    expect(screen.getByPlaceholderText("Folio")).toHaveValue("TJ261125OF01");
     // La línea del cliente se volvió a pedir (la venta cambia su deuda).
     expect(vi.mocked(procesosLib.resumenCliente).mock.calls.filter(([id]) => id === "c1").length).toBeGreaterThan(1);
 
@@ -310,7 +310,7 @@ describe("PantallaProcesos", () => {
     await waitFor(() =>
       expect(ventasLib.buscarVentas).toHaveBeenLastCalledWith({ sucursal: "TJ", clienteId: "c2", filtro: "con_saldo" }),
     );
-    expect(screen.getByPlaceholderText("Folio o # de nota")).toHaveValue("");
+    expect(screen.getByPlaceholderText("Folio")).toHaveValue("");
     expect(screen.getByRole("radio", { name: "Con saldo" })).toHaveAttribute("aria-checked", "true");
   });
 
@@ -388,7 +388,7 @@ describe("PantallaProcesos", () => {
     await waitFor(() =>
       expect(procesosLib.listarProcesos).toHaveBeenLastCalledWith({ tipo: "merma", fecha: HOY, sucursal: "TJ", cliente: "c1" }),
     );
-    await u.selectOptions(screen.getByLabelText("Recogió"), "Ricardo");
+    await u.selectOptions(screen.getByLabelText("Quién"), "Ricardo");
     expect(screen.queryByRole("option", { name: "Baja" })).toBeNull();
     await agregar(u, "Recibí dañado", "horch", "Horchata 500 ml", "5");
     await agregar(u, "Le entregué", "jam", "Jamaica 500 ml", "3");
@@ -436,7 +436,7 @@ describe("PantallaProcesos", () => {
     expect(screen.getByRole("option", { name: "Solo almacén" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Solo cliente" })).toBeNull();
     // Al volver no reaparece sola.
-    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    await u.click(screen.getByRole("radio", { name: "De cliente" }));
     expect(screen.getByLabelText("Causa")).toHaveValue("");
     await u.click(screen.getByRole("tab", { name: "Consumos" }));
     expect(await screen.findByRole("button", { name: "Agregar producto a Productos" })).toBeInTheDocument();
@@ -473,7 +473,7 @@ describe("PantallaProcesos", () => {
     expect(screen.getByLabelText("Causa")).toHaveValue("m-baja");
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
     // La dada de baja no vale si la merma pasa a ser de cliente.
-    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    await u.click(screen.getByRole("radio", { name: "De cliente" }));
     expect(screen.getByLabelText("Causa")).toHaveValue("");
     expect(screen.queryByRole("option", { name: "Ya no existe" })).toBeNull();
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
@@ -535,7 +535,7 @@ describe("PantallaProcesos", () => {
     render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
     await elegirCliente(u, "maris", /Mariscos Bucanero/);
     expect(await screen.findByRole("heading", { name: "Mermas de hoy" })).toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Recogió", "Recibido", "Entregado", "Causa", "Capturó", "Acciones"]);
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Quién", "Recibido", "Entregado", "Causa", "Capturó", "Acciones"]);
     const fila = within(await screen.findByRole("row", { name: /08:15/ }));
     expect(fila.getByText("Horchata 500 ml × 5")).toBeInTheDocument();
     expect(fila.getByText("Jamaica 500 ml × 5")).toBeInTheDocument();
@@ -546,7 +546,7 @@ describe("PantallaProcesos", () => {
     expect(screen.getByRole("textbox", { name: "Piezas de Horchata 500 ml en Recibí dañado" })).toHaveValue("5");
     expect(screen.getByRole("textbox", { name: "Piezas de Jamaica 500 ml en Le entregué" })).toHaveValue("5");
     expect(screen.getByRole("textbox", { name: "Comentario" })).toHaveValue("rotas");
-    expect(screen.getByLabelText("Recogió")).toHaveValue("v1");
+    expect(screen.getByLabelText("Quién")).toHaveValue("v1");
     expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
 
     await u.click(screen.getByRole("button", { name: "Cancelar" }));
@@ -584,19 +584,38 @@ describe("PantallaProcesos", () => {
     await waitFor(() => expect(procesosLib.eliminarProceso).toHaveBeenCalledWith("x1"));
   });
 
-  it("merma sin cliente filtrado lista toda la sucursal y dice Almacén", async () => {
+  it("merma de almacén lista solo las de almacén de la sucursal, sin cliente ni Entregado", async () => {
     mockAuth(TODOS);
     const u = userEvent.setup();
     vi.mocked(procesosLib.listarProcesos).mockResolvedValue(
-      delDia([proceso({ id: "a1", hora: "09:00", mermaDe: "almacen", cliente: null, vendedor: null, lineas: [{ presentacionId: "p1", nombre: "Horchata 1 L", sentido: "recibido", piezas: 2 }] })]),
+      delDia([proceso({ id: "a1", hora: "09:00", mermaDe: "almacen", cliente: null, vendedor: null, lineas: [{ presentacionId: "p1", nombre: "Horchata 1 L", sentido: "recibido", piezas: 2 }] }), proceso({ id: "c9", hora: "10:00", mermaDe: "cliente" })]),
     );
     render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
     const fila = within(await screen.findByRole("row", { name: /09:00/ }));
-    expect(fila.getByText("Almacén")).not.toHaveAttribute("data-tono");
+    expect(screen.queryByRole("row", { name: /10:00/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Quién", "Productos", "Causa", "Capturó", "Acciones"]);
     expect(fila.getByText("Administración")).not.toHaveAttribute("data-tono");
     expect(fila.getByText("Horchata 1 L × 2")).toBeInTheDocument();
     expect(procesosLib.listarProcesos).toHaveBeenLastCalledWith({ tipo: "merma", fecha: HOY, sucursal: "TJ" });
+  });
+
+  it("el buscador de cliente solo sale donde se usa, y lo elegido se conserva al volver", async () => {
+    mockAuth([...TODOS, "venta.registrar"]);
+    const u = userEvent.setup();
+    render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
+    await elegirCliente(u, "maris", /Mariscos Bucanero/);
+    const buscador = () => screen.queryByRole("button", { name: "Quitar cliente" });
+    expect(buscador()).toBeInTheDocument();
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    expect(buscador()).not.toBeInTheDocument();
+    await u.click(screen.getByRole("radio", { name: "De cliente" }));
+    expect(buscador()).toBeInTheDocument();
+    for (const [pestana, sale] of [["Cambios", true], ["Consumos", false], ["Promoción", true], ["Descuentos", false], ["Notas", true], ["Ventas", true]] as const) {
+      await u.click(screen.getByRole("tab", { name: pestana }));
+      if (sale) expect(buscador()).toBeInTheDocument();
+      else expect(buscador()).not.toBeInTheDocument();
+    }
   });
 
   it("cambiar de cliente pregunta si hay algo escrito y no deja lo del otro cliente (Review Focus 5)", async () => {
@@ -694,14 +713,14 @@ describe("PantallaProcesos", () => {
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
     await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(screen.getByRole("radio", { name: "De este cliente" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "De cliente" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Piezas de Jamaica 500 ml en Le entregué" })).toHaveValue("5");
 
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
     await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Descartar" }));
     expect(await screen.findByRole("radio", { name: "De almacén" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Piezas de Horchata 500 ml en Productos dañados" })).toHaveValue("5");
-    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    await u.click(screen.getByRole("radio", { name: "De cliente" }));
     expect(screen.queryByRole("textbox", { name: /en Le entregué/ })).toBeNull();
   });
 

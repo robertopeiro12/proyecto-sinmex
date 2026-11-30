@@ -7,7 +7,7 @@ const RE_FECHA = /^\d{4}-\d{2}-\d{2}$/;
  * se valida aquí; que el día exista, el orden y el tope de un año, `validarRango`.
  * Las listas (`presentaciones`, `productos`, `causas`) viajan como ids separados
  * por coma y las interpreta `listaIds`; ausente = todos. `persona` es
- * `v:<uuid>` o `u:<uuid>` (`interpretarPersona`).
+ * `v:<uuid>`, `u:<uuid>` o `n:<nombre>` (`interpretarPersona`).
  */
 export class ConsultaReportesDto {
   @Matches(RE_FECHA, {
@@ -37,6 +37,10 @@ export class ConsultaReportesDto {
   @IsOptional()
   @IsUUID(undefined, { message: 'El cliente no es válido.' })
   cliente?: string;
+
+  @IsOptional()
+  @IsUUID(undefined, { message: 'El vehículo no es válido.' })
+  vehiculo?: string;
 
   @IsOptional()
   @IsString()

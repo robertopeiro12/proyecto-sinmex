@@ -51,6 +51,7 @@ export class ReportesOperacionRepository {
     if (opc.persona !== false && c.persona !== null) {
       if (c.persona.tipo === 'vendedor')
         cond.push(sql`t.vendedor_id = ${c.persona.id}::uuid`);
+      else if (c.persona.tipo === 'nombre') cond.push(sql`false`);
       else
         cond.push(
           sql`t.vendedor_id is null and t.capturo_id = ${c.persona.id}::uuid`,
@@ -424,7 +425,7 @@ export class ReportesOperacionRepository {
    * persona solo aplica a vendedores: un usuario no da renglones.
    */
   async prospectos(c: ConsultaReporte): Promise<RenglonProspecto[]> {
-    if (c.persona?.tipo === 'usuario') return [];
+    if (c.persona !== null && c.persona.tipo !== 'vendedor') return [];
     const r = await this.consultaProspectos(c).execute(this.db);
     return r.rows.map((x) => ({
       fecha: x.fecha,
@@ -478,7 +479,7 @@ export class ReportesOperacionRepository {
                 or c.tipo = 'prospecto'
                 or c.alta_cliente_en > c.created_at + interval '1 minute')
            ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
-           ${c.persona !== null ? sql`and p.vendedor_id = ${c.persona.id}::uuid` : sql``}
+           ${c.persona?.tipo === 'vendedor' ? sql`and p.vendedor_id = ${c.persona.id}::uuid` : sql``}
       ) x
       where x.fecha between ${c.desde} and ${c.hasta}
       order by x.fecha, x.sucursal, x.nombre
@@ -492,7 +493,7 @@ export class ReportesOperacionRepository {
    * renglones (el de la app capturó al prospecto, no dio de alta al cliente).
    */
   async clientes(c: ConsultaReporte): Promise<RenglonCliente[]> {
-    if (c.persona?.tipo === 'vendedor') return [];
+    if (c.persona !== null && c.persona.tipo !== 'usuario') return [];
     const r = await sql<{
       fecha: string;
       sucursal: string;
@@ -520,7 +521,7 @@ export class ReportesOperacionRepository {
           left join usuario u on u.id = c.alta_cliente_usuario_id
          where c.tipo = 'cliente'
            ${c.sucursalCodigo !== null ? sql`and s.codigo = ${c.sucursalCodigo}` : sql``}
-           ${c.persona !== null ? sql`and c.alta_cliente_usuario_id = ${c.persona.id}::uuid` : sql``}
+           ${c.persona?.tipo === 'usuario' ? sql`and c.alta_cliente_usuario_id = ${c.persona.id}::uuid` : sql``}
       ) x
       where x.fecha between ${c.desde} and ${c.hasta}
       order by x.fecha, x.sucursal, x.cliente

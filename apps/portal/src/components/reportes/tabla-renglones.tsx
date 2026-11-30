@@ -11,6 +11,8 @@ export interface ColumnaRenglon<T> {
   texto?: (r: T) => string | null;
   /** Cantidad de piezas, a la derecha; es la columna del Total. */
   piezas?: (r: T) => number;
+  /** Número ya escrito, a la derecha; no suma en el Total. */
+  numero?: (r: T) => string;
   /** Encabezado largo en una columna angosta: se parte en dos renglones en vez de cortarse. */
   partir?: boolean;
   /** Cualquier otra celda. */
@@ -64,7 +66,7 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
             {columnas.map((c) => (
               <Th
                 key={c.encabezado}
-                alinear={c.piezas ? "derecha" : "izquierda"}
+                alinear={c.piezas || c.numero ? "derecha" : "izquierda"}
                 className={c.partir ? "whitespace-normal" : undefined}
               >
                 {c.encabezado}
@@ -85,6 +87,10 @@ export function TablaRenglones<T extends { fecha: string; sucursalCodigo: string
                     <TdTexto key={c.encabezado} texto={c.texto(r)} />
                   ) : c.piezas ? (
                     <TdPiezas key={c.encabezado} n={c.piezas(r)} />
+                  ) : c.numero ? (
+                    <Td key={c.encabezado} alinear="derecha" className="whitespace-nowrap">
+                      {c.numero(r)}
+                    </Td>
                   ) : (
                     <Td key={c.encabezado}>{c.celda?.(r)}</Td>
                   ),

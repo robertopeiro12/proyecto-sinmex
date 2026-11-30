@@ -11,7 +11,9 @@ import { listarClientes, type ClienteResumen } from "@/lib/clientes";
 import { presentacionesParaAgregar } from "@/lib/cortes";
 import { llevaCliente, TIPOS_PROCESO, type MermaDe, type Proceso, type ProcesosDelDia, type TipoProceso } from "@/lib/procesos";
 import { listarMotivosMerma, type MotivoMerma } from "@/lib/motivos-merma";
+import { TIPOS_VEHICULO, type TipoVehiculo } from "@/lib/procesos-vehiculos";
 import { listarProductos, type Producto } from "@/lib/productos";
+import { listarVehiculos, type Vehiculo } from "@/lib/vehiculos";
 import { listarVendedores, type Vendedor } from "@/lib/vendedores";
 import { hoyEnTijuana } from "@/lib/ventas";
 import type { OpcionPresentacion } from "./caja-productos";
@@ -19,10 +21,11 @@ import { CapturaProceso, QUIEN_OFICINA } from "./captura-proceso";
 import { ListaProcesos } from "./lista-procesos";
 import { ClienteProcesos } from "./cliente-procesos";
 import { PestanaNotas } from "./pestana-notas";
+import { PestanaVehiculos } from "./pestana-vehiculos";
 import { PestanaVentas } from "./pestana-ventas";
 
 const TITULO = "Procesos";
-const DESCRIPCION = "Lo que administración captura de cada cliente: ventas, notas, merma, cambios, consumos y promoción.";
+const DESCRIPCION = "Lo que captura administración, de cada cliente y de los vehículos.";
 
 /** Las pestañas de Procesos PR B, antes de los tipos de PR A. `null` = basta la sesión (D5). */
 const PESTANAS_VENTAS: { valor: string; etiqueta: string; permiso: string | null }[] = [
@@ -61,6 +64,8 @@ export function PantallaProcesos({
   const [cliente, setCliente] = useState<ClienteResumen | null>(null);
   const [clientes, setClientes] = useState<ClienteResumen[]>([]);
   const [vendedores, setVendedores] = useState<Vendedor[]>([]);
+  const [mermaDe, setMermaDe] = useState<MermaDe>("cliente");
+  const [vehiculos, setVehiculos] = useState<Vehiculo[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [motivos, setMotivos] = useState<MotivoMerma[]>([]);
   // La nota palomeada de entrada solo vale para el cliente con que se abrió.
@@ -75,10 +80,13 @@ export function PantallaProcesos({
   const codigo = usuario?.sucursal?.codigo ?? (sucursal && sucursal.toLowerCase() !== "todas" ? sucursal.toUpperCase() : null);
   const tipos = TIPOS_PROCESO.filter((t) => puede(t.permiso));
   const hayTipos = tipos.length > 0;
+  const tiposVehiculo = TIPOS_VEHICULO.filter((t) => puede(t.permiso));
+  const hayVehiculos = tiposVehiculo.length > 0;
   const hayMerma = tipos.some((t) => t.tipo === "merma");
   const pestanas = [
     ...PESTANAS_VENTAS.filter((p) => p.permiso === null || puede(p.permiso)),
     ...tipos.map((t) => ({ valor: t.tipo as string, etiqueta: t.etiqueta })),
+    ...tiposVehiculo.map((t) => ({ valor: t.tipo as string, etiqueta: t.etiqueta })),
   ];
 
   useEffect(() => {
@@ -92,24 +100,26 @@ export function PantallaProcesos({
         if (inicial) setCliente((actual) => actual ?? inicial);
       },
       fallo("No se pudieron cargar los clientes."));
-    // Vendedores y productos solo los usan las capturas de PR A.
-    if (!hayTipos)
-      return () => {
-        vigente = false;
-      };
-    listarVendedores(codigo).then(
-      (v) => vigente && setVendedores(v.filter((x) => x.sucursalCodigo === codigo)),
-      fallo("No se pudieron cargar los vendedores."),
-    );
+    // Ventas y Notas no usan vendedores, vehículos ni productos de aquí.
+    if (hayTipos || hayVehiculos)
+      listarVendedores(codigo).then(
+        (v) => vigente && setVendedores(v.filter((x) => x.sucursalCodigo === codigo)),
+        fallo("No se pudieron cargar los vendedores."),
+      );
+    if (hayVehiculos)
+      listarVehiculos(codigo).then(
+        (v) => vigente && setVehiculos(v.filter((x) => x.sucursalCodigo === codigo)),
+        fallo("No se pudieron cargar los vehículos."),
+      );
     // Todas las vivas: la captura filtra según sea de cliente o de almacén.
     if (hayMerma) listarMotivosMerma().then((m) => vigente && setMotivos(m), fallo("No se pudieron cargar las causas de merma."));
-    listarProductos().then((p) => vigente && setProductos(p), fallo("No se pudieron cargar los productos."));
+    if (hayTipos) listarProductos().then((p) => vigente && setProductos(p), fallo("No se pudieron cargar los productos."));
     return () => {
       vigente = false;
     };
     // clienteInicial solo se usa al montar (la página vuelve a montar con otra `key`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codigo, hayTipos, hayMerma]);
+  }, [codigo, hayTipos, hayMerma, hayVehiculos]);
 
   const opciones: OpcionPresentacion[] = useMemo(() => presentacionesParaAgregar(productos, []), [productos]);
 
@@ -138,6 +148,7 @@ export function PantallaProcesos({
     if (!(await soltarCaptura())) return;
     setBusquedaNotas(null);
     setNotaDeEntrada(null);
+    setMermaDe("cliente");
     setActual(valor);
   }
 
@@ -152,6 +163,10 @@ export function PantallaProcesos({
   if (!codigo) return <EstadoPantalla titulo={TITULO} tipo="elige-sucursal" />;
 
   const visible = pestanas.some((p) => p.valor === actual) ? (actual as string) : pestanas[0].valor;
+
+  // El buscador de cliente solo sale donde se usa. Lo elegido se conserva: al volver a una pestaña
+  // de cliente sigue ahí.
+  const esDeCliente = visible === "ventas" || visible === "notas" || llevaCliente(visible as TipoProceso, mermaDe);
 
   function contenido(valor: string) {
     if (visible !== valor || !codigo) return null;
@@ -177,6 +192,18 @@ export function PantallaProcesos({
           onCambio={recargarCliente}
         />
       );
+    if (TIPOS_VEHICULO.some((t) => t.tipo === valor))
+      return (
+        <PestanaVehiculos
+          key={valor}
+          tipo={valor as TipoVehiculo}
+          sucursal={codigo}
+          vehiculos={vehiculos}
+          vendedores={vendedores}
+          onSucio={avisarSucio}
+          soltarCaptura={soltarCaptura}
+        />
+      );
     return (
       <PestanaProceso
         key={`${valor}|${cliente?.id ?? ""}`}
@@ -186,6 +213,8 @@ export function PantallaProcesos({
         vendedores={vendedores}
         opciones={opciones}
         motivos={motivos}
+        mermaDe={mermaDe}
+        onMermaDe={setMermaDe}
         onSucio={avisarSucio}
         soltarCaptura={soltarCaptura}
       />
@@ -195,13 +224,15 @@ export function PantallaProcesos({
   return (
     <Pantalla>
       <EncabezadoPantalla titulo={TITULO} descripcion={DESCRIPCION} />
-      <ClienteProcesos
-        clientes={clientes}
-        cliente={cliente}
-        version={versionCliente}
-        onElegir={(c) => void cambiarCliente(c)}
-        onQuitar={() => void cambiarCliente(null)}
-      />
+      {esDeCliente && (
+        <ClienteProcesos
+          clientes={clientes}
+          cliente={cliente}
+          version={versionCliente}
+          onElegir={(c) => void cambiarCliente(c)}
+          onQuitar={() => void cambiarCliente(null)}
+        />
+      )}
       {errorCarga && <Aviso tono="error">{errorCarga}</Aviso>}
       <Pestanas
         etiqueta="Tipo de proceso"
@@ -215,7 +246,7 @@ export function PantallaProcesos({
 }
 
 /**
- * Una pestaña: la captura arriba y la lista del día abajo. Fecha, "Merma de" y "¿Quién?"
+ * Una pestaña: la captura arriba y la lista del día abajo. Fecha y "¿Quién?"
  * viven aquí para que guardar o cancelar una corrección los conserve.
  */
 function PestanaProceso({
@@ -225,6 +256,8 @@ function PestanaProceso({
   vendedores,
   opciones,
   motivos,
+  mermaDe,
+  onMermaDe,
   onSucio,
   soltarCaptura,
 }: {
@@ -235,13 +268,15 @@ function PestanaProceso({
   opciones: OpcionPresentacion[];
   /** Causas de merma vivas (solo se usan en Merma). */
   motivos: MotivoMerma[];
+  /** Vive en la pantalla: con "almacén" se esconde el buscador de cliente. */
+  mermaDe: MermaDe;
+  onMermaDe: (m: MermaDe) => void;
   onSucio: (sucio: boolean) => void;
   /** Pregunta antes de perder lo escrito; `true` = se puede soltar. */
   soltarCaptura: () => Promise<boolean>;
 }) {
   const hoy = hoyEnTijuana();
   const [fecha, setFecha] = useState(hoy);
-  const [mermaDe, setMermaDe] = useState<MermaDe>("cliente");
   const [quien, setQuien] = useState(tipo === "descuento" ? "" : QUIEN_OFICINA);
   const [editando, setEditando] = useState<Proceso | null>(null);
   // `captura` vuelve a montar la captura (limpia) al guardar; `version` vuelve a pedir la lista.
@@ -268,7 +303,7 @@ function PestanaProceso({
     if (!(await soltarCaptura())) return;
     setEditando(p);
     setFecha(p.fecha);
-    if (p.mermaDe) setMermaDe(p.mermaDe);
+    if (p.mermaDe) onMermaDe(p.mermaDe);
     setQuien(p.vendedor?.id ?? (tipo === "descuento" ? "" : QUIEN_OFICINA));
   }
 
@@ -288,7 +323,7 @@ function PestanaProceso({
         fecha={fecha}
         onFecha={setFecha}
         mermaDe={mermaDe}
-        onMermaDe={setMermaDe}
+        onMermaDe={onMermaDe}
         quien={quien}
         onQuien={setQuien}
         vendedores={vendedores}
@@ -310,6 +345,7 @@ function PestanaProceso({
           fecha={fecha}
           hoy={hoy}
           cliente={filtro}
+          mermaDe={mermaDeTipo}
           version={version}
           editandoId={editando?.id ?? null}
           onEditar={(p) => void editar(p)}

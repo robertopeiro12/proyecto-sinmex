@@ -2,8 +2,8 @@ import { CajaTabla, FilaGrupo, FilaTotal, FilaVacia, Tabla, Td, TdMonto, Th } fr
 import { fechaCorta, type VentasGeneral } from "@/lib/reportes-informacion";
 
 /**
- * Ventas en General (reporte 1): un renglón por (día, tamaño). Con Todas, el bloque TODAS y uno
- * por sucursal, cada uno con su Total. `codigos` da el código de una sucursal por su nombre, para
+ * Ventas en General (reporte 1): un renglón por (día, tamaño) y su Total, como las demás tablas. Con
+ * Todas, el bloque TODAS y uno por sucursal (el tío los pidió), cada uno con su franja y su Total. `codigos` da el código de una sucursal por su nombre, para
  * pintar el bloque en su color.
  */
 export function TablaVentasGeneral({ datos, codigos }: { datos: VentasGeneral; codigos: Record<string, string> }) {
@@ -24,16 +24,19 @@ export function TablaVentasGeneral({ datos, codigos }: { datos: VentasGeneral; c
             <Th alinear="derecha">Monto de la Venta</Th>
           </tr>
         </thead>
-        {datos.bloques.length === 0 ? (
+        {datos.bloques.every((b) => b.renglones.length === 0) ? (
           <tbody>
             <FilaVacia columnas={4}>No hubo ventas en esas fechas.</FilaVacia>
           </tbody>
         ) : (
           datos.bloques.map((b) => (
             <tbody key={b.sucursal}>
-              <FilaGrupo columnas={4} sucursal={b.sucursal === "TODAS" ? "todas" : (codigos[b.sucursal] ?? "todas")}>
-                {b.sucursal}
-              </FilaGrupo>
+              {/* Con una sola sucursal sobra: ya la dice el menú. */}
+              {datos.bloques.length > 1 && (
+                <FilaGrupo columnas={4} sucursal={b.sucursal === "TODAS" ? "todas" : (codigos[b.sucursal] ?? "todas")}>
+                  {b.sucursal}
+                </FilaGrupo>
+              )}
               {b.renglones.map((r, i) => (
                 <tr key={`${r.fecha}-${r.volumen}`}>
                   <Td>{i === 0 || b.renglones[i - 1].fecha !== r.fecha ? fechaCorta(r.fecha) : ""}</Td>
@@ -43,8 +46,7 @@ export function TablaVentasGeneral({ datos, codigos }: { datos: VentasGeneral; c
                 </tr>
               ))}
               <FilaTotal>
-                <Td />
-                <Td>Total</Td>
+                <Td colSpan={2}>Total</Td>
                 <Td alinear="derecha">{b.total.piezas.toLocaleString("es-MX")}</Td>
                 <TdMonto centavos={b.total.montoCentavos} />
               </FilaTotal>

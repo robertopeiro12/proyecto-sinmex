@@ -23,12 +23,10 @@ export function PantallaVehiculos({ sucursal }: { sucursal: string | null }) {
         {
           encabezado: "Placas",
           celda: (v) => v.placas ?? "—",
-          className: "font-mono",
         },
         {
           encabezado: "Sucursal",
           celda: (v) => v.sucursalCodigo,
-          className: "font-mono",
         },
         {
           encabezado: "Km al alta",

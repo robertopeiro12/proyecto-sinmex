@@ -226,12 +226,43 @@ export interface Jornada {
   vendedor_id: string;
 }
 
+export interface KilometrajeOficina {
+  actualizado_por_usuario_id: string | null;
+  capturo_usuario_id: string;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  fecha: Timestamp;
+  id: Generated<string>;
+  km_final: Numeric;
+  km_inicial: Numeric;
+  nombre: string | null;
+  sucursal_id: string;
+  updated_at: Generated<Timestamp>;
+  vehiculo_id: string;
+  vendedor_id: string | null;
+}
+
 export interface ListaPrecio {
   created_at: Generated<Timestamp>;
   deleted_at: Timestamp | null;
   id: Generated<string>;
   nombre: string;
   updated_at: Generated<Timestamp>;
+}
+
+export interface MantenimientoVehiculo {
+  actualizado_por_usuario_id: string | null;
+  capturo_usuario_id: string | null;
+  comentario: string;
+  created_at: Generated<Timestamp>;
+  deleted_at: Timestamp | null;
+  fecha: Timestamp;
+  id: Generated<string>;
+  nombre: string | null;
+  sucursal_id: string;
+  updated_at: Generated<Timestamp>;
+  vehiculo_id: string;
+  vendedor_id: string | null;
 }
 
 export interface MotivoMerma {
@@ -788,7 +819,9 @@ export interface DB {
   gasto: Gasto;
   inventario_pt_ajuste: InventarioPtAjuste;
   jornada: Jornada;
+  kilometraje_oficina: KilometrajeOficina;
   lista_precio: ListaPrecio;
+  mantenimiento_vehiculo: MantenimientoVehiculo;
   motivo_merma: MotivoMerma;
   motivo_visita: MotivoVisita;
   movimiento_inventario: MovimientoInventario;
