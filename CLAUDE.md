@@ -1114,6 +1114,20 @@ usuario con sesion pasa.
     `Pestanas` ganó el modo controlado (`valor`; sin `valor` no cambia nada).
   - **Nube**: `20261126120000_procesos.sql` se sube a `sinmex dev` después del merge, con el protocolo de push (pre-flight:
     nada que contar; tablas nuevas y cinco permisos). **Backend y portal juntos.** La tablet no cambia.
+- **Procesos: causa de la merma, "Administración" y 7 días de crédito (pieza 2, PR A, 2026-11-30).** Spec:
+  `docs/superpowers/specs/2026-11-30-procesos-causa-administracion-design.md`.
+  - **Causa de la merma** (`proceso_oficina.motivo_merma_id`, nula; check `ck_proceso_oficina_motivo`: solo en merma): la exige el
+    **servicio** al crear y al corregir ("Elige la causa de la merma."); la base no, porque las mermas de antes siguen "Sin
+    causa" (corregir una obliga a elegirla). Tiene que estar viva y aplicar (`aplica_cliente` / `aplica_almacen`); al corregir se
+    conserva la que ya tenía si `mermaDe` no cambió. El portal carga el catálogo una vez (`GET /motivos-merma`, solo sesión) y
+    filtra; sin causa preseleccionada. Sale en la lista del día y en el reporte de Merma. En otros tipos se ignora.
+  - **"Administración"** es el texto visible de quien vendió o cobró sin vendedor (antes "Oficina"); los textos viejos de este
+    archivo que dicen "Oficina" se refieren a lo mismo. Constantes (`REPARTIDOR_OFICINA`), tablas y el segmento `OF` no cambian.
+    Finanzas (oculto) y Gastos siguen diciendo "Oficina". Procesos → Ventas abre con Administración elegida.
+  - **7 días de crédito**: el alta de cliente del portal abre con 7 (vacío = contado) y convertir un prospecto sin plazo le pone 7
+    (`coalesce`; 0 se respeta). Los clientes que ya existían no se tocaron.
+  - **Nube**: `20261203120000_proceso_motivo_merma.sql` se sube a `sinmex dev` después del merge, con el protocolo de push
+    (pre-flight: nada que contar). **Backend y portal juntos** (un portal viejo no manda la causa y recibe 400).
 - **Procesos (PR B): Ventas y Notas.** Procesos absorbe *Registrar venta*, *Ventas*, *Facturas* y *Cobranza*, que **salieron
   del menú** (las reglas de T-17/T-19/T-21/T-34 no cambian: mismos endpoints). Sin migración. Spec:
   `docs/superpowers/specs/2026-11-25-procesos-ventas-notas-design.md` (boceto `img/2026-11-25-procesos-boceto-notas.png` con la
