@@ -27,7 +27,7 @@ import type {
 import { fuenteFotosProspectos, type FuenteFotos } from './fuente-fotos';
 import { fuenteJornadas } from './fuente-jornadas';
 import { fuenteProspectos } from './fuente-prospectos';
-import { aSnapshot, crearMotorSincronizacion, debeOlvidarCursor, type FuenteOperaciones } from './motor';
+import { aSnapshot, contarFilas, crearMotorSincronizacion, debeOlvidarCursor, type FuenteOperaciones } from './motor';
 
 /** Respuesta de push que acepta todo lo que le manden. */
 function pushOk(operaciones: OperacionSaliente[]): RespuestaPush {
@@ -747,10 +747,7 @@ describe('motor de sincronizacion', () => {
 
     /** Las filas que el motor cuenta para una respuesta (igual que `contarFilas`). */
     function filasDe(respuesta: RespuestaPull): number {
-      return Object.values(aSnapshot(respuesta)).reduce(
-        (total, filas) => total + (filas?.length ?? 0),
-        0,
-      );
+      return contarFilas(aSnapshot(respuesta));
     }
 
     it('con algo aplicado en el push, vuelve a bajar y SUMA las filas', async () => {
@@ -1367,5 +1364,24 @@ describe('debeOlvidarCursor (rediseño pieza 4)', () => {
     expect(debeOlvidarCursor({ hayCursor: true, motivosMerma: 0 })).toBe(true);
     expect(debeOlvidarCursor({ hayCursor: true, motivosMerma: 3 })).toBe(false);
     expect(debeOlvidarCursor({ hayCursor: false, motivosMerma: 0 })).toBe(false);
+  });
+});
+
+describe('contarFilas (Mantenimiento Vehiculos)', () => {
+  it('no cuenta los comentarios de mantenimiento: llegan completos en cada pull', () => {
+    const m = {
+      id: 'm1',
+      vehiculo_id: 'veh-1',
+      fecha: '2026-08-06',
+      comentario: 'balatas',
+      autor: 'Berta Ruiz',
+      registrado_en: '2026-08-06T18:00:00.000Z',
+    };
+    expect(
+      contarFilas({
+        vehiculos: [{ id: 'veh-1', nombre: 'Camioneta 01', sucursal_id: 'suc-tj', activo: 1 }],
+        mantenimientos: [m, { ...m, id: 'm2' }],
+      }),
+    ).toBe(1);
   });
 });

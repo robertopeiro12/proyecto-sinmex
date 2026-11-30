@@ -563,8 +563,14 @@ export function aSnapshot(respuesta: RespuestaPull): SnapshotCatalogos {
   };
 }
 
-function contarFilas(snapshot: SnapshotCatalogos): number {
-  return Object.values(snapshot).reduce(
+/**
+ * Cuantas filas bajo un pull ("Se bajaron N registro(s)"). Sin los comentarios
+ * de mantenimiento: llegan completos en cada pull, y contarlos diria que bajaron
+ * cosas aunque nada cambio.
+ */
+export function contarFilas(snapshot: SnapshotCatalogos): number {
+  const { mantenimientos: _completos, ...resto } = snapshot;
+  return Object.values(resto).reduce(
     (total, filas) => total + (filas?.length ?? 0),
     0,
   );
