@@ -125,6 +125,12 @@ export {
 } from './repositorios/gastos';
 export type { DatosRegistroGasto, RepositorioGastos } from './repositorios/gastos';
 export {
+  crearRepositorioMantenimientos,
+  ErrorMantenimiento,
+  MAX_COMENTARIO_MANTENIMIENTO,
+} from './repositorios/mantenimientos';
+export type { RepositorioMantenimientos } from './repositorios/mantenimientos';
+export {
   leerAbonos,
   leerMontoCentavos,
   MAX_CENTAVOS_COBRO,

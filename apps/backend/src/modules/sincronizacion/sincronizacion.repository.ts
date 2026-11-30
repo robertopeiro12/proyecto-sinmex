@@ -10,6 +10,7 @@ import type {
   PresentacionPull,
   ProductoPull,
   PromocionPull,
+  MantenimientoVehiculoPull,
   RutaPull,
   RutaDiaPull,
   NotaAsignadaPull,
@@ -753,6 +754,51 @@ export class SincronizacionRepository {
         activo: bandera(true, f.deleted_at),
       }),
     );
+  }
+
+  /**
+   * Mantenimiento Vehiculos: los 10 comentarios mas recientes (vivos) de cada
+   * vehiculo vivo y activo de la sucursal. Siempre completa, sin `desde`.
+   * `autor` = "Quien" (vendedor o nombre escrito en Procesos), como el reporte.
+   */
+  async mantenimientosRecientes(
+    sucursalId: string,
+  ): Promise<MantenimientoVehiculoPull[]> {
+    const filas = await sql<{
+      id: string;
+      vehiculo_id: string;
+      fecha: string;
+      comentario: string;
+      autor: string;
+      registrado_en: Date;
+    }>`
+      select id, vehiculo_id, fecha, comentario, autor, registrado_en
+      from (
+        select m.id, m.vehiculo_id, m.fecha::text as fecha, m.comentario,
+               coalesce(ve.nombre, m.nombre, '') as autor, m.created_at as registrado_en,
+               row_number() over (
+                 partition by m.vehiculo_id
+                 order by m.fecha desc, m.created_at desc, m.id
+               ) as n
+        from mantenimiento_vehiculo m
+        join vehiculo v on v.id = m.vehiculo_id
+        left join vendedor ve on ve.id = m.vendedor_id
+        where m.deleted_at is null
+          and v.sucursal_id = ${sucursalId}
+          and v.deleted_at is null
+          and v.activo
+      ) t
+      where n <= 10
+      order by vehiculo_id, fecha desc, registrado_en desc, id
+    `.execute(this.db);
+    return filas.rows.map((f) => ({
+      id: f.id,
+      vehiculo_id: f.vehiculo_id,
+      fecha: f.fecha,
+      comentario: f.comentario,
+      autor: f.autor,
+      registrado_en: new Date(f.registrado_en).toISOString(),
+    }));
   }
 
   /**

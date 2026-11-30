@@ -557,12 +557,20 @@ export function aSnapshot(respuesta: RespuestaPull): SnapshotCatalogos {
     cargas: respuesta.cargas,
     // Notas asignadas: un servidor anterior no manda estas colecciones; `undefined` no escribe nada.
     rutasDia: respuesta.rutas_dia,
+    // Mantenimiento Vehiculos: un servidor anterior no la manda (`undefined` no toca la copia).
+    mantenimientos: respuesta.mantenimientos_vehiculo,
     notasAsignadas: respuesta.notas_asignadas,
   };
 }
 
-function contarFilas(snapshot: SnapshotCatalogos): number {
-  return Object.values(snapshot).reduce(
+/**
+ * Cuantas filas bajo un pull ("Se bajaron N registro(s)"). Sin los comentarios
+ * de mantenimiento: llegan completos en cada pull, y contarlos diria que bajaron
+ * cosas aunque nada cambio.
+ */
+export function contarFilas(snapshot: SnapshotCatalogos): number {
+  const { mantenimientos: _completos, ...resto } = snapshot;
+  return Object.values(resto).reduce(
     (total, filas) => total + (filas?.length ?? 0),
     0,
   );

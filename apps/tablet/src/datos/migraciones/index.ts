@@ -22,6 +22,7 @@ import { cargaRenglon } from './021-carga-renglon';
 import { cambiosMotivoMerma } from './022-cambios-motivo-merma';
 import { corte } from './023-corte';
 import { notaDetalle } from './024-nota-detalle';
+import { mantenimientoVehiculo } from './025-mantenimiento-vehiculo';
 import type { Migracion } from './motor';
 
 /**
@@ -58,6 +59,7 @@ export const migraciones: readonly Migracion[] = [
   cambiosMotivoMerma,
   corte,
   notaDetalle,
+  mantenimientoVehiculo,
 ];
 
 export { ejecutarMigraciones, versionEsquema } from './motor';

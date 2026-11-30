@@ -1,4 +1,6 @@
 import type { BaseDatos, ValorSQL } from '../base-datos';
+import type { MantenimientoVehiculoPull } from '@/sincronizacion/contrato';
+import { aplicarSnapshotMantenimientos } from './mantenimientos';
 import type { DepsRepositorio } from './deps';
 import { enTransaccion } from './deps';
 import type {
@@ -76,6 +78,11 @@ export interface SnapshotCatalogos {
   rutasDia?: Omit<RutaDia, 'sincronizado_en'>[];
   /** Notas asignadas por la oficina; baja como bandera. Ausente = no escribe nada. */
   notasAsignadas?: Omit<NotaAsignada, 'sincronizado_en'>[];
+  /**
+   * Mantenimiento Vehiculos: los comentarios recientes de las unidades. Llega
+   * completa y reemplaza la copia; ausente (servidor anterior) no toca nada.
+   */
+  mantenimientos?: MantenimientoVehiculoPull[];
   /** T-74. Coleccion nueva del pull; baja como bandera. */
   promociones?: Omit<Promocion, 'sincronizado_en'>[];
   /** T-27. La carga y las recargas del vendedor; regla propia (`aplicarSnapshotCargas`). */
@@ -336,7 +343,9 @@ export function crearRepositorioCatalogos({ bd, reloj }: DepsRepositorio) {
           upsert(bd, 'nota_pendiente', COLUMNAS.nota_pendiente, snapshot.notas, ahora) +
           // Solo las escribe el pull; sin llaves foraneas (la nota puede no estar aun).
           upsert(bd, 'ruta_dia', COLUMNAS.ruta_dia, snapshot.rutasDia, ahora) +
-          upsert(bd, 'nota_asignada', COLUMNAS.nota_asignada, snapshot.notasAsignadas, ahora)
+          upsert(bd, 'nota_asignada', COLUMNAS.nota_asignada, snapshot.notasAsignadas, ahora) +
+          // Mantenimiento Vehiculos: sin llaves foraneas; se reemplaza entera.
+          aplicarSnapshotMantenimientos(bd, snapshot.mantenimientos)
         );
       });
 

@@ -1,4 +1,6 @@
 import { esViolacionUnicidad } from '../../database/errores-postgres';
+import type { MantenimientoNormalizado } from '../rutas/datos-mantenimiento-vehiculo';
+import { prepararMantenimientoVehiculo } from './despacho-mantenimiento-vehiculo';
 import type { GastoNormalizado } from '../compras-egresos/datos-gasto';
 import type { MovimientoNormalizado } from '../inventario/datos-movimiento';
 import type { ProspectoNormalizado } from '../cartera-clientes/datos-prospecto';
@@ -71,7 +73,9 @@ export type Proyeccion =
       clienteId: string | null;
     }
   // Rediseño pieza 6. La fila es de `corte_vendedor` con id = clave; sin cliente.
-  | { tipo: 'corte'; corte: CorteNormalizado };
+  | { tipo: 'corte'; corte: CorteNormalizado }
+  // Mantenimiento Vehiculos. La fila es de `mantenimiento_vehiculo` con id = clave.
+  | { tipo: 'mantenimiento-vehiculo'; mantenimiento: MantenimientoNormalizado };
 
 export type ResultadoPreparacion =
   { ok: true; proyeccion: Proyeccion | null } | ({ ok: false } & Rechazo);
@@ -142,6 +146,19 @@ export function prepararProyeccion(
       const r = prepararGasto(op);
       if (!r.ok) return r;
       return { ok: true, proyeccion: { tipo: 'gasto', gasto: r.gasto } };
+    }
+    case 'mantenimiento-vehiculo': {
+      // La forma la revisa `despacho-mantenimiento-vehiculo.ts`; el vehiculo y
+      // el id ocupado, `MantenimientosVehiculoService` dentro de la transaccion.
+      const r = prepararMantenimientoVehiculo(op);
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        proyeccion: {
+          tipo: 'mantenimiento-vehiculo',
+          mantenimiento: r.mantenimiento,
+        },
+      };
     }
     case 'movimiento': {
       // T-27 pieza 2. La forma y el cliente segun el tipo los revisa

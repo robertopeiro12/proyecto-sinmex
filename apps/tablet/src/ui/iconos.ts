@@ -24,6 +24,7 @@ export type NombreIcono =
   | 'visita'
   | 'merma'
   | 'gasto'
+  | 'llave'
   | 'corte'
   | 'prospecto'
   | 'impresora'
@@ -57,6 +58,8 @@ export const TRAZOS: Record<NombreIcono, readonly string[]> = {
   visita: ['M3 9l9-6 9 6', 'M5 9v11h14V9', 'M10 20v-6h4v6'],
   merma: ['M4 7h16', 'M9 7V4h6v3', 'M6 7l1 14h10l1-14', 'M10 11v6M14 11v6'],
   gasto: ['M3 7h18v12H3z', 'M3 11h18', 'M7 15h4'],
+  // Llave inglesa: Mantenimiento Vehiculos.
+  llave: ['M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z'],
   corte: ['M9 3h6a2 2 0 0 1 2 2v1H7V5a2 2 0 0 1 2-2z', 'M7 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-1', 'M8 13l3 3 5-6'],
   prospecto: ['M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M20 20l-4-4'],
   impresora: ['M7 8V3h10v5', 'M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2', 'M7 14h10v7H7z'],

@@ -58,7 +58,9 @@ export type TipoOperacion =
   /** Notas asignadas: el comentario "no cobre" sobre una nota asignada; el servidor lo guarda con id = clave. */
   | 'nota-no-cobrada'
   /** Rediseño pieza 6. El corte del vendedor al cerrar el dia: se proyecta a `corte_vendedor` con id = clave. */
-  | 'corte';
+  | 'corte'
+  /** Mantenimiento Vehiculos: comentario sobre la unidad; se proyecta a `mantenimiento_vehiculo` con id = clave. */
+  | 'mantenimiento-vehiculo';
 
 export type EstadoOperacion = 'aplicada' | 'duplicada' | 'rechazada';
 
@@ -145,6 +147,8 @@ export const CODIGOS_RECHAZO = [
   'campo-egreso-inexistente',
   /** T-30/T-31: el id del gasto ya lo ocupa otro registro. Motivo neutro. */
   'gasto-id-ocupado',
+  /** Mantenimiento Vehiculos: el id (la clave) ya lo ocupa otro registro. Motivo neutro. */
+  'mantenimiento-id-ocupado',
   /** T-27 pieza 2: el id del movimiento ya lo ocupa otro registro. Motivo neutro. */
   'movimiento-id-ocupado',
   /** Notas asignadas: el id del comentario de nota no cobrada ya lo ocupa otro registro. Motivo neutro. */
@@ -630,6 +634,25 @@ export interface RespuestaPull {
    * hay nada que aceptar y el control no puede prenderse (el vendedor tampoco).
    */
   cargas?: CargaPull[];
+  /**
+   * Mantenimiento Vehiculos. **Opcional en la copia de la tablet, obligatoria en
+   * el servidor**: un servidor anterior no la manda y entonces la tablet no toca
+   * su copia. Viene **completa** en cada pull (ignora `desde`).
+   */
+  mantenimientos_vehiculo?: MantenimientoVehiculoPull[];
+}
+
+/** Copia del backend: un comentario reciente de un vehiculo de la sucursal. */
+export interface MantenimientoVehiculoPull {
+  id: string;
+  vehiculo_id: string;
+  /** 'AAAA-MM-DD'. */
+  fecha: string;
+  comentario: string;
+  /** "Quien": el vendedor, o el nombre escrito a mano en Procesos. */
+  autor: string;
+  /** ISO-8601. */
+  registrado_en: string;
 }
 
 /**
@@ -888,6 +911,17 @@ export type DatosGasto = {
   registrado_en: string;
   /** Hasta 200 caracteres. */
   comentario?: string | null;
+};
+
+/**
+ * `datos` de una operacion `tipo: "mantenimiento-vehiculo"`. Copia del backend:
+ * sin `cliente_id` ni folio; la clave es el id; el dia es `fecha_operacion` y la
+ * hora `ocurrido_en`.
+ */
+export type DatosMantenimientoVehiculo = {
+  vehiculo_id: string;
+  /** Recortado, de 1 a 300 caracteres. */
+  comentario: string;
 };
 
 /**

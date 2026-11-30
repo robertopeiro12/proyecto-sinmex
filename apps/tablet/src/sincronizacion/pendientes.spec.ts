@@ -4,6 +4,7 @@ import { crearRepositorioCobranzas } from '@/datos/repositorios/cobranzas';
 import { crearRepositorioCortes } from '@/datos/repositorios/cortes';
 import { crearRepositorioVisitas } from '@/datos/repositorios/visitas';
 import { crearRepositorioGastos } from '@/datos/repositorios/gastos';
+import { crearRepositorioMantenimientos } from '@/datos/repositorios/mantenimientos';
 import { crearRepositorioFolios } from '@/datos/repositorios/folios';
 import { crearRepositorioJornadas } from '@/datos/repositorios/jornadas';
 import { crearRepositorioMovimientos } from '@/datos/repositorios/movimientos';
@@ -27,6 +28,7 @@ function montar(deps = depsDePrueba()) {
     notasAsignadas: crearRepositorioNotasAsignadas(deps),
     visitas: crearRepositorioVisitas(deps, { catalogos }),
     gastos: crearRepositorioGastos(deps, { catalogos }),
+    mantenimientos: crearRepositorioMantenimientos(deps, { catalogos }),
     movimientos: crearRepositorioMovimientos(deps, { catalogos }),
     cortes: crearRepositorioCortes(deps),
     rutas: crearRepositorioRutas(deps, { catalogos }),
@@ -44,9 +46,10 @@ describe('contarPendientesDeSubir', () => {
    * T-27 pieza 2, rediseño pieza 6). Si se olvida una aqui, el menu de la jornada y "cerrar el
    * dia" dicen "listo" con datos sin subir (I-1, PR #90).
    */
-  it('suma jornada, venta, prospecto, cobranza, nota no cobrada, visita, gasto, movimiento, corte y alta de ruta pendientes', () => {
+  it('suma jornada, venta, prospecto, cobranza, nota no cobrada, visita, gasto, comentario de mantenimiento, movimiento, corte y alta de ruta pendientes', () => {
     const fuentes = montar();
-    const { jornadas, ventas, prospectos, cobranzas, notasAsignadas, visitas, gastos, movimientos, rutas } = fuentes;
+    const { jornadas, ventas, prospectos, cobranzas, notasAsignadas, visitas, gastos, mantenimientos, movimientos, rutas } =
+      fuentes;
 
     const jornada = jornadas.abrir({ vendedorId: 'ven-1', vehiculoId: 'veh-1', kmInicial: 10 });
     ventas.registrar({
@@ -113,13 +116,14 @@ describe('contarPendientesDeSubir', () => {
       lineas: [{ presentacionId: 'pre-1', sentido: 'entregado', piezas: 1 }],
     });
     rutas.agregar('cli-1', { vendedorId: 'ven-1', sucursalId: 'suc-tj' });
+    mantenimientos.registrar({ vendedorId: 'ven-1', comentario: 'Le suenan las balatas' });
 
     // La jornada cuenta solo cerrada (D7). Se cierra al final: con el dia
     // cerrado ya no se puede registrar nada (D6). Rediseño pieza 6: se cierra
     // con el corte, que tambien cuenta.
     jornadas.cerrarConCorte(jornada.id, 20, CORTE_DE_PRUEBA);
 
-    expect(contarPendientesDeSubir(fuentes)).toBe(10);
+    expect(contarPendientesDeSubir(fuentes)).toBe(11);
   });
 
   it('una jornada abierta no cuenta; al cerrarla, si (T-38, D7)', () => {

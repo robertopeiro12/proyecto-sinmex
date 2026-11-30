@@ -694,3 +694,20 @@ export interface MovimientoLinea {
   sentido: SentidoMovimiento;
   piezas: number;
 }
+
+/**
+ * Un comentario de Mantenimiento Vehiculos tal como lo muestra la pantalla:
+ * capturado en esta tablet (`syncEstado` con su estado de subida) o bajado del
+ * servidor (`syncEstado: null`).
+ */
+export interface ComentarioVehiculo {
+  id: string;
+  vehiculoId: string;
+  fecha: FechaISO;
+  comentario: string;
+  autor: string;
+  registradoEn: MomentoISO;
+  syncEstado: SyncEstado | null;
+  /** Motivo del rechazo del servidor, si `syncEstado = 'error'`. */
+  syncError: string | null;
+}

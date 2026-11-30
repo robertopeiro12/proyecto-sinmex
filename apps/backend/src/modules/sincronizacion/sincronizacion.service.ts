@@ -16,6 +16,9 @@ import {
   resolverAlcance,
 } from '../sucursales/alcance-sucursal';
 import { GastoRechazado } from '../compras-egresos/gasto-rechazado';
+import { MantenimientoRechazado } from '../rutas/mantenimiento-rechazado';
+import { MantenimientosVehiculoService } from '../rutas/mantenimientos-vehiculo.service';
+import { CODIGO_POR_RAZON_MANTENIMIENTO } from './despacho-mantenimiento-vehiculo';
 import { GastosService } from '../compras-egresos/gastos.service';
 import { MovimientoRechazado } from '../inventario/movimiento-rechazado';
 import { MovimientosService } from '../inventario/movimientos.service';
@@ -118,6 +121,8 @@ export class SincronizacionService {
     private readonly movimientos: MovimientosService,
     // Rediseño pieza 6: Rutas tambien es la duena del corte del vendedor.
     private readonly cortesVendedor: CortesVendedorService,
+    // Mantenimiento Vehiculos: Rutas es la duena del comentario sobre la unidad.
+    private readonly mantenimientos: MantenimientosVehiculoService,
   ) {}
 
   /* ---------------------------------------------------------------- */
@@ -151,6 +156,7 @@ export class SincronizacionService {
       notasAsignadas,
       promociones,
       cargas,
+      mantenimientos,
     ] = await Promise.all([
       this.repo.sucursales(vendedor.sucursal_id, desde),
       this.repo.vendedores(vendedor.id, desde),
@@ -176,6 +182,8 @@ export class SincronizacionService {
       this.repo.promociones(vendedor.sucursal_id, desde),
       // T-27: las cargas del vendedor. Por VENDEDOR, como la ruta.
       this.cargas.paraPull(vendedor.id, desde),
+      // Mantenimiento Vehiculos: por SUCURSAL y siempre completa (ignora `desde`).
+      this.repo.mantenimientosRecientes(vendedor.sucursal_id),
     ]);
 
     // Los precios van completos o no van: ver `RespuestaPull.catalogos.precios`.
@@ -225,6 +233,7 @@ export class SincronizacionService {
       notas_asignadas: notasAsignadas,
       promociones,
       cargas,
+      mantenimientos_vehiculo: mantenimientos,
     };
   }
 
@@ -526,6 +535,16 @@ export class SincronizacionService {
           motivo: error.message,
         };
       }
+      // Mantenimiento Vehiculos: el rollback ya dejo sin fila el buzon y el comentario.
+      if (error instanceof MantenimientoRechazado) {
+        return {
+          clave: op.clave,
+          tipo: op.tipo,
+          estado: 'rechazada',
+          codigo: CODIGO_POR_RAZON_MANTENIMIENTO[error.razon],
+          motivo: error.message,
+        };
+      }
       // T-27 pieza 2: el rollback ya dejo sin fila tanto el buzon como el movimiento.
       if (error instanceof MovimientoRechazado) {
         return {
@@ -692,6 +711,21 @@ export class SincronizacionService {
             vendedorId: vendedor.id,
             // Tal cual lo mando la tablet: el servidor no re-deriva el dia de UTC.
             fechaOperacion: op.fechaOperacion,
+          },
+          trx,
+        );
+      case 'mantenimiento-vehiculo':
+        // La entidad del buzon es la fila de `mantenimiento_vehiculo`.
+        return this.mantenimientos.registrar(
+          proyeccion.mantenimiento,
+          {
+            // La clave ES el id (uuid validado en prepararMantenimientoVehiculo).
+            id: op.clave,
+            // Del token, nunca del cuerpo.
+            sucursalId: vendedor.sucursal_id,
+            vendedorId: vendedor.id,
+            fechaOperacion: op.fechaOperacion,
+            registradoEn: op.ocurridoEn,
           },
           trx,
         );

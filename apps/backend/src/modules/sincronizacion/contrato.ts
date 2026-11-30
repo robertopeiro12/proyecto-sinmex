@@ -116,6 +116,7 @@ export const TIPOS_OPERACION = [
   'movimiento',
   'nota-no-cobrada',
   'corte',
+  'mantenimiento-vehiculo',
 ] as const;
 
 export type TipoOperacion = (typeof TIPOS_OPERACION)[number];
@@ -290,6 +291,12 @@ export const CODIGOS_RECHAZO = [
    * mismo vendedor con la misma clave es `duplicada`, no esto. Motivo neutro.
    */
   'gasto-id-ocupado',
+  /**
+   * El id de un comentario de Mantenimiento Vehiculos (su clave) ya esta ocupado
+   * por otro registro. El mismo vendedor con la misma clave es `duplicada`, no
+   * esto. Motivo neutro.
+   */
+  'mantenimiento-id-ocupado',
   /**
    * El id del movimiento de inventario (su clave) ya esta ocupado por otro
    * registro. T-27 pieza 2. El mismo vendedor con la misma clave es `duplicada`,
@@ -622,6 +629,23 @@ export type DatosGasto = {
   registrado_en: string;
   /** Hasta 200 caracteres; se recorta y uno vacio es `null`. */
   comentario?: string | null;
+};
+
+/**
+ * `datos` de una operacion `tipo: "mantenimiento-vehiculo"` (2026-11-30): un
+ * comentario general sobre la unidad, meramente informativo (sin monto ni
+ * estados). El sobre **no** lleva `cliente_id` ni folio; la `clave` **es el id**
+ * de la fila `mantenimiento_vehiculo` (uuid). El dia es `fecha_operacion` y la
+ * hora `ocurrido_en`. Sucursal y vendedor salen del token.
+ *
+ * El vehiculo tiene que ser de la sucursal del vendedor y no estar dado de baja
+ * (`vehiculo-inexistente`); uno desactivado si entra, como la jornada.
+ */
+export type DatosMantenimientoVehiculo = {
+  /** uuid del vehiculo de la jornada. */
+  vehiculo_id: string;
+  /** Se recorta; de 1 a 300 caracteres (check de la tabla, PR #183). */
+  comentario: string;
 };
 
 /**
@@ -1298,4 +1322,27 @@ export interface RespuestaPull {
    * una tablet vieja la ignora y sigue vendiendo como hoy.
    */
   cargas: CargaPull[];
+  /**
+   * Mantenimiento Vehiculos: los 10 comentarios mas recientes (vivos) de cada
+   * vehiculo vivo y activo de la sucursal del vendedor, de cualquier autor (app
+   * o portal). **Completa en cada pull**: ignora `desde` y la tablet reemplaza su
+   * copia. Aditiva: una tablet vieja la ignora.
+   */
+  mantenimientos_vehiculo: MantenimientoVehiculoPull[];
+}
+
+/**
+ * Un comentario de Mantenimiento Vehiculos tal como baja a la tablet. Sin
+ * `activo`: la coleccion viaja completa y lo que no viene ya no aplica.
+ */
+export interface MantenimientoVehiculoPull {
+  id: string;
+  vehiculo_id: string;
+  /** 'AAAA-MM-DD'. */
+  fecha: string;
+  comentario: string;
+  /** "Quien": el vendedor, o el nombre escrito a mano en Procesos. */
+  autor: string;
+  /** ISO-8601 (`created_at`: en la app, la hora de la captura en la tablet). */
+  registrado_en: string;
 }
