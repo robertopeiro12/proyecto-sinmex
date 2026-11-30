@@ -407,7 +407,7 @@ export function PestanaNotas({
                         </Td>
                         {!cliente && <Td className="max-w-56 truncate">{v.cliente}</Td>}
                         <Td>{v.numNota ?? "—"}</Td>
-                        <Td>{v.repartidor ?? "Oficina"}</Td>
+                        <Td>{v.repartidor ?? "Administración"}</Td>
                         <TdMonto centavos={v.montoCentavos} />
                         <Td alinear="derecha" className="whitespace-nowrap">
                           <Monto

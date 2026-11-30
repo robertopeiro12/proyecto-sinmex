@@ -23,11 +23,12 @@ import {
   type Proceso,
   type TipoProceso,
 } from "@/lib/procesos";
+import type { MotivoMerma } from "@/lib/motivos-merma";
 import type { Vendedor } from "@/lib/vendedores";
 import { cn } from "@/lib/utils";
 import { CajaProductos, piezasValidas, type OpcionPresentacion, type RenglonCaja } from "./caja-productos";
 
-/** Valor del desplegable "¿Quién?" para Oficina: viaja como `vendedorId: null`. */
+/** Valor del desplegable "¿Quién?" para Administración: viaja como `vendedorId: null`. */
 export const QUIEN_OFICINA = "oficina";
 
 const ETIQUETA_QUIEN: Record<TipoProceso, string> = {
@@ -77,6 +78,7 @@ export function CapturaProceso({
   onQuien,
   vendedores,
   opciones,
+  motivos,
   editando,
   onCancelar,
   onGuardado,
@@ -96,6 +98,8 @@ export function CapturaProceso({
   onQuien: (q: string) => void;
   vendedores: Vendedor[];
   opciones: OpcionPresentacion[];
+  /** Causas de merma vivas; aquí se filtran según sea de cliente o de almacén. */
+  motivos: MotivoMerma[];
   editando: Proceso | null;
   onCancelar: () => void;
   onGuardado: () => void;
@@ -115,6 +119,7 @@ export function CapturaProceso({
   const [entregado, setEntregado] = useState<RenglonCaja[]>(() =>
     (editando?.lineas ?? []).filter((l) => l.sentido === "entregado").map((l) => renglonDe(l, opciones)),
   );
+  const [motivoElegido, setMotivoElegido] = useState(editando?.motivo?.id ?? "");
   const [comentario, setComentario] = useState(editando?.comentario ?? "");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +131,17 @@ export function CapturaProceso({
   const [precargado, setPrecargado] = useState<RenglonCaja[]>([]);
   const { confirmar, ventana } = useConfirmar();
 
-  const sucio = editando !== null || recibido.length > 0 || entregado.length > 0 || comentario.trim() !== "";
+  // Causas que aplican a una merma de cliente o de almacén; la del registro que se corrige se
+  // conserva aunque ya no aplique o se haya dado de baja, mientras siga siendo de lo mismo.
+  function causasPara(de: MermaDe): { id: string; nombre: string }[] {
+    const aplican = motivos.filter((m) => (de === "almacen" ? m.aplicaAlmacen : m.aplicaCliente));
+    const guardada = editando?.mermaDe === de ? editando.motivo : null;
+    return guardada && !aplican.some((m) => m.id === guardada.id) ? [...aplican, guardada] : aplican;
+  }
+  const opcionesMotivo = mermaDeTipo === null ? [] : causasPara(mermaDeTipo);
+  const motivo = opcionesMotivo.some((m) => m.id === motivoElegido) ? motivoElegido : "";
+
+  const sucio = editando !== null || motivo !== "" || recibido.length > 0 || entregado.length > 0 || comentario.trim() !== "";
   useEffect(() => {
     onSucio(sucio);
   }, [sucio, onSucio]);
@@ -216,6 +231,8 @@ export function CapturaProceso({
       if (!si) return;
       setEntregado([]);
     }
+    // La causa que no aplica del otro lado se quita (no reaparece al volver).
+    if (!causasPara(m).some((c) => c.id === motivoElegido)) setMotivoElegido("");
     onMermaDe(m);
   }
 
@@ -238,6 +255,7 @@ export function CapturaProceso({
     todas.length > 0 &&
     !hayInvalidas &&
     cuadraBien &&
+    !(tipo === "merma" && motivo === "") &&
     !(tipo === "descuento" && quien === "") &&
     fecha !== "" &&
     fecha <= hoy;
@@ -250,6 +268,7 @@ export function CapturaProceso({
       clienteId: necesitaCliente && cliente ? cliente.id : null,
       vendedorId: quien === QUIEN_OFICINA || quien === "" ? null : quien,
       mermaDe: mermaDeTipo,
+      motivoMermaId: tipo === "merma" ? motivo : null,
       comentario: comentario.trim() === "" ? null : comentario.trim(),
       lineas: todas.map((r) => ({ presentacionId: r.presentacionId, sentido: r.sentido, piezas: Number(r.piezas.trim()) })),
     };
@@ -309,7 +328,7 @@ export function CapturaProceso({
             {ETIQUETA_QUIEN[tipo]}
           </label>
           <Lista id={quienId} value={quien} onChange={(e) => void cambiarQuien(e.target.value)} className="w-40">
-            {tipo === "descuento" ? <option value="">Elige un vendedor…</option> : <option value={QUIEN_OFICINA}>Oficina</option>}
+            {tipo === "descuento" ? <option value="">Elige un vendedor…</option> : <option value={QUIEN_OFICINA}>Administración</option>}
             {opcionesQuien.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.nombre}
@@ -317,6 +336,21 @@ export function CapturaProceso({
             ))}
           </Lista>
         </div>
+        {tipo === "merma" && (
+          <div className="flex items-center gap-2">
+            <label htmlFor="causa-merma" className="text-sm text-muted-foreground">
+              Causa
+            </label>
+            <Lista id="causa-merma" value={motivo} onChange={(e) => setMotivoElegido(e.target.value)} disabled={guardando} className="w-64">
+              <option value="">Elige una…</option>
+              {opcionesMotivo.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.nombre}
+                </option>
+              ))}
+            </Lista>
+          </div>
+        )}
       </div>
 
       {avisoQuien && <Aviso tono="informacion">{avisoQuien}</Aviso>}

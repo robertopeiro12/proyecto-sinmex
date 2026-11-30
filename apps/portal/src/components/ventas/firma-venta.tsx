@@ -74,7 +74,7 @@ export function FirmaVenta({
 
       {!firma.esperada && (
         <p className="text-sm text-muted-foreground">
-          Sin firma (venta capturada en oficina o anterior a la firma en tablet).
+          Sin firma (venta capturada por administración o anterior a la firma en tablet).
         </p>
       )}
 

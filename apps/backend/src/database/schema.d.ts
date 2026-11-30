@@ -408,6 +408,7 @@ export interface ProcesoOficina {
   fecha: Timestamp;
   id: Generated<string>;
   merma_de: string | null;
+  motivo_merma_id: string | null;
   sucursal_id: string;
   tipo: string;
   updated_at: Generated<Timestamp>;

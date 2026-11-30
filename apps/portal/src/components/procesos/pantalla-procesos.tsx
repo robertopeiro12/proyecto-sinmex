@@ -10,6 +10,7 @@ import { Pestanas } from "@/components/ui/pestanas";
 import { listarClientes, type ClienteResumen } from "@/lib/clientes";
 import { presentacionesParaAgregar } from "@/lib/cortes";
 import { llevaCliente, TIPOS_PROCESO, type MermaDe, type Proceso, type ProcesosDelDia, type TipoProceso } from "@/lib/procesos";
+import { listarMotivosMerma, type MotivoMerma } from "@/lib/motivos-merma";
 import { listarProductos, type Producto } from "@/lib/productos";
 import { listarVendedores, type Vendedor } from "@/lib/vendedores";
 import { hoyEnTijuana } from "@/lib/ventas";
@@ -21,7 +22,7 @@ import { PestanaNotas } from "./pestana-notas";
 import { PestanaVentas } from "./pestana-ventas";
 
 const TITULO = "Procesos";
-const DESCRIPCION = "Lo que la oficina captura de cada cliente: ventas, notas, merma, cambios, consumos y promoción.";
+const DESCRIPCION = "Lo que administración captura de cada cliente: ventas, notas, merma, cambios, consumos y promoción.";
 
 /** Las pestañas de Procesos PR B, antes de los tipos de PR A. `null` = basta la sesión (D5). */
 const PESTANAS_VENTAS: { valor: string; etiqueta: string; permiso: string | null }[] = [
@@ -61,6 +62,7 @@ export function PantallaProcesos({
   const [clientes, setClientes] = useState<ClienteResumen[]>([]);
   const [vendedores, setVendedores] = useState<Vendedor[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [motivos, setMotivos] = useState<MotivoMerma[]>([]);
   // La nota palomeada de entrada solo vale para el cliente con que se abrió.
   const [notaDeEntrada, setNotaDeEntrada] = useState<string | null>(notaInicial);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -73,6 +75,7 @@ export function PantallaProcesos({
   const codigo = usuario?.sucursal?.codigo ?? (sucursal && sucursal.toLowerCase() !== "todas" ? sucursal.toUpperCase() : null);
   const tipos = TIPOS_PROCESO.filter((t) => puede(t.permiso));
   const hayTipos = tipos.length > 0;
+  const hayMerma = tipos.some((t) => t.tipo === "merma");
   const pestanas = [
     ...PESTANAS_VENTAS.filter((p) => p.permiso === null || puede(p.permiso)),
     ...tipos.map((t) => ({ valor: t.tipo as string, etiqueta: t.etiqueta })),
@@ -98,13 +101,15 @@ export function PantallaProcesos({
       (v) => vigente && setVendedores(v.filter((x) => x.sucursalCodigo === codigo)),
       fallo("No se pudieron cargar los vendedores."),
     );
+    // Todas las vivas: la captura filtra según sea de cliente o de almacén.
+    if (hayMerma) listarMotivosMerma().then((m) => vigente && setMotivos(m), fallo("No se pudieron cargar las causas de merma."));
     listarProductos().then((p) => vigente && setProductos(p), fallo("No se pudieron cargar los productos."));
     return () => {
       vigente = false;
     };
     // clienteInicial solo se usa al montar (la página vuelve a montar con otra `key`).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codigo, hayTipos]);
+  }, [codigo, hayTipos, hayMerma]);
 
   const opciones: OpcionPresentacion[] = useMemo(() => presentacionesParaAgregar(productos, []), [productos]);
 
@@ -180,6 +185,7 @@ export function PantallaProcesos({
         cliente={cliente}
         vendedores={vendedores}
         opciones={opciones}
+        motivos={motivos}
         onSucio={avisarSucio}
         soltarCaptura={soltarCaptura}
       />
@@ -218,6 +224,7 @@ function PestanaProceso({
   cliente,
   vendedores,
   opciones,
+  motivos,
   onSucio,
   soltarCaptura,
 }: {
@@ -226,6 +233,8 @@ function PestanaProceso({
   cliente: ClienteResumen | null;
   vendedores: Vendedor[];
   opciones: OpcionPresentacion[];
+  /** Causas de merma vivas (solo se usan en Merma). */
+  motivos: MotivoMerma[];
   onSucio: (sucio: boolean) => void;
   /** Pregunta antes de perder lo escrito; `true` = se puede soltar. */
   soltarCaptura: () => Promise<boolean>;
@@ -284,6 +293,7 @@ function PestanaProceso({
         onQuien={setQuien}
         vendedores={vendedores}
         opciones={opciones}
+        motivos={motivos}
         editando={editando}
         onCancelar={terminar}
         onGuardado={() => {

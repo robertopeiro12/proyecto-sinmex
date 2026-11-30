@@ -84,7 +84,7 @@ describe("procesos (API)", () => {
       fecha: "2026-11-24",
       clienteId: null,
       vendedorId: null,
-      mermaDe: null,
+      mermaDe: null, motivoMermaId: null,
       comentario: null,
       lineas: [{ presentacionId: "p1", sentido: "entregado" as const, piezas: 2 }],
     };

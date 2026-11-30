@@ -432,7 +432,7 @@ describe('Vendedores (e2e)', () => {
         .expect(409);
 
       expect((res.body as { message: string }).message).toContain(
-        'reservadas para ventas de oficina',
+        'reservadas para ventas de Administración',
       );
     });
 

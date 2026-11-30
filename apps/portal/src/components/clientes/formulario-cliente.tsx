@@ -34,6 +34,9 @@ interface Props {
   alCancelar: () => void;
 }
 
+/** Un cliente nuevo nace con 7 días de crédito (el cliente, 2026-11-26); vacío = contado. */
+const DIAS_CREDITO_ALTA = "7";
+
 export function FormularioCliente(props: Props) {
   const { cliente } = props;
   return (
@@ -70,7 +73,7 @@ function FormularioDatosCliente({ cliente, alGuardar, alCancelar }: Props) {
     cliente?.pctComision?.toString() ?? "",
   );
   const [plazoCreditoDias, setPlazoCreditoDias] = useState(
-    cliente?.plazoCreditoDias?.toString() ?? "",
+    cliente ? (cliente.plazoCreditoDias?.toString() ?? "") : DIAS_CREDITO_ALTA,
   );
   const [lat, setLat] = useState(cliente?.lat?.toString() ?? "");
   const [lng, setLng] = useState(cliente?.lng?.toString() ?? "");

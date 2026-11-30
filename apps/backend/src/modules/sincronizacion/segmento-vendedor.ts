@@ -54,7 +54,7 @@ const SIN_ACENTOS = 'aaaaaeeeeiiiiooooouuuuncAAAAAEEEEIIIIOOOOOUUUUNC';
  * tomadas (ADR-0007).
  */
 export const MOTIVO_SEGMENTO_RESERVADO =
-  'Esas iniciales están reservadas para ventas de oficina; ajusta el nombre.';
+  'Esas iniciales están reservadas para ventas de Administración; ajusta el nombre.';
 
 /** El nombre reducido a palabras de A-Z, sin acentos ni signos. */
 export function palabrasDelNombre(nombre: string): string[] {

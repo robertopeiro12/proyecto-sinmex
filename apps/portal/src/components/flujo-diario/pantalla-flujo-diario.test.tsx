@@ -454,7 +454,7 @@ describe("PantallaFlujoDiario", () => {
     expect(cifra()).toHaveTextContent("$500.00");
     await u.click(screen.getByRole("tab", { name: "Resultados por día" }));
     expect(cifra()).toHaveTextContent("$540.00");
-    expect(cifra()).toHaveTextContent("Vendedores $500.00 · Oficina $40.00");
+    expect(cifra()).toHaveTextContent("Vendedores $500.00 · Administración $40.00");
     await u.click(screen.getByRole("tab", { name: "Resultados por vendedor" }));
     expect(cifra()).toHaveTextContent("$500.00");
     expect(cifra()).toHaveTextContent("Solo lo que cobraron los vendedores");
@@ -466,7 +466,7 @@ describe("PantallaFlujoDiario", () => {
     render(<PantallaFlujoDiario sucursal="TJ" />);
     await screen.findByRole("table", { name: "Por vendedor" });
     await u.click(screen.getByRole("tab", { name: "Resultados por día" }));
-    expect(screen.getByText("Cobranza", { selector: "dt" }).parentElement).not.toHaveTextContent("Oficina");
+    expect(screen.getByText("Cobranza", { selector: "dt" }).parentElement).not.toHaveTextContent("Administración");
   });
 
   it("cambiar de pestaña no hace que las pestañas avisen que cambió su valor inicial", async () => {

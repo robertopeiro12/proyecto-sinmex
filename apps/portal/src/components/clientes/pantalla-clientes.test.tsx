@@ -201,11 +201,38 @@ describe("PantallaClientes", () => {
     expect(payload.nombre).toBe("Abarrotes Lupita");
     expect(payload.listaPrecioId).toBe("lista-1");
     expect(payload.overridesPrecio).toEqual([]);
+    expect(payload.plazoCreditoDias).toBe(7);
     expect(payload).not.toHaveProperty("promocion");
     expect(payload).not.toHaveProperty("productosPromocion");
 
     expect(await screen.findByText("Abarrotes Lupita")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Nuevo cliente" })).not.toBeInTheDocument();
+  });
+
+  it("el alta abre con 7 días de crédito; borrarlos lo deja de contado; editar no los pone", async () => {
+    const usuario = userEvent.setup();
+    mockAuth(() => true);
+    listarClientes.mockResolvedValue([RESUMEN]);
+    obtenerCliente.mockResolvedValue({ ...DETALLE, plazoCreditoDias: null });
+    crearCliente.mockResolvedValue(DETALLE);
+
+    render(<PantallaClientes sucursal={null} tipo="todos" />);
+    await usuario.click(await screen.findByRole("button", { name: "Editar" }));
+    expect(await screen.findByLabelText(/Plazo de crédito/)).toHaveValue(null);
+    await usuario.click(screen.getByRole("button", { name: /Volver a clientes/ }));
+
+    await usuario.click(await screen.findByRole("button", { name: "Nuevo cliente" }));
+    const plazo = screen.getByLabelText(/Plazo de crédito/);
+    expect(plazo).toHaveValue(7);
+    await usuario.clear(plazo);
+    await usuario.type(screen.getByLabelText("Nombre"), "Contado");
+    await usuario.type(screen.getByLabelText("Domicilio / referencia"), "Calle 1");
+    await usuario.type(screen.getByLabelText("Teléfono"), "664");
+    await usuario.type(screen.getByLabelText("Encargado"), "Ana");
+    await usuario.selectOptions(screen.getByLabelText("Lista de precios"), "lista-1");
+    await usuario.click(screen.getByRole("button", { name: "Guardar" }));
+    await waitFor(() => expect(crearCliente).toHaveBeenCalled());
+    expect(crearCliente.mock.calls[0][0].plazoCreditoDias).toBeUndefined();
   });
 
   it("alta: el campo Encargado es obligatorio", async () => {

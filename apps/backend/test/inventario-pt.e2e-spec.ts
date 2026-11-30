@@ -314,6 +314,17 @@ describe('Inventario de PT con Ventas (e2e)', () => {
       .execute();
   };
 
+  /** Una causa sembrada que aplica a todo (toda merma lleva causa). */
+  const causaSembrada = async (): Promise<string> =>
+    (
+      await db
+        .selectFrom('motivo_merma')
+        .select('id')
+        .where('nombre', '=', 'Lote en mal estado')
+        .where('deleted_at', 'is', null)
+        .executeTakeFirstOrThrow()
+    ).id;
+
   const crearProceso = async (
     cuerpo: Record<string, unknown>,
   ): Promise<{ id: string }> =>
@@ -327,6 +338,7 @@ describe('Inventario de PT con Ventas (e2e)', () => {
           clienteId: null,
           vendedorId: null,
           mermaDe: null,
+          motivoMermaId: await causaSembrada(),
           comentario: null,
           ...cuerpo,
         })

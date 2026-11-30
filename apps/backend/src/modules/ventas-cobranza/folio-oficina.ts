@@ -41,7 +41,7 @@ export function folioDeOficina(
 export class FoliosOficinaAgotados extends Error {
   constructor(readonly fecha: string) {
     super(
-      `Se alcanzó el máximo de ${MAX_OPERACIONES_POR_DIA} ventas de oficina para ese día.`,
+      `Se alcanzó el máximo de ${MAX_OPERACIONES_POR_DIA} ventas de Administración para ese día.`,
     );
     this.name = 'FoliosOficinaAgotados';
   }

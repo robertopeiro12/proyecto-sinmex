@@ -142,7 +142,7 @@ describe("PantallaRegistrarVenta", () => {
     await prepararPantalla();
     expect(screen.getByRole("heading", { level: 1, name: "Registrar venta" })).toBeInTheDocument();
     expect(
-      screen.getByText("Captura una venta de la oficina: cliente, productos, condiciones y quién la entrega."),
+      screen.getByText("Captura una venta: cliente, productos, condiciones y quién la entrega."),
     ).toBeInTheDocument();
   });
 
@@ -184,7 +184,7 @@ describe("PantallaRegistrarVenta", () => {
     expect(screen.getByRole("button", { name: "Registrar otra" })).toBeInTheDocument();
   });
 
-  it("Oficina manda vendedorId null, y a crédito no manda método de pago", async () => {
+  it("Administración manda vendedorId null, y a crédito no manda método de pago", async () => {
     const usuario = await prepararPantalla();
     await usuario.selectOptions(screen.getByLabelText("Repartidor"), "oficina");
     await usuario.selectOptions(screen.getByLabelText("Contado o crédito"), "credito");

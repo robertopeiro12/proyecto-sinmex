@@ -553,6 +553,8 @@ export class ClientesRepository {
         tipo: 'cliente',
         alta_cliente_en: sql<Date>`now()`,
         alta_cliente_usuario_id: usuarioId,
+        // Un cliente nace con 7 dias de credito (el cliente, 2026-11-26); 0 se respeta.
+        plazo_credito_dias: sql<number>`coalesce(plazo_credito_dias, 7)`,
       })
       .where('id', '=', id)
       .where('tipo', '=', 'prospecto')

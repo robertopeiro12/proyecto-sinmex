@@ -207,7 +207,7 @@ describe("PestanaNotas", () => {
     expect(encabezados).toEqual(["Marcar todas", "Folio", "Fecha", "# nota", "Vendedor", "Total", "Saldo", "Status", "Factura", "Ver"]);
     await waitFor(() => expect(filas()).toHaveLength(3));
     const [f1, f2, f3] = filas();
-    expect(f1).toHaveTextContent(/TJ261118OF02.*18\/11\/2026.*1488.*Oficina.*\$750\.00.*\$750\.00.*Pendiente.*F-10233.*Ver/);
+    expect(f1).toHaveTextContent(/TJ261118OF02.*18\/11\/2026.*1488.*Administración.*\$750\.00.*\$750\.00.*Pendiente.*F-10233.*Ver/);
     expect(f2).toHaveTextContent(/TJ261120RI05.*20\/11\/2026.*—.*Ricardo.*\$700\.00.*\$450\.00.*Abonado.*N\/A/);
     expect(f3).toHaveTextContent(/TJ261124RI03.*Pendiente.*Pendiente/);
     // El saldo en ámbar.

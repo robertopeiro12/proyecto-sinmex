@@ -38,6 +38,7 @@ export const MENSAJE_TIPO_PROCESO = 'Elige el tipo de proceso.';
 export const MENSAJE_MERMA_DE =
   'Elige si la merma es de un cliente o del almacén.';
 export const MENSAJE_CLIENTE = 'Elige un cliente.';
+export const MENSAJE_CAUSA = 'Elige la causa de la merma.';
 export const MENSAJE_VENDEDOR_DESCUENTO =
   'Un descuento tiene que ser de un vendedor.';
 export const MENSAJE_COMENTARIO_PROCESO = `El comentario no puede pasar de ${MAX_COMENTARIO_PROCESO} caracteres.`;
@@ -75,8 +76,10 @@ export interface EntradaProceso {
   /** Hoy en Tijuana (`AAAA-MM-DD`). */
   hoy: string;
   mermaDe?: MermaDe | null;
+  /** Causa (`motivo_merma`): obligatoria en merma, se ignora en lo demas. */
+  motivoMermaId?: string | null;
   clienteId?: string | null;
-  /** null = Oficina. */
+  /** null = Administracion. */
   vendedorId?: string | null;
   comentario?: string | null;
   lineas: LineaProcesoPedida[];
@@ -93,6 +96,7 @@ export interface EntradaProcesoLimpia {
   tipo: TipoProceso;
   fecha: string;
   mermaDe: MermaDe | null;
+  motivoMermaId: string | null;
   clienteId: string | null;
   vendedorId: string | null;
   comentario: string | null;
@@ -150,6 +154,12 @@ export function validarProceso(e: EntradaProceso): ResultadoProceso {
   if (llevaCliente(e.tipo, mermaDe)) {
     if (!e.clienteId) return falla(MENSAJE_CLIENTE);
     clienteId = e.clienteId.toLowerCase();
+  }
+
+  let motivoMermaId: string | null = null;
+  if (e.tipo === 'merma') {
+    if (!e.motivoMermaId) return falla(MENSAJE_CAUSA);
+    motivoMermaId = e.motivoMermaId.toLowerCase();
   }
 
   const vendedorId = e.vendedorId ? e.vendedorId.toLowerCase() : null;
@@ -213,6 +223,7 @@ export function validarProceso(e: EntradaProceso): ResultadoProceso {
       tipo: e.tipo,
       fecha: e.fecha,
       mermaDe,
+      motivoMermaId,
       clienteId,
       vendedorId,
       comentario: comentario === '' ? null : comentario,

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useAuth } from "@/components/auth/auth-provider";
 import * as clientesLib from "@/lib/clientes";
@@ -84,7 +84,10 @@ describe("PestanaVentas", () => {
     await waitFor(() => expect(obtenerCatalogoVenta).toHaveBeenLastCalledWith("c2", hoyEnTijuana()));
     // Lo escrito para el otro cliente no se arrastra.
     expect(await screen.findByLabelText("Cantidad de Horchata 1 L")).toHaveDisplayValue("");
-    await u.selectOptions(await screen.findByLabelText("Repartidor"), "oficina");
+    // Administración viene elegida (el cliente, 2026-11-26) y es la primera.
+    expect(await screen.findByLabelText("Repartidor")).toHaveValue("oficina");
+    expect(within(screen.getByLabelText("Repartidor")).getAllByRole("option").map((o) => o.textContent)[0]).toBe("Administración");
+    expect(screen.queryByRole("option", { name: "Elige…" })).toBeNull();
     await u.type(screen.getByLabelText("Cantidad de Horchata 1 L"), "3");
     await u.click(screen.getByRole("button", { name: "Grabar" }));
 
@@ -97,7 +100,7 @@ describe("PestanaVentas", () => {
     expect(onSucio).toHaveBeenLastCalledWith(false);
     // El formulario queda limpio para la siguiente.
     expect(screen.getByLabelText("Cantidad de Horchata 1 L")).toHaveDisplayValue("");
-    expect(screen.getByLabelText("Repartidor")).toHaveValue("");
+    expect(screen.getByLabelText("Repartidor")).toHaveValue("oficina");
     await u.click(screen.getByRole("button", { name: "Ver en Notas" }));
     expect(onVerEnNotas).toHaveBeenCalledWith("TJ261125OF01");
   });

@@ -163,6 +163,7 @@ describe('Reportes de producto de Informacion (e2e)', () => {
   const proceso = async (p: {
     tipo: 'merma' | 'promocion' | 'consumo';
     mermaDe?: 'cliente' | 'almacen';
+    motivo?: string;
     cliente?: string;
     vendedor?: string;
     lineas: { presentacion: string; sentido: string; piezas: number }[];
@@ -176,6 +177,7 @@ describe('Reportes de producto de Informacion (e2e)', () => {
         cliente_id: p.cliente ?? null,
         vendedor_id: p.vendedor ?? null,
         merma_de: p.mermaDe ?? null,
+        motivo_merma_id: p.motivo ?? null,
         capturo_usuario_id: generalId,
       })
       .returning('id')
@@ -416,6 +418,7 @@ describe('Reportes de producto de Informacion (e2e)', () => {
     await proceso({
       tipo: 'merma',
       mermaDe: 'cliente',
+      motivo: m2,
       cliente: clienteA,
       lineas: [
         { presentacion: pre3, sentido: 'recibido', piezas: 5 },
@@ -623,7 +626,7 @@ describe('Reportes de producto de Informacion (e2e)', () => {
       expect(porCantidad(5)).toMatchObject({
         origen: 'procesos',
         usuario: `e2e-rpi-gen-${SUFIJO}`,
-        causa: 'Sin causa',
+        causa: nombre('Derrame'),
         cliente: nombre('Cobach'),
         cambiada: `${nombre('Horchata rpi')} 1 L × 5`,
       });
@@ -631,6 +634,8 @@ describe('Reportes de producto de Informacion (e2e)', () => {
         origen: 'procesos',
         cliente: 'Almacén',
         usuario: nombre('Juan'),
+        // Una merma de Procesos de antes de pedir la causa.
+        causa: 'Sin causa',
       });
       expect(porCantidad(7)).toMatchObject({
         origen: 'registro',
@@ -650,7 +655,7 @@ describe('Reportes de producto de Informacion (e2e)', () => {
       const r = await leer('merma', { sucursal: RP, causas: m1 });
       expect(ordenados(r, 'cantidad')).toEqual([3, 7]);
       const dos = await leer('merma', { sucursal: RP, causas: `${m1},${m2}` });
-      expect(ordenados(dos, 'cantidad')).toEqual([3, 4, 7]);
+      expect(ordenados(dos, 'cantidad')).toEqual([3, 4, 5, 7]);
     });
 
     it('persona vendedor y persona usuario', async () => {

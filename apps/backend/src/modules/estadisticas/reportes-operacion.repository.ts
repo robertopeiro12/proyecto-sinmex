@@ -112,7 +112,7 @@ export class ReportesOperacionRepository {
                  case when po.merma_de = 'cliente' then po.cliente_id end,
                  case when po.merma_de = 'cliente' then c.nombre else 'Almacén' end,
                  coalesce(v.nombre, u.nombre), po.vendedor_id, po.capturo_usuario_id,
-                 null::uuid,
+                 po.motivo_merma_id,
                  case when po.merma_de = 'cliente' and l.sentido = 'entregado'
                       then 'cambiada' else 'recibida' end,
                  l.presentacion_id, l.piezas

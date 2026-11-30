@@ -111,7 +111,7 @@ export function PantallaFlujoDiario({ sucursal }: { sucursal: string | null }) {
     pestana === "vendedor"
       ? "Solo lo que cobraron los vendedores"
       : oficina > 0 && total
-        ? `Vendedores ${formatearPesos(total.cobranzaCentavos - oficina)} · Oficina ${formatearPesos(oficina)}`
+        ? `Vendedores ${formatearPesos(total.cobranzaCentavos - oficina)} · Administración ${formatearPesos(oficina)}`
         : undefined;
 
   return (

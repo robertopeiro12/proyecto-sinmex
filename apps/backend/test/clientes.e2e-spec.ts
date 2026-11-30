@@ -893,6 +893,32 @@ describe('Clientes (e2e)', () => {
       expect(nombres).toContain(`${PREFIJO} Convertir`);
     });
 
+    it('sin plazo de credito queda en 7 dias; el que ya trae (incluido 0) se respeta', async () => {
+      for (const [plazo, esperado] of [
+        [null, 7],
+        [15, 15],
+        [0, 0],
+      ] as const) {
+        const id = await sembrarCliente(
+          `${PREFIJO} Convertir plazo ${plazo ?? 'nulo'}`,
+          idTijuana,
+          'prospecto',
+        );
+        await db
+          .updateTable('cliente')
+          .set({ plazo_credito_dias: plazo })
+          .where('id', '=', id)
+          .execute();
+        const res = await request(app.getHttpServer())
+          .post(`/clientes/${id}/convertir-a-cliente`)
+          .set('Cookie', cookieTijuana)
+          .expect(201);
+        expect(
+          (res.body as { plazoCreditoDias: number | null }).plazoCreditoDias,
+        ).toBe(esperado);
+      }
+    });
+
     it('responde 409 si ya es cliente', async () => {
       const id = await sembrarCliente(
         `${PREFIJO} Ya Cliente`,

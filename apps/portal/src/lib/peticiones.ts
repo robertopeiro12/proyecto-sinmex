@@ -144,7 +144,7 @@ export function describirPago(c: {
   if (c.origen === "saldo_favor")
     return `Saldo a favor aplicado de ${formatearPesos(c.montoCentavos)} · ${c.cliente} · ${fecha}`;
   const metodo = ETIQUETA_METODO_PAGO[c.metodoPago] ?? c.metodoPago;
-  const quien = c.cobrador ? `cobró ${c.cobrador}` : "Oficina";
+  const quien = c.cobrador ? `cobró ${c.cobrador}` : "Administración";
   return `Pago de ${formatearPesos(c.montoCentavos)} · ${c.cliente} · ${fecha} · ${metodo} · ${quien}`;
 }
 

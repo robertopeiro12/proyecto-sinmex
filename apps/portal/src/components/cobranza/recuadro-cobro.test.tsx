@@ -181,7 +181,7 @@ describe("RecuadroCobro: reglas del pago y del saldo a favor", () => {
     expect(within(recuadro).getByText("TJ240402OF01 abono $50.00, debe $10.00")).toBeInTheDocument();
   });
 
-  it("grabar manda Oficina, transferencia y hoy por default, y avisa en verde", async () => {
+  it("grabar manda Administración, transferencia y hoy por default, y avisa en verde", async () => {
     const { u, recuadro, onTerminado } = await abrirCon();
     await u.type(within(recuadro).getByLabelText("Monto"), "150");
     const grabar = within(recuadro).getByRole("button", { name: "Grabar pago" });

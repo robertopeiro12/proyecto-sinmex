@@ -34,6 +34,9 @@ export interface FilaProceso {
   /** `AAAA-MM-DD`. */
   fecha: string;
   mermaDe: MermaDe | null;
+  /** Causa de la merma; null en lo demas y en las mermas de antes. */
+  motivoMermaId: string | null;
+  motivoNombre: string | null;
   clienteId: string | null;
   clienteNombre: string | null;
   vendedorId: string | null;
@@ -141,6 +144,7 @@ export class ProcesosRepository {
       .innerJoin('usuario as u', 'u.id', 'p.capturo_usuario_id')
       .leftJoin('cliente as c', 'c.id', 'p.cliente_id')
       .leftJoin('vendedor as v', 'v.id', 'p.vendedor_id')
+      .leftJoin('motivo_merma as m', 'm.id', 'p.motivo_merma_id')
       .select([
         'p.id as id',
         'p.tipo as tipo',
@@ -148,6 +152,8 @@ export class ProcesosRepository {
         's.codigo as sucursalCodigo',
         sql<string>`to_char(p.fecha, 'YYYY-MM-DD')`.as('fecha'),
         'p.merma_de as mermaDe',
+        'p.motivo_merma_id as motivoMermaId',
+        'm.nombre as motivoNombre',
         'p.cliente_id as clienteId',
         'c.nombre as clienteNombre',
         'p.vendedor_id as vendedorId',
@@ -305,6 +311,26 @@ export class ProcesosRepository {
     return v !== undefined;
   }
 
+  /** Una causa de merma viva que aplica a esa merma (de cliente o de almacen). */
+  async motivoAplica(
+    motivoId: string,
+    mermaDe: MermaDe,
+    trx: Transaction<DB>,
+  ): Promise<boolean> {
+    const m = await trx
+      .selectFrom('motivo_merma')
+      .select('id')
+      .where('id', '=', motivoId)
+      .where('deleted_at', 'is', null)
+      .where(
+        mermaDe === 'almacen' ? 'aplica_almacen' : 'aplica_cliente',
+        '=',
+        true,
+      )
+      .executeTakeFirst();
+    return m !== undefined;
+  }
+
   async insertar(
     sucursalId: string,
     datos: EntradaProcesoLimpia,
@@ -318,6 +344,7 @@ export class ProcesosRepository {
         tipo: datos.tipo,
         fecha: sql<Date>`${datos.fecha}::date`,
         merma_de: datos.mermaDe,
+        motivo_merma_id: datos.motivoMermaId,
         cliente_id: datos.clienteId,
         vendedor_id: datos.vendedorId,
         comentario: datos.comentario,
@@ -339,6 +366,7 @@ export class ProcesosRepository {
       .set({
         fecha: sql<Date>`${datos.fecha}::date`,
         merma_de: datos.mermaDe,
+        motivo_merma_id: datos.motivoMermaId,
         cliente_id: datos.clienteId,
         vendedor_id: datos.vendedorId,
         comentario: datos.comentario,

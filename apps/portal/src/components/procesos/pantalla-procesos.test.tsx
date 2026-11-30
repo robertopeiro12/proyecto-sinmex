@@ -6,6 +6,7 @@ import { ErrorApi } from "@/lib/api";
 import * as clientesLib from "@/lib/clientes";
 import * as procesosLib from "@/lib/procesos";
 import type { Proceso, ResumenCliente } from "@/lib/procesos";
+import * as motivosLib from "@/lib/motivos-merma";
 import * as productosLib from "@/lib/productos";
 import * as vendedoresLib from "@/lib/vendedores";
 import { diaAnterior } from "@/lib/fechas";
@@ -30,6 +31,7 @@ vi.mock("@/lib/procesos", async (importOriginal) => {
 });
 vi.mock("@/lib/clientes", () => ({ listarClientes: vi.fn(), obtenerCliente: vi.fn() }));
 vi.mock("@/lib/vendedores", () => ({ listarVendedores: vi.fn() }));
+vi.mock("@/lib/motivos-merma", () => ({ listarMotivosMerma: vi.fn() }));
 vi.mock("@/lib/productos", () => ({ listarProductos: vi.fn() }));
 vi.mock("@/lib/ventas", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/lib/ventas")>();
@@ -95,6 +97,7 @@ const proceso = (m: Partial<Proceso> = {}): Proceso => ({
   fecha: HOY,
   hora: "08:15",
   mermaDe: "cliente",
+  motivo: { id: "m1", nombre: "Caducado por fecha" },
   cliente: { id: "c1", nombre: "Mariscos Bucanero" },
   vendedor: { id: "v1", nombre: "Ricardo" },
   comentario: null,
@@ -164,6 +167,11 @@ describe("PantallaProcesos", () => {
       { id: "v1", nombre: "Ricardo", login: "ricardo", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "RI", activo: true },
       { id: "v2", nombre: "Pedro", login: "pedro", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "PE", activo: true },
       { id: "v3", nombre: "Baja", login: "baja", sucursalId: "s", sucursalCodigo: "TJ", folioSegmento: "BA", activo: false },
+    ]);
+    vi.mocked(motivosLib.listarMotivosMerma).mockResolvedValue([
+      { id: "m1", nombre: "Caducado por fecha", aplicaAlmacen: true, aplicaCliente: true, aplicaVehiculo: true, activo: true },
+      { id: "m2", nombre: "Solo cliente", aplicaAlmacen: false, aplicaCliente: true, aplicaVehiculo: false, activo: true },
+      { id: "m3", nombre: "Solo almacén", aplicaAlmacen: true, aplicaCliente: false, aplicaVehiculo: false, activo: true },
     ]);
     vi.mocked(productosLib.listarProductos).mockResolvedValue([
       { id: "pr1", nombre: "Horchata", activo: true, presentaciones: [{ id: "p1", volumen: "1 L" }, { id: "p2", volumen: "500 ml" }] },
@@ -391,6 +399,10 @@ describe("PantallaProcesos", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Recibió 5 · entregó 5 ✓");
     expect(screen.queryByRole("button", { name: "Limpiar" })).toBeNull();
     await u.type(screen.getByRole("textbox", { name: "Comentario" }), "  venían rotas ");
+    // Sin causa no se guarda; las de cliente, sin las que son solo de almacén.
+    expect(screen.getByRole("button", { name: "Guardar merma" })).toBeDisabled();
+    expect(within(screen.getByLabelText("Causa")).getAllByRole("option").map((o) => o.textContent)).toEqual(["Elige una…", "Caducado por fecha", "Solo cliente"]);
+    await u.selectOptions(screen.getByLabelText("Causa"), "Caducado por fecha");
     await u.click(screen.getByRole("button", { name: "Guardar merma" }));
     expect(procesosLib.crearProceso).toHaveBeenCalledWith({
       tipo: "merma",
@@ -399,6 +411,7 @@ describe("PantallaProcesos", () => {
       clienteId: "c1",
       vendedorId: "v1",
       mermaDe: "cliente",
+      motivoMermaId: "m1",
       comentario: "venían rotas",
       lineas: [
         { presentacionId: "p2", sentido: "recibido", piezas: 5 },
@@ -409,9 +422,80 @@ describe("PantallaProcesos", () => {
     // Tras guardar, la captura queda limpia y la lista se vuelve a pedir.
     await waitFor(() => expect(screen.queryByRole("textbox", { name: /Piezas de/ })).toBeNull());
     expect(vi.mocked(procesosLib.listarProcesos).mock.calls.length).toBeGreaterThanOrEqual(2);
+    // La causa se elige cada vez.
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
   });
 
-  it("consumo de Oficina manda vendedor null y sin cliente", async () => {
+  it("causa: al pasar a Almacén se quita la que no aplica; las otras pestañas no la llevan", async () => {
+    mockAuth(TODOS);
+    const u = userEvent.setup();
+    render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
+    await u.selectOptions(await screen.findByLabelText("Causa"), await screen.findByRole("option", { name: "Solo cliente" }));
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Solo almacén" })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "Solo cliente" })).toBeNull();
+    // Al volver no reaparece sola.
+    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
+    await u.click(screen.getByRole("tab", { name: "Consumos" }));
+    expect(await screen.findByRole("button", { name: "Agregar producto a Productos" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Causa")).toBeNull();
+  });
+
+  it("causa: una elegida cuenta como captura sin guardar", async () => {
+    mockAuth(TODOS);
+    const u = userEvent.setup();
+    render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
+    await u.selectOptions(await screen.findByLabelText("Causa"), await screen.findByRole("option", { name: "Solo cliente" }));
+    await u.click(screen.getByRole("tab", { name: "Consumos" }));
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+  });
+
+  it("causa: corregir conserva una dada de baja; una merma de antes sale Sin causa y pide elegirla", async () => {
+    mockAuth(TODOS);
+    const u = userEvent.setup();
+    const deAlmacen = {
+      mermaDe: "almacen" as const,
+      cliente: null,
+      lineas: [{ presentacionId: "p2", nombre: "Horchata 500 ml", sentido: "recibido" as const, piezas: 5 }],
+    };
+    vi.mocked(procesosLib.listarProcesos).mockResolvedValue(
+      delDia([
+        proceso({ ...deAlmacen, id: "x1", motivo: { id: "m-baja", nombre: "Ya no existe" } }),
+        proceso({ ...deAlmacen, id: "x2", motivo: null }),
+      ]),
+    );
+    render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    expect(await screen.findByText("Sin causa")).toBeInTheDocument();
+    await u.click(screen.getAllByRole("button", { name: "Editar" })[0]);
+    expect(screen.getByLabelText("Causa")).toHaveValue("m-baja");
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeEnabled();
+    // La dada de baja no vale si la merma pasa a ser de cliente.
+    await u.click(screen.getByRole("radio", { name: "De este cliente" }));
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
+    expect(screen.queryByRole("option", { name: "Ya no existe" })).toBeNull();
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    await u.click(screen.getByRole("button", { name: "Cancelar" }));
+    await u.click((await screen.findAllByRole("button", { name: "Editar" }))[1]);
+    expect(screen.getByLabelText("Causa")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+  });
+
+  it("causa: si el catálogo no carga, avisa y no se puede guardar", async () => {
+    mockAuth(TODOS);
+    const u = userEvent.setup();
+    vi.mocked(motivosLib.listarMotivosMerma).mockRejectedValue(new Error("red"));
+    render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
+    expect(await screen.findByText("No se pudieron cargar las causas de merma.")).toBeInTheDocument();
+    expect(within(screen.getByLabelText("Causa")).getAllByRole("option")).toHaveLength(1);
+    await u.click(screen.getByRole("radio", { name: "De almacén" }));
+    await agregar(u, "Productos dañados", "horch", "Horchata 500 ml", "5");
+    expect(screen.getByRole("button", { name: "Guardar merma" })).toBeDisabled();
+  });
+
+  it("consumo de Administración manda vendedor null y sin cliente", async () => {
     mockAuth(["proceso.consumo"]);
     const u = userEvent.setup();
     vi.mocked(procesosLib.crearProceso).mockResolvedValue(proceso({ tipo: "consumo" }));
@@ -425,6 +509,7 @@ describe("PantallaProcesos", () => {
       clienteId: null,
       vendedorId: null,
       mermaDe: null,
+      motivoMermaId: null,
       comentario: null,
       lineas: [{ presentacionId: "p3", sentido: "entregado", piezas: 2 }],
     });
@@ -450,7 +535,7 @@ describe("PantallaProcesos", () => {
     render(<PantallaProcesos sucursal={null} pestanaInicial="merma" />);
     await elegirCliente(u, "maris", /Mariscos Bucanero/);
     expect(await screen.findByRole("heading", { name: "Mermas de hoy" })).toBeInTheDocument();
-    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Recogió", "Recibido", "Entregado", "Capturó", "Acciones"]);
+    expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Hora", "Recogió", "Recibido", "Entregado", "Causa", "Capturó", "Acciones"]);
     const fila = within(await screen.findByRole("row", { name: /08:15/ }));
     expect(fila.getByText("Horchata 500 ml × 5")).toBeInTheDocument();
     expect(fila.getByText("Jamaica 500 ml × 5")).toBeInTheDocument();
@@ -475,6 +560,7 @@ describe("PantallaProcesos", () => {
       clienteId: "c1",
       vendedorId: "v1",
       mermaDe: "cliente",
+      motivoMermaId: "m1",
       comentario: "rotas",
       lineas: [
         { presentacionId: "p2", sentido: "recibido", piezas: 5 },
@@ -508,7 +594,7 @@ describe("PantallaProcesos", () => {
     await u.click(screen.getByRole("radio", { name: "De almacén" }));
     const fila = within(await screen.findByRole("row", { name: /09:00/ }));
     expect(fila.getByText("Almacén")).not.toHaveAttribute("data-tono");
-    expect(fila.getByText("Oficina")).not.toHaveAttribute("data-tono");
+    expect(fila.getByText("Administración")).not.toHaveAttribute("data-tono");
     expect(fila.getByText("Horchata 1 L × 2")).toBeInTheDocument();
     expect(procesosLib.listarProcesos).toHaveBeenLastCalledWith({ tipo: "merma", fecha: HOY, sucursal: "TJ" });
   });
@@ -555,7 +641,7 @@ describe("PantallaProcesos", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
-  it("Descuentos: sin Oficina; al elegir vendedor precarga los faltantes del corte", async () => {
+  it("Descuentos: sin Administración; al elegir vendedor precarga los faltantes del corte", async () => {
     mockAuth(["proceso.descuento"]);
     const u = userEvent.setup();
     vi.mocked(procesosLib.precargaDescuentos).mockResolvedValue({
@@ -565,7 +651,7 @@ describe("PantallaProcesos", () => {
     vi.mocked(procesosLib.crearProceso).mockResolvedValue(proceso({ tipo: "descuento" }));
     render(<PantallaProcesos sucursal={null} pestanaInicial="descuento" />);
     const vendedor = await screen.findByLabelText("Vendedor");
-    expect(within(vendedor).queryByRole("option", { name: "Oficina" })).toBeNull();
+    expect(within(vendedor).queryByRole("option", { name: "Administración" })).toBeNull();
     expect(screen.getByRole("button", { name: "Guardar descuento" })).toBeDisabled();
     await u.selectOptions(vendedor, "Pedro");
     await waitFor(() => expect(procesosLib.precargaDescuentos).toHaveBeenCalledWith("v2", HOY));
@@ -581,6 +667,7 @@ describe("PantallaProcesos", () => {
       clienteId: null,
       vendedorId: "v2",
       mermaDe: null,
+      motivoMermaId: null,
       comentario: null,
       lineas: [{ presentacionId: "p1", sentido: "entregado", piezas: 2 }],
     });
