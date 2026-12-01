@@ -247,6 +247,7 @@ export class ReportesRepository {
   async notasConSaldoAl(
     corte: string,
     codigoSucursal: string | null,
+    clienteId: string | null = null,
   ): Promise<NotaCxcLeida[]> {
     const r = await sql<{
       fecha: string;
@@ -278,6 +279,7 @@ export class ReportesRepository {
          and vn.fecha <= ${corte}::date
          and vn.monto_total - coalesce(a.abonado, 0) > 0
          and (${codigoSucursal}::text is null or s.codigo = ${codigoSucursal}::text)
+         and (${clienteId}::uuid is null or vn.cliente_id = ${clienteId}::uuid)
        order by vn.fecha, s.codigo, v.nombre nulls last, c.nombre, vn.folio
     `.execute(this.db);
     return r.rows.map((f) => ({

@@ -92,7 +92,7 @@ export const EXPLICACION_PERMISO: Record<string, string> = {
   "retorno.gestionar":
     "Puede hacer el corte de mercancía: contar lo que regresa cada vendedor (buenas y merma) y ver el faltante.",
   "analisis_cliente.ver":
-    "Puede consultar el análisis e historial de compra de un cliente.",
+    "Abre Información → Análisis de Cliente: lo que un cliente compra, su merma, sus promociones, su eficiencia y lo que debe en las fechas que elija.",
   "reportes.ver": "Puede consultar los reportes generales del negocio.",
   "cuentas_cobrar.ver":
     "Puede ver cuánto debe cada cliente, con sus notas pendientes y vencidas (no puede cobrar).",

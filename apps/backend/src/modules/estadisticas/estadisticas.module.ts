@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ProduccionModule } from '../produccion/produccion.module';
+import { AnalisisClienteController } from './analisis-cliente.controller';
+import { AnalisisClienteRepository } from './analisis-cliente.repository';
+import { AnalisisClienteService } from './analisis-cliente.service';
 import { ReporteClientesNuevosRepository } from './reporte-clientes-nuevos.repository';
 import { ReporteClientesNuevosService } from './reporte-clientes-nuevos.service';
 import { DashboardController } from './dashboard.controller';
@@ -29,6 +32,7 @@ import { ReporteVentasService } from './reporte-ventas.service';
     ReportesInformacionController,
     FlujoDiarioController,
     DashboardController,
+    AnalisisClienteController,
   ],
   providers: [
     ReporteKilometrajeService,
@@ -45,6 +49,8 @@ import { ReporteVentasService } from './reporte-ventas.service';
     DashboardService,
     FlujoDiarioRepository,
     DetalleRepository,
+    AnalisisClienteService,
+    AnalisisClienteRepository,
   ],
 })
 export class EstadisticasModule {}

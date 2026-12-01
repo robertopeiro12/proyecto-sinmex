@@ -56,8 +56,8 @@ describe("navSections", () => {
     expect(tituloDePestana("/operacion/cuentas-por-cobrar", "Tijuana")).toBe("Cuentas por Cobrar | JAWA Tijuana");
   });
 
-  it("Información: Reportes · Análisis Cliente, sin Nómina (el tío no la pide en su Módulo de Información)", () => {
-    expect(navSections[3].items.map((i) => i.label)).toEqual(["Reportes", "Análisis Cliente"]);
+  it("Información: Reportes · Análisis de Cliente, sin Nómina (el tío no la pide en su Módulo de Información)", () => {
+    expect(navSections[3].items.map((i) => i.label)).toEqual(["Reportes", "Análisis de Cliente"]);
   });
 
   it("Catálogo trae Motivos de merma", () => {
