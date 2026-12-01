@@ -1,5 +1,11 @@
-import { Placeholder } from "@/components/layout/placeholder";
+import { redirect } from "next/navigation";
 
-export default function Page() {
-  return <Placeholder title="Información" />;
+// Información no tiene pantalla propia: lleva a la primera opción de su sección y conserva la sucursal elegida.
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ sucursal?: string }>;
+}) {
+  const { sucursal } = await searchParams;
+  redirect(sucursal ? `/informacion/reportes?${new URLSearchParams({ sucursal }).toString()}` : "/informacion/reportes");
 }
