@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { EntradaContrasena } from "@/components/ui/campo";
 import { Button } from "@/components/ui/button";
-import { apiFetch, ErrorApi } from "@/lib/api";
+import { apiFetch, ErrorApi, mensajeDe } from "@/lib/api";
 
 export function FormularioLogin() {
   const router = useRouter();
@@ -28,6 +29,8 @@ export function FormularioLogin() {
       if (err instanceof ErrorApi && err.status === 401) {
         // Mensaje generico a proposito: no confirmamos si el login existe.
         setError("Usuario o contraseña incorrectos.");
+      } else if (err instanceof ErrorApi && err.status === 429) {
+        setError(mensajeDe(err, "Demasiados intentos. Espera unos minutos."));
       } else {
         // Cualquier otro fallo (red caida, 5xx, etc.) no es culpa del usuario:
         // no le digamos que se equivoco de contraseña.
@@ -60,16 +63,15 @@ export function FormularioLogin() {
         <label htmlFor="password" className="text-sm font-medium">
           Contraseña
         </label>
-        <input
+        <EntradaContrasena
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           required
           disabled={enviando}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-md border px-3 py-2 text-sm"
+          claseControl="h-auto rounded-md px-3 py-2"
         />
       </div>
 

@@ -336,14 +336,10 @@ export class InventarioPtService {
       (min, a) => (a.fecha < min ? a.fecha : min),
       desde,
     );
-    const [movimientos, vendedores, hechos, primeros] = await Promise.all([
+    const [movimientos, vendedores, hechos] = await Promise.all([
       this.repo.movimientos(ambito.sucursalIds, inicio, hasta, ids),
-      this.repo.movimientosVendedores(ambito.codigo, inicio, hasta),
+      this.repo.movimientosVendedores(ambito.codigo, inicio, hasta, ids),
       this.repo.cortesHechos(inicio, hasta),
-      // Solo "Todas" lo necesita: decide por dia, no por la ventana cargada.
-      ambito.sucursalIds.length > 1
-        ? this.repo.primerosMovimientos(ambito.sucursalIds, hasta, ids)
-        : Promise.resolve(new Map<string, string>()),
     ]);
 
     const enAmbito = new Set(ambito.sucursalIds);
@@ -392,6 +388,28 @@ export class InventarioPtService {
         ...ajustes.map((a) => a.presentacionId),
       ]));
     if (ambito.sucursalIds.length === 0) return [];
+    // Solo "Todas" lo necesita (decide por dia, no por la ventana cargada), y
+    // solo para lo que aun no tiene un ajuste <= `desde` en alguna sucursal: lo
+    // demas encadena de su ajuste y nunca mira el primer movimiento.
+    const sinAjuste =
+      ambito.sucursalIds.length > 1
+        ? presentaciones
+            .map((p) => p.presentacionId)
+            .filter((id) =>
+              ambito.sucursalIds.some(
+                (s) =>
+                  !ajustesPor.get(clave(s, id))?.some((a) => a.fecha <= desde),
+              ),
+            )
+        : [];
+    const primeros =
+      sinAjuste.length > 0
+        ? await this.repo.primerosMovimientos(
+            ambito.sucursalIds,
+            hasta,
+            sinAjuste,
+          )
+        : new Map<string, string>();
     const fechas = diasEntre(desde, hasta);
     return presentaciones.map((p) => {
       const porSucursal = ambito.sucursalIds.map((s) => {

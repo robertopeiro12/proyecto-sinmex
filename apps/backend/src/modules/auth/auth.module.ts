@@ -5,6 +5,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthVendedorController } from './auth-vendedor.controller';
 import { AuthVendedorService } from './auth-vendedor.service';
+import { LimiteIntentos } from './limite-intentos';
 import { PasswordService } from './password.service';
 import { PerfilesController } from './perfiles.controller';
 import { PerfilesRepository } from './perfiles.repository';
@@ -49,6 +50,7 @@ import { UsuariosService } from './usuarios.service';
   providers: [
     AuthService,
     AuthVendedorService,
+    LimiteIntentos,
     PasswordService,
     TokenService,
     TokenVendedorService,

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Campo, Casilla, Entrada, Lista } from "@/components/ui/campo";
+import { Campo, Casilla, Entrada, EntradaContrasena, Lista } from "@/components/ui/campo";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useEnvioFormulario } from "@/components/catalogo/use-envio-formulario";
 import { listarSucursales, type Sucursal } from "@/lib/sucursales";
@@ -133,9 +133,9 @@ export function FormularioVendedor({ vendedor, alGuardar, alCancelar }: Props) {
             : "Nueva contraseña (déjalo en blanco para no cambiarla)"
         }
       >
-        <Entrada
+        <EntradaContrasena
           id="contrasena"
-          type="password"
+          autoComplete="new-password"
           required={esAlta}
           maxLength={200}
           disabled={enviando}

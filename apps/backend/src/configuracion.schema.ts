@@ -46,7 +46,36 @@ export const configuracionSchema = Joi.object({
   // "Requisito de despliegue".
   COOKIE_SAMESITE: Joi.string().valid('lax', 'strict').default('lax'),
 
-  COOKIE_SECURE: Joi.boolean().default(false),
+  // En produccion la cookie de sesion solo viaja por HTTPS; arrancar sin esto
+  // seria mandarla en claro sin que nada falle.
+  COOKIE_SECURE: Joi.boolean()
+    .default(false)
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.boolean().valid(true).required(),
+    })
+    .messages({ 'any.only': 'En produccion COOKIE_SECURE debe ser true.' }),
+
+  // Origen del portal para CORS. En produccion es obligatorio y con https: el
+  // default (localhost) dejaria al portal real sin poder llamar a la API.
+  PORTAL_URL: Joi.string()
+    .uri({ scheme: ['http', 'https'] })
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.string()
+        .uri({ scheme: ['https'] })
+        .pattern(/[^/]$/)
+        .required(),
+    }),
+
+  // Proxys delante del backend (Railway: 1). Ver main.ts.
+  PROXIES_DE_CONFIANZA: Joi.number().integer().min(0).max(3).default(0),
+
+  // Certificado raiz de la base, en PEM (opcional). Ver database.module.ts.
+  DATABASE_CA: Joi.string().allow('').optional(),
+
+  // Conexiones a Postgres de este proceso.
+  DB_POOL_MAX: Joi.number().integer().min(1).max(50).default(10),
 
   // --- App de tablet (T-06, segunda mitad) -------------------------------
   //

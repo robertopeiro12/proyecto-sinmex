@@ -65,12 +65,6 @@ export interface EstadoCorteFila {
   mermaFaltante: number | null;
 }
 
-function diaSiguiente(fecha: string): string {
-  const d = new Date(`${fecha}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 1);
-  return d.toISOString().slice(0, 10);
-}
-
 /** `GET /cortes`. */
 export interface CortesDelDia {
   fecha: string;
@@ -144,26 +138,40 @@ export class CortesService {
 
   /**
    * El estado del corte de cada (vendedor, dia) del rango, con la MISMA regla
-   * que `lista` (`filasDelDia`): llave `${vendedorId}|${fecha}`. Solo salen los
-   * dias con movimiento o corte; quien no esta, no tiene corte. Hace una
-   * consulta por dia del rango: quien tiene las fechas presentes (Dashboard y
-   * Flujo diario) la llama una vez por fecha, con `desde = hasta`. Sin
-   * validacion de alcance: la sucursal ya la resolvio quien llama.
+   * que `lista` (`armarCorte`): llave `${vendedorId}|${fecha}`. Solo salen los
+   * dias con movimiento o corte; quien no esta, no tiene corte. Dos consultas
+   * por rango, no por dia. Sin validacion de alcance: la sucursal ya la
+   * resolvio quien llama.
    */
   async estadosDelRango(
     desde: string,
     hasta: string,
     codigoSucursal: string | null,
   ): Promise<Map<string, EstadoCorteFila>> {
+    const [movimientos, cortes] = await Promise.all([
+      this.repo.movimientosDeRango(desde, hasta, {
+        sucursalCodigo: codigoSucursal,
+      }),
+      this.repo.cortesDelRango(desde, hasta, codigoSucursal),
+    ]);
+    const hechos = new Set(cortes.map((c) => `${c.vendedorId}|${c.fecha}`));
+    const porDia = new Map<string, MovimientoVendedor[]>(
+      [...hechos].map((k) => [k, []]),
+    );
+    for (const m of movimientos) {
+      const k = `${m.vendedorId}|${m.fecha}`;
+      const lista = porDia.get(k) ?? [];
+      lista.push(m);
+      porDia.set(k, lista);
+    }
     const estados = new Map<string, EstadoCorteFila>();
-    for (let f = desde; f <= hasta; f = diaSiguiente(f)) {
-      for (const fila of await this.filasDelDia(f, codigoSucursal)) {
-        estados.set(`${fila.vendedor.id}|${f}`, {
-          estado: fila.estado,
-          piezasFaltantes: fila.piezasFaltantes,
-          mermaFaltante: fila.mermaFaltante,
-        });
-      }
+    for (const [k, lista] of porDia) {
+      const corte = armarCorte(lista, hechos.has(k));
+      estados.set(k, {
+        estado: corte.estado,
+        piezasFaltantes: corte.totales.faltante,
+        mermaFaltante: corte.totales.faltanteMerma,
+      });
     }
     return estados;
   }

@@ -46,7 +46,7 @@ describe("Perfiles y Permisos", () => {
     await abrir();
     expect(screen.getByRole("heading", { name: "Almacenista" })).toBeInTheDocument();
     expect(screen.getByText("1 de 4 permisos")).toBeInTheDocument();
-    expect(casilla("Registrar ventas y cobros").indeterminate).toBe(true);
+    await waitFor(() => expect(casilla("Registrar ventas y cobros").indeterminate).toBe(true));
     expect(screen.getByText("Parcial")).toBeInTheDocument();
     expect(casilla("Reportes")).toBeChecked();
     expect(screen.queryByText(/Tesorer/)).not.toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { AreaTexto, Campo, Casilla, Entrada, Lista } from "./campo";
+import userEvent from "@testing-library/user-event";
+import { AreaTexto, Campo, Casilla, Entrada, EntradaContrasena, Lista } from "./campo";
 
 describe("Campo", () => {
   it("la etiqueta nombra al control de adentro", () => {
@@ -72,5 +73,27 @@ describe("Casilla", () => {
   it("sin etiqueta visible, con aria-label", () => {
     render(<Casilla aria-label="Marcar TJ240401OF01" />);
     expect(screen.getByRole("checkbox", { name: "Marcar TJ240401OF01" })).not.toBeChecked();
+  });
+});
+
+describe("EntradaContrasena", () => {
+  it("el ojito muestra y vuelve a ocultar sin perder lo escrito ni enviar el formulario", async () => {
+    let enviado = false;
+    render(
+      <form onSubmit={() => (enviado = true)}>
+        <Campo id="contrasena" etiqueta="Contraseña">
+          <EntradaContrasena />
+        </Campo>
+      </form>,
+    );
+    const control = screen.getByLabelText("Contraseña");
+    expect(control).toHaveAttribute("type", "password");
+    await userEvent.type(control, "secreta1");
+    await userEvent.click(screen.getByRole("button", { name: "Ver contraseña" }));
+    expect(control).toHaveAttribute("type", "text");
+    expect(control).toHaveValue("secreta1");
+    await userEvent.click(screen.getByRole("button", { name: "Ocultar contraseña" }));
+    expect(control).toHaveAttribute("type", "password");
+    expect(enviado).toBe(false);
   });
 });
