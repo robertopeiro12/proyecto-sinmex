@@ -185,6 +185,15 @@ usuario con sesion pasa.
 - **Los permisos aplican al portal, no a la tablet.** Un `@RequierePermiso` sobre un endpoint
   `@SoloApp()` truena a proposito: el vendedor no tiene perfil.
 
+- **Permisos agrupados (2026-11-30).** El portal enseña **18 permisos** en 5 secciones; cada uno prende o apaga varias claves. La lista vive solo en
+  `apps/portal/src/lib/permisos-agrupados.ts` (nombre, explicación, claves): reagrupar es mover un renglón. La base y los candados del servidor
+  **no cambiaron** (siguen siendo claves). Manda sobre lo que digan los bloques viejos: `lib/explicacion-permisos.ts` y sus ⓘ **ya no existen**.
+  - **Una clave nueva en una migración va en un grupo o en `CLAVES_ESCONDIDAS`**: una prueba que lee las migraciones falla si no. Escondidas:
+    las 4 de Finanzas y las 4 que no abren nada (`almacen_general`, `almacen_sucursal`, `merma` y `prospecto` `.gestionar`).
+  - `components/permisos/lista-permisos.tsx` la usan Perfiles y Permisos (un perfil a la vez, guarda al palomear, en orden) y el formulario de usuario
+    ("Distinto a su perfil"). Si un guardado falla se vuelve a lo confirmado por el servidor. Grupo a medias = casilla indeterminada "Parcial"; picarla prende todas. Servidor: `PUT /perfiles/:id/permisos`
+    `{ claves, habilitado }` (204, todo o nada). Spec: `docs/superpowers/specs/2026-11-30-permisos-agrupados-design.md`.
+
 **Sincronización de la tablet (T-07) — el contrato está documentado, léelo antes de tocarlo:**
 
 `docs/contrato-sincronizacion.md`. Endpoints `GET /sync/pull` y `POST /sync/push`, ambos con
