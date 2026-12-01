@@ -14,6 +14,7 @@ import type { Request, Response } from 'express';
 import { AuthService, type UsuarioSesion } from './auth.service';
 import { COOKIE_ACCESO, COOKIE_REFRESH, opcionesCookie } from './cookies';
 import { msDeSesionRefresh } from './ttl-sesion';
+import { LimiteIntentos } from './limite-intentos';
 import { LoginDto } from './dto/login.dto';
 import { PermisosRepository } from './permisos.repository';
 import { Publico } from './publico.decorator';
@@ -30,6 +31,7 @@ export class AuthController {
     private readonly tokens: TokenService,
     private readonly config: ConfigService,
     private readonly permisos: PermisosRepository,
+    private readonly limite: LimiteIntentos,
   ) {}
 
   @Publico()
@@ -37,11 +39,14 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ ok: true }> {
-    const { acceso, refresh } = await this.auth.validarCredenciales(
+    const { acceso, refresh } = await this.limite.proteger(
+      'usuario',
       dto.login,
-      dto.password,
+      req.ip ?? '',
+      () => this.auth.validarCredenciales(dto.login, dto.password),
     );
     this.ponerCookies(res, acceso, refresh);
     return { ok: true };

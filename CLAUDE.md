@@ -670,6 +670,20 @@ usuario con sesion pasa.
   - **Nube**: la migración `20261018120000_visita_sin_venta.sql` debe subirse a `sinmex dev` después del merge,
     siguiendo el protocolo de push de migraciones (pre-flight: solo tablas nuevas).
 
+- **Seguridad y escala antes de producción (2026-12-01).**
+  - **Freno de contraseñas** (`auth/limite-intentos.ts`, en memoria: un solo proceso): `/auth/login` y `/auth/app/login` dan **429** "Demasiados intentos.
+    Espera N minutos." tras 10 fallos por cuenta e IP (100 por IP, 100 por cuenta) en 15 min. Solo un 401 gasta intento. Depende de
+    **`PROXIES_DE_CONFIANZA`** (Railway: 1); en 0 detrás de un proxy, todos contarían como una sola IP.
+  - Cambiar la contraseña de un usuario del portal **revoca sus sesiones** (el acceso vigente muere en ≤ 15 min). La del vendedor **no** (pendiente de Mario).
+  - `configurarApp` pone `helmet` (CORP `same-site`, por las fotos que pinta el portal) y `compression`; el portal, sus cabeceras en `next.config.ts`.
+  - Con `NODE_ENV=production` el backend **no arranca** sin `COOKIE_SECURE=true` y `PORTAL_URL` https sin `/` final; Postgres va con SSL (`DATABASE_CA` opcional lo verifica).
+    Pool: `DB_POOL_MAX` (10), `statement_timeout` de 30 s por `SET` (el pooler ignora la opción).
+  - **`anon` y `authenticated` no tienen permiso sobre nada** en `public` (`20261206120000_cerrar_data_api.sql`): el backend entra como `postgres`. Una tabla nueva
+    hereda eso; una prueba pgTAP lo exige.
+  - **Índices** (`20261206130000_indices_escala.sql`) medidos con 2 años (190 mil notas). Una consulta nueva por fecha o cliente se revisa contra
+    ellos. `estadosDelRango` ya no consulta por día y el Inventario de PT lee solo la merma de los vendedores (`soloMerma`) y el primer movimiento solo de lo que no tiene ajuste.
+  - Ojito: `EntradaContrasena` (`ui/campo.tsx`) en todo campo de contraseña del portal.
+  - **Nube**: las dos migraciones se suben tras el merge con el protocolo de push (nada que contar; crear índices bloquea escrituras unos segundos).
 - **Geocodificación de prospectos (T-72).** El alta de prospecto de la tablet gana "Dirección del negocio" (obligatoria
   sin GPS válido; una coordenada inválida cuenta como sin GPS, con la misma `esCoordenadaValida` de la visita de T-39) y
   el servidor convierte direcciones en coordenadas con la Geocoding API de Google. Spec:

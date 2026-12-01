@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   UnauthorizedException,
 } from '@nestjs/common';
 import {
@@ -12,6 +13,8 @@ import {
   type RespuestaAuthApp,
   type VendedorSesion,
 } from './auth-vendedor.service';
+import type { Request } from 'express';
+import { LimiteIntentos } from './limite-intentos';
 import { LoginAppDto, RefrescarAppDto } from './dto/login-app.dto';
 import { Publico } from './publico.decorator';
 import { SoloApp } from './solo-app.decorator';
@@ -34,13 +37,19 @@ export class AuthVendedorController {
   constructor(
     private readonly auth: AuthVendedorService,
     private readonly tokens: TokenVendedorService,
+    private readonly limite: LimiteIntentos,
   ) {}
 
   @Publico()
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LoginAppDto): Promise<RespuestaAuthApp> {
-    return this.auth.validarCredenciales(dto.login, dto.password);
+  async login(
+    @Body() dto: LoginAppDto,
+    @Req() req: Request,
+  ): Promise<RespuestaAuthApp> {
+    return this.limite.proteger('vendedor', dto.login, req.ip ?? '', () =>
+      this.auth.validarCredenciales(dto.login, dto.password),
+    );
   }
 
   /**

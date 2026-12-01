@@ -562,6 +562,13 @@ describe('Usuarios (e2e)', () => {
         idPerfilAuxiliar,
         idTijuana,
       );
+      const previa = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({ login: `${PREFIJO}-editar-con-pass`, password: PASSWORD })
+        .expect(200);
+      const refrescoPrevio = (
+        previa.headers['set-cookie'] as unknown as string[]
+      ).find((c) => c.startsWith('jawa_refresh='))!;
 
       await request(app.getHttpServer())
         .patch(`/usuarios/${id}`)
@@ -575,6 +582,12 @@ describe('Usuarios (e2e)', () => {
           permisosMarcados: [],
         })
         .expect(200);
+
+      // La sesion abierta con la contrasena anterior ya no se puede renovar.
+      await request(app.getHttpServer())
+        .post('/auth/refresh')
+        .set('Cookie', refrescoPrevio.split(';')[0])
+        .expect(401);
 
       await request(app.getHttpServer())
         .post('/auth/login')

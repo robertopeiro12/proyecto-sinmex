@@ -1,6 +1,8 @@
 import { ValidationPipe, type INestApplication } from '@nestjs/common';
+import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import helmet from 'helmet';
 
 /**
  * Opciones de creacion de la app Nest. **Deben pasarse tanto en main.ts como
@@ -36,6 +38,11 @@ export const OPCIONES_NEST = { bodyParser: false } as const;
  * sobre una configuracion que produccion ya no tiene.
  */
 export function configurarApp(app: INestApplication): void {
+  // Cabeceras de seguridad. CORP 'same-site' y no el default 'same-origin': el
+  // portal (portal.…) pinta con <img> las fotos y firmas que sirve la API (api.…).
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  // Los pulls y los reportes son JSON repetitivo: se comprimen cerca de 10 a 1.
+  app.use(compression());
   app.use(cookieParser());
   // Unico parser de body: JSON. Ver OPCIONES_NEST para el porque.
   //

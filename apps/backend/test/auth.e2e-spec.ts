@@ -87,6 +87,23 @@ describe('Auth (e2e)', () => {
     await app.close();
   });
 
+  it('frena con 429 a quien prueba contrasenas, en el portal y en la app, y manda cabeceras de seguridad', async () => {
+    for (const ruta of ['/auth/login', '/auth/app/login']) {
+      const intento = () =>
+        request(app.getHttpServer())
+          .post(ruta)
+          .send({ login: `${LOGIN}-freno`, password: 'mala' });
+      for (let i = 0; i < 10; i++) await intento().expect(401);
+      const res = await intento().expect(429);
+      expect((res.body as RespuestaError).message).toBe(
+        'Demasiados intentos. Espera 15 minutos.',
+      );
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['cross-origin-resource-policy']).toBe('same-site');
+      expect(res.headers['x-powered-by']).toBeUndefined();
+    }
+  });
+
   it('rechaza credenciales invalidas con el 401 del servicio, no del guard', async () => {
     const res = await request(app.getHttpServer())
       .post('/auth/login')

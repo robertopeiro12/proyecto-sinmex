@@ -123,7 +123,16 @@ export async function movimientosDelRango(
   desde: string,
   hasta: string,
   filtro: FiltroMovimientos,
-  opciones: { incluirDadosDeBaja?: boolean } = {},
+  opciones: {
+    incluirDadosDeBaja?: boolean;
+    /**
+     * Solo lo que mueve la merma (recibida, de almacen y contada): no lee
+     * cargas ni ventas, que en un rango de meses son casi todo el costo. Las
+     * demas columnas NO valen para otra cosa.
+     */
+    soloMerma?: boolean;
+    presentacionIds?: readonly string[] | null;
+  } = {},
 ): Promise<MovimientoVendedorDia[]> {
   // Solo el Inventario de PT incluye a los vendedores dados de baja: darlos de
   // baja no debe reescribir la historia del inventario. El corte, Inventario
@@ -137,13 +146,29 @@ export async function movimientosDelRango(
       : filtro.sucursalCodigo === null
         ? sql`true`
         : sql`s.codigo = ${filtro.sucursalCodigo}`;
-  const r = await sql<MovimientoVendedorDia>`
-    with mov as (
+  const pres = (col: string) =>
+    opciones.presentacionIds
+      ? sql`and ${sql.ref(col)} = any(array[${sql.join([...opciones.presentacionIds])}]::uuid[])`
+      : sql``;
+  const soloMerma = (condicionMerma: ReturnType<typeof sql>) =>
+    opciones.soloMerma ? sql`and ${condicionMerma}` : sql``;
+  // Sin cargas ni ventas queda el encabezado de columnas, sin renglones.
+  const cargasYVentas = opciones.soloMerma
+    ? sql`
+      select null::uuid as vendedor_id, null::uuid as presentacion_id, null::date as fecha,
+             0 as cargadas, 0 as vendidas, 0 as regaladas, 0 as buenas, 0 as merma,
+             0 as merma_entregada, 0 as merma_recibida, 0 as merma_almacen, 0 as consumo,
+             0 as cambios_entregados, 0 as cambios_recibidos
+       where false
+      union all
+      `
+    : sql`
       select cg.vendedor_id, cg.presentacion_id, cg.fecha,
              cg.piezas as cargadas, 0 as vendidas, 0 as regaladas, 0 as buenas, 0 as merma,
              0 as merma_entregada, 0 as merma_recibida, 0 as merma_almacen, 0 as consumo,
              0 as cambios_entregados, 0 as cambios_recibidos
         from (${cargasAceptadasDelRango(desde, hasta, db)}) cg
+       where true ${pres('cg.presentacion_id')}
       union all
       select vn.vendedor_id, d.presentacion_id, vn.fecha,
              0, d.cantidad, d.cantidad_promocion, 0, 0,
@@ -155,7 +180,12 @@ export async function movimientosDelRango(
          and vn.vendedor_id is not null
          and vn.deleted_at is null
          and d.deleted_at is null
+         ${pres('d.presentacion_id')}
       union all
+      `;
+  const r = await sql<MovimientoVendedorDia>`
+    with mov as (
+      ${cargasYVentas}
       select rt.vendedor_id, rt.presentacion_id, rt.fecha,
              0, 0, 0, rt.piezas, rt.piezas_merma,
              0, 0, 0, 0,
@@ -163,6 +193,7 @@ export async function movimientosDelRango(
         from retorno rt
        where rt.fecha between ${desde}::date and ${hasta}::date
          and rt.deleted_at is null
+         ${soloMerma(sql`rt.piezas_merma <> 0`)} ${pres('rt.presentacion_id')}
       union all
       select mi.vendedor_id, l.presentacion_id, mi.fecha,
              0, 0, 0, 0, 0,
@@ -176,6 +207,7 @@ export async function movimientosDelRango(
         join movimiento_inventario_linea l on l.movimiento_id = mi.id
        where mi.fecha between ${desde}::date and ${hasta}::date
          and mi.deleted_at is null
+         ${soloMerma(sql`mi.tipo in ('merma_cliente', 'merma_trayecto')`)} ${pres('l.presentacion_id')}
       union all
       -- Procesos de la oficina con vendedor (Operacion -> Procesos, D4). Sin
       -- vendedor son de Oficina y no tocan ninguna camioneta; el descuento es
@@ -196,6 +228,7 @@ export async function movimientosDelRango(
          and po.deleted_at is null
          and po.vendedor_id is not null
          and po.tipo <> 'descuento'
+         ${soloMerma(sql`po.tipo = 'merma'`)} ${pres('l.presentacion_id')}
     )
     select m.vendedor_id as "vendedorId",
            to_char(m.fecha, 'YYYY-MM-DD') as fecha,
@@ -463,6 +496,15 @@ export class CortesRepository {
       .executeTakeFirst();
   }
 
+  /** Ver `movimientosDelRango`. */
+  movimientosDeRango(
+    desde: string,
+    hasta: string,
+    filtro: FiltroMovimientos,
+  ): Promise<MovimientoVendedorDia[]> {
+    return movimientosDelRango(this.db, desde, hasta, filtro);
+  }
+
   /** Ver `movimientosDelDia`: la consulta vive fuera de la clase para que la venta del portal la reutilice. */
   movimientos(
     fecha: string,
@@ -515,6 +557,26 @@ export class CortesRepository {
       .orderBy('v.nombre')
       .orderBy('v.id')
       .execute();
+  }
+
+  /** Los cortes vivos de vendedores vivos en el rango: que vendedor y que dia. */
+  async cortesDelRango(
+    desde: string,
+    hasta: string,
+    sucursalCodigo: string | null,
+  ): Promise<DiaVendedor[]> {
+    const r = await sql<DiaVendedor>`
+      select cm.vendedor_id as "vendedorId",
+             to_char(cm.fecha, 'YYYY-MM-DD') as fecha
+        from corte_mercancia cm
+        join vendedor v on v.id = cm.vendedor_id
+        join sucursal s on s.id = v.sucursal_id
+       where cm.deleted_at is null
+         and v.deleted_at is null
+         and cm.fecha between ${desde}::date and ${hasta}::date
+         ${sucursalCodigo === null ? sql`` : sql`and s.codigo = ${sucursalCodigo}`}
+    `.execute(this.db);
+    return r.rows;
   }
 
   /** La sucursal por codigo, o `undefined` si no existe. */

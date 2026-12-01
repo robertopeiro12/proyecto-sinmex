@@ -160,6 +160,17 @@ export class UsuariosRepository {
         .where('id', '=', id)
         .executeTakeFirstOrThrow();
 
+      // Contrasena nueva = las sesiones abiertas se cierran (al vencer su
+      // acceso de 15 min). Es lo que saca a quien se metio con la anterior.
+      if (datos.password_hash) {
+        await trx
+          .updateTable('sesion_refresh')
+          .set({ revocada_en: new Date() })
+          .where('usuario_id', '=', id)
+          .where('revocada_en', 'is', null)
+          .execute();
+      }
+
       await this.reemplazarExcepciones(trx, id, excepciones);
     });
 

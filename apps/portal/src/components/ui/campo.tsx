@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { createContext, useContext, useState, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /*
@@ -82,6 +83,40 @@ export function Campo({
 export function Entrada({ className, ...props }: ComponentProps<"input">) {
   const campo = useContext(Contexto);
   return <input {...props} {...atributosDeCampo(campo, props)} className={cn(CLASE_CONTROL, className)} />;
+}
+
+/** Contraseña con el ojito para verla. `className` va a la caja; `claseControl`, al campo. */
+export function EntradaContrasena({
+  className,
+  claseControl,
+  disabled,
+  ...props
+}: Omit<ComponentProps<"input">, "type"> & { claseControl?: string }) {
+  const campo = useContext(Contexto);
+  const [visible, setVisible] = useState(false);
+  const Icono = visible ? EyeOff : Eye;
+  return (
+    <div className={cn("relative", className)}>
+      <input
+        autoCapitalize="none"
+        spellCheck={false}
+        {...props}
+        {...atributosDeCampo(campo, props)}
+        disabled={disabled}
+        type={visible ? "text" : "password"}
+        className={cn(CLASE_CONTROL, "w-full pr-9", claseControl)}
+      />
+      <button
+        type="button"
+        aria-label={visible ? "Ocultar contraseña" : "Ver contraseña"}
+        disabled={disabled}
+        onClick={() => setVisible((v) => !v)}
+        className="absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-[7px] text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-sucursal/25 disabled:opacity-50"
+      >
+        <Icono aria-hidden className="size-4" />
+      </button>
+    </div>
+  );
 }
 
 /** Lista desplegable nativa (`<select>`). */

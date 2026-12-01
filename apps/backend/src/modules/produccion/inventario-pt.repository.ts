@@ -345,7 +345,7 @@ export class InventarioPtRepository {
   }
 
   /**
-   * Lo que el corte sabe de los vendedores en el rango (una sucursal por
+   * La merma que el corte sabe de los vendedores en el rango (una sucursal por
    * codigo, o todas con `null`): la misma consulta del corte, por dia,
    * incluidos los vendedores dados de baja (su merma pasada sigue contando).
    */
@@ -353,13 +353,14 @@ export class InventarioPtRepository {
     sucursalCodigo: string | null,
     desde: string,
     hasta: string,
+    presentacionIds: readonly string[] | null,
   ): Promise<MovimientoVendedorDia[]> {
     return movimientosDelRango(
       this.db,
       desde,
       hasta,
       { sucursalCodigo },
-      { incluirDadosDeBaja: true },
+      { incluirDadosDeBaja: true, soloMerma: true, presentacionIds },
     );
   }
 

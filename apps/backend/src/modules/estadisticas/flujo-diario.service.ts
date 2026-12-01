@@ -42,20 +42,19 @@ export class FlujoDiarioService {
 
   /**
    * Le pone a cada renglon el estado de su corte (el mismo que la lista de
-   * Produccion → Corte): una consulta por fecha presente, no por renglon.
+   * Produccion → Corte), en una lectura del rango.
    */
   async conCorte(
     filas: FilaVendedorDiaBase[],
     codigoSucursal: string | null,
   ): Promise<FilaVendedorDia[]> {
-    const fechas = [...new Set(filas.map((f) => f.fecha))];
-    const estados = new Map<string, FilaVendedorDia['corte']>();
-    const porFecha = await Promise.all(
-      fechas.map((fecha) =>
-        this.cortes.estadosDelRango(fecha, fecha, codigoSucursal),
-      ),
+    if (filas.length === 0) return [];
+    const fechas = filas.map((f) => f.fecha).sort();
+    const estados = await this.cortes.estadosDelRango(
+      fechas[0],
+      fechas[fechas.length - 1],
+      codigoSucursal,
     );
-    for (const mapa of porFecha) for (const [k, v] of mapa) estados.set(k, v);
     return filas.map((f) => ({
       ...f,
       corte: estados.get(`${f.vendedorId}|${f.fecha}`) ?? SIN_CORTE,
