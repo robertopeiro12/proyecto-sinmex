@@ -1,5 +1,10 @@
 # proyecto-sinmex (JAWA)
 
+> [!IMPORTANT]
+> **Repo congelado desde el 2026-12-01** (corte `6d15f54`). El desarrollo sigue en tres repos privados de la organización
+> `IocusDev`: `jawa-backend`, `jawa-portal` y `jawa-tablet`. Aquí no se abren ramas nuevas. Los issues siguen en este repo
+> y se citan desde los otros como `robertopeiro12/proyecto-sinmex#N`.
+
 Sistema para JAWA, una empresa de distribución de bebidas: **App de Tablet** para
 vendedores/repartidores en ruta + **Portal Web** para administración.
 
